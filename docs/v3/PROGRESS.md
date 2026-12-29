@@ -40,18 +40,18 @@ like tuning a receiver: titles are stations on a dial across watch, listen and r
 
 - [x] Security upgrade, boundary register, local toolchain
 - [x] Isolated local database with all migrations
-- [ ] Research (`RESEARCH.md`) and audits
-- [ ] Design resolver, schema, preview, Studio switch for V3
-- [ ] V3 tokens, shell, navigation, search, footer
-- [ ] Homepage and Studio composition controls
+- [x] Research (`RESEARCH.md`) and audits
+- [x] Design resolver, schema, preview, Studio switch for V3
+- [x] V3 tokens, shell, navigation, search, footer
+- [x] Homepage and Studio composition controls
 - [ ] Story layouts, sections, latest, author, utility pages
-- [ ] Watch, Listen, Live and persistent player
-- [ ] NJC+ experience
-- [ ] NJC+ Studio area
-- [ ] Beta keys: schema, service, API, Studio, redemption
-- [ ] Sign-in and device pairing
+- [x] Watch, Listen, Live and persistent player
+- [x] NJC+ experience
+- [x] NJC+ Studio area
+- [x] Beta keys: schema, service, API, Studio, redemption
+- [x] Sign-in and device pairing
 - [ ] Newsroom Studio
-- [ ] URL consolidation and `URL_MAP.md`
+- [x] URL consolidation and `URL_MAP.md`
 - [ ] Full test, visual and accessibility pass
 - [ ] Preview deployment, release, production verification
 
@@ -59,6 +59,9 @@ like tuning a receiver: titles are stations on a dial across watch, listen and r
 
 | Date | What | Result |
 | --- | --- | --- |
+| 2026-12-28 | Pairing over HTTP, 43 checks (`pair-api`), and 17 browser journeys | Pass, local fixtures |
+| 2026-12-28 | Beta key redemption, capacity race, raw-key scan of every table | Pass, local fixtures |
+| 2026-12-28 | TV and mobile typecheck, Roku validation | Pass; no physical device was used |
 | 2026-12-28 | Full baseline and post-upgrade checks | Pass, 345 web tests |
 
 ## Known external limits
@@ -67,3 +70,21 @@ like tuning a receiver: titles are stations on a dial across watch, listen and r
 - Production uses a Clerk development instance; changing it needs an ID migration.
 - No transcoding or streaming provider, so no adaptive bitrate for uploaded files.
 - Physical TV, Roku and phone testing is not available here.
+
+## Sign-in and device pairing rules
+
+- States never grow: released TV apps treat an unknown state as a refusal.
+- Browsers can only be approved by scanning, and the code is typed on the phone.
+- Staff accounts can never sign in a browser by phone. Studio always needs its own sign-in.
+- TVs receive a 90-day viewing credential that can be revoked at `/profile/devices`.
+- A scan by a signed-out person holds the code for five minutes (`hold`).
+- Clerk's own forms can only be checked on a deployment, not locally.
+
+## Still to do
+
+- Newsroom Studio: live desk, media, tips, community, team, notifications, distribution,
+  press, finance (add page-level guards), analytics, legal, links, exports, profile.
+- Public V3: author, weather, newsletters, tips, community, about, staff, press kit, saved,
+  not-found, error and loading pages, cookie notice, homepage NJC+ block.
+- Full visual matrix, accessibility pass, builds, preview deployment, release.
+- Release step: change the default of `presentation.v3.state` to `production`.

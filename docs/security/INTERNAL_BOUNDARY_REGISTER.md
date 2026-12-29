@@ -41,7 +41,7 @@ classification; this document adds ownership, caller and migration judgment.
 | Family | Classification | Authentication/authorization | Final disposition |
 | --- | --- | --- | --- |
 | Public editorial pages, feeds, metadata and reader APIs | Public | Anonymous or consent/abuse controls | Stay on publication/API hosts |
-| `/press-portal`, Press request APIs and package token flow | Public tokenized/professional contact | Request-bound hashes, exact asset allowlist, private Blob stream | Stay on Press host; reviewer controls migrate |
+| `/press/request`, Press request APIs and package token flow | Public tokenized/professional contact | Request-bound hashes, exact asset allowlist, private Blob stream | Stay on Press host; reviewer controls migrate |
 | `/distribution` viewer and distribution APIs | Controlled external | Clerk plus package/file grants | Stay external; administrator controls migrate |
 | `/plus` and NJC+ APIs | Account/premium external | Clerk plus entitlement | Stay on NJC+ host; commerce/entitlement administration migrates |
 | `/developers`, developer APIs and key management | Public/scoped developer | Clerk for key management; scoped API key for reads | Stay on API host; audit and account administration migrate |

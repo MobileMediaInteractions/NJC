@@ -195,6 +195,7 @@ sub buildNavigation()
   if features = invalid or features.liveVideo then addNavigationItem(row, "Watch live", "live", "")
   if features = invalid or features.weather then addNavigationItem(row, "Weather", "weather", "")
   if m.accessToken = "" then addNavigationItem(row, "Connect account", "connect", "")
+  if m.accessToken <> "" then addNavigationItem(row, "Sign out", "signOut", "")
   themeLabel = "Theme: " + titleCase(m.themePreference)
   if m.themePreference = "system" then themeLabel = "Theme: System · " + titleCase(m.systemTheme)
   addNavigationItem(row, themeLabel, "theme", "")
@@ -228,6 +229,8 @@ sub onNavigationSelected(event as Object)
     onLiveSelected()
   else if destination = "weather"
     onWeatherSelected()
+  else if destination = "signOut"
+    onSignOutSelected()
   else if destination = "connect"
     onConnectSelected()
   else if destination = "theme"
@@ -454,11 +457,12 @@ end sub
 sub onConnectSelected()
   m.pairOverlay.visible = true
   m.pairSuccess.visible = false
-  m.top.findNode("pairCode").text = "CREATING…"
+  m.top.findNode("pairCode").text = "…"
   m.top.findNode("pairUri").text = m.apiBase + "/login/tv?target=roku"
   m.pairQr.uri = ""
-  m.top.findNode("pairStatus").text = "Creating a secure single-use request…"
-  m.pairCountdown.text = "New code in 60s"
+  m.top.findNode("pairStatus").text = "Getting a code."
+  m.pairCountdown.text = ""
+  m.pairCodesShown = 0
   m.pairRetry.visible = false
   m.pairClose.setFocus(true)
   beginPairing()
@@ -473,6 +477,12 @@ sub beginPairing()
   m.pairPollInFlight = false
   m.pairSpinner.visible = false
   m.pairProcessingShade.opacity = 0
+  m.pairQr.opacity = 1
+  m.pairCodesShown = m.pairCodesShown + 1
+  if m.pairCodesShown > 10
+    endPairing("Codes stop refreshing after a while. Select Try again when you’re ready.")
+    return
+  end if
   task = createApiTask("pairStart", "onPairStart")
   task.control = "RUN"
 end sub
@@ -480,11 +490,12 @@ end sub
 sub onPairStart(event as Object)
   result = event.GetData()
   removeTask(event)
+  if not m.pairOverlay.visible return
   if result = invalid or not result.ok
     message = "Account linking could not start."
     if result <> invalid and result.DoesExist("message") then message = result.message
     m.top.findNode("pairStatus").text = message
-    m.top.findNode("pairCode").text = "NO CODE"
+    m.top.findNode("pairCode").text = "No code"
     m.pairRetry.visible = true
     m.pairRetry.setFocus(true)
     return
@@ -494,7 +505,7 @@ sub onPairStart(event as Object)
   m.top.findNode("pairCode").text = result.userCode
   m.top.findNode("pairUri").text = result.verificationUri
   m.pairQr.uri = result.qrImageUrl
-  m.top.findNode("pairStatus").text = "Waiting for a secure scan. Make sure both screens show " + result.userCode + "."
+  m.top.findNode("pairStatus").text = "Your phone will show this same code. Approve it only if both match."
   m.pairCountdown.text = "New code in " + m.pairSeconds.ToStr() + "s"
   m.pairRetry.visible = false
   if result.pollIntervalSeconds <> invalid then m.pairTimer.duration = result.pollIntervalSeconds
@@ -506,7 +517,7 @@ sub onPairCountdown()
   if m.pairPhase <> "waiting" return
   m.pairSeconds = m.pairSeconds - 1
   if m.pairSeconds <= 0
-    m.top.findNode("pairStatus").text = "Code expired safely. Creating a fresh single-use code…"
+    m.top.findNode("pairStatus").text = "Getting a new code."
     beginPairing()
   else
     m.pairCountdown.text = "New code in " + m.pairSeconds.ToStr() + "s"
@@ -524,20 +535,23 @@ end sub
 
 sub onPairPoll(event as Object)
   result = event.GetData()
+  polledId = event.GetRoSGNode().sessionId
   removeTask(event)
+  ' An answer about a closed or replaced code must not touch the current one.
+  if m.pairSession = invalid or polledId <> m.pairSession.id return
   m.pairPollInFlight = false
   if result = invalid or not result.ok
-    if result <> invalid and result.DoesExist("message") then m.top.findNode("pairStatus").text = result.message
+    m.top.findNode("pairStatus").text = "Connection lost. Still checking for your approval."
     return
   end if
   if result.status = "processing"
     m.pairPhase = "processing"
     m.pairCountdownTimer.control = "stop"
-    m.pairCountdown.text = "CODE FROZEN · SECURE VERIFICATION IN PROGRESS"
+    m.pairCountdown.text = "Take your time. This code stays while you confirm."
     m.pairQr.opacity = 0.24
     m.pairProcessingShade.opacity = 0.62
     m.pairSpinner.visible = true
-    m.top.findNode("pairStatus").text = "QR scan received. Complete verification on your signed-in device."
+    m.top.findNode("pairStatus").text = "Scanned. Finish on your phone."
     m.pairRetry.visible = false
   else if result.status = "approved" and result.accessToken <> invalid
     m.pairPhase = "success"
@@ -554,20 +568,33 @@ sub onPairPoll(event as Object)
     applyReleaseChannel(channel)
     m.accountLabel.text = "Connected as " + name
     buildNavigation()
-    m.top.findNode("pairSuccessCopy").text = "Connected as " + name + " · Returning in 5…"
+    m.top.findNode("pairSuccessCopy").text = "Connected as " + name + ". Opening the Courier."
     m.pairSuccess.visible = true
     m.pairSuccessTimer.control = "start"
     reportPresence()
   else if result.status = "expired"
-    m.top.findNode("pairStatus").text = "The secure request expired. Creating a new code…"
+    m.top.findNode("pairStatus").text = "That took too long. Getting a new code."
     beginPairing()
   else if result.status <> "pending"
-    m.pairTimer.control = "stop"
-    m.pairCountdownTimer.control = "stop"
-    m.top.findNode("pairStatus").text = "This request was denied or already used. Select Try again."
-    m.pairRetry.visible = true
-    m.pairRetry.setFocus(true)
+    message = "That code was already used. Select Try again for a new one."
+    if result.status = "denied" then message = "The request was declined on the phone. This Roku was not connected."
+    endPairing(message)
   end if
+end sub
+
+sub endPairing(message as String)
+  m.pairPhase = "ended"
+  m.pairSession = invalid
+  m.pairTimer.control = "stop"
+  m.pairCountdownTimer.control = "stop"
+  m.pairSpinner.visible = false
+  m.pairProcessingShade.opacity = 0
+  m.pairQr.uri = ""
+  m.pairCountdown.text = ""
+  m.top.findNode("pairCode").text = "No code"
+  m.top.findNode("pairStatus").text = message
+  m.pairRetry.visible = true
+  m.pairRetry.setFocus(true)
 end sub
 
 sub onPairSuccess()
@@ -580,12 +607,21 @@ end sub
 
 sub onPairRetry()
   if m.pairPhase = "processing" return
-  m.top.findNode("pairStatus").text = "Creating a new secure request…"
+  m.top.findNode("pairStatus").text = "Getting a code."
+  m.pairCodesShown = 0
   m.pairRetry.visible = false
+  m.pairClose.setFocus(true)
   beginPairing()
 end sub
 
 sub onPairClose()
+  if m.pairSession <> invalid and m.pairPhase <> "success"
+    task = createApiTask("pairCancel", "onPresence")
+    task.sessionId = m.pairSession.id
+    task.deviceSecret = m.pairSession.deviceSecret
+    task.control = "RUN"
+  end if
+  m.pairSession = invalid
   m.pairTimer.control = "stop"
   m.pairCountdownTimer.control = "stop"
   m.pairOverlay.visible = false
@@ -605,15 +641,30 @@ sub onSession(event as Object)
     applyReleaseChannel(result.releaseChannel)
     m.accountLabel.text = "Connected as " + safeString(result.name)
     buildNavigation()
+  else if result <> invalid and result.DoesExist("httpStatus") and result.httpStatus = 401
+    ' Only the server's refusal signs this Roku out. A lost connection does not.
+    forgetAccount()
   else
-    m.accessToken = ""
-    applyReleaseChannel("production")
-    registry = CreateObject("roRegistrySection", "Harborline")
-    registry.Delete("deviceToken")
-    registry.Flush()
-    m.accountLabel.text = "Public access"
-    buildNavigation()
+    m.accountLabel.text = "Connected. Checking your account again soon"
   end if
+end sub
+
+sub forgetAccount()
+  m.accessToken = ""
+  applyReleaseChannel("production")
+  registry = CreateObject("roRegistrySection", "Harborline")
+  registry.Delete("deviceToken")
+  registry.Flush()
+  m.accountLabel.text = "Public access"
+  buildNavigation()
+end sub
+
+sub onSignOutSelected()
+  task = createApiTask("signOut", "onPresence")
+  task.control = "RUN"
+  ' The task already holds its own copy of the credential.
+  forgetAccount()
+  m.statusLabel.text = "This Roku is signed out."
 end sub
 
 sub applyReleaseChannel(value as Dynamic)

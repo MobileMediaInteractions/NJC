@@ -74,7 +74,7 @@ export default async function NjcPlusAccountPage() {
         </section>
         <section>
           <h2>Sign-in and devices</h2>
-          <nav className="plus-links" aria-label="Account settings"><Link href={`${getSiteOrigin()}/profile`}>Profile and security</Link><Link href={`${getSiteOrigin()}/login/tv`}>Connect a TV</Link></nav>
+          <nav className="plus-links" aria-label="Account settings"><Link href={`${getSiteOrigin()}/profile`}>Profile and security</Link><Link href={`${getSiteOrigin()}/profile/devices`}>Your devices</Link><Link href={`${getSiteOrigin()}/login/tv`}>Connect a TV</Link></nav>
         </section>
       </main>
     </>

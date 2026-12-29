@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { courierCutDistributionModes, resolveCourierCutDistributionMode, withCourierCutDistributionMode } from "@/lib/courier-cut-contract";
 import type { FeatureFlagState } from "@/lib/feature-flags";
 
 const names: Record<string, [string, string]> = {
@@ -43,7 +42,6 @@ export function NjcPlusFlags({ initial, canManage }: { initial: FeatureFlagState
     setBusy(false); setConfirming(false);
   }
   const row = (flag: FeatureFlagState) => <label key={flag.key} className="composer__check"><input type="checkbox" checked={flag.enabled} onChange={(event) => set(flag.key, { enabled: event.target.checked })} /><span><strong>{names[flag.key]?.[0] ?? flag.key}</strong><small>{names[flag.key]?.[1] ?? flag.description}</small></span></label>;
-  const cut = flags.find((flag) => flag.key === "njc_plus_preview_club");
 
   return (
     <fieldset className="composer release-controls" disabled={!canManage || busy}>
@@ -65,12 +63,6 @@ export function NjcPlusFlags({ initial, canManage }: { initial: FeatureFlagState
         <header><h2>Membership and payment</h2></header>
         {flags.slice(1).filter((flag) => selling.includes(flag.key)).map(row)}
       </section>
-      {cut ? (
-        <section className="desk-section">
-          <header><h2>Where Courier Cut screenings play</h2></header>
-          <div className="composer__choices">{courierCutDistributionModes.map((mode) => <label key={mode}><input type="radio" name="courier-cut" checked={resolveCourierCutDistributionMode(cut.configuration) === mode} onChange={() => set(cut.key, { configuration: withCourierCutDistributionMode(cut.configuration, mode) })} /><span><strong>{mode === "njc_plus_only" ? "In NJC+ only" : "In NJC+ and on The Courier Cut site"}</strong><small>{mode === "njc_plus_only" ? "The Courier Cut site shows the invitation and sends people to NJC+." : "One invitation opens the screening in either place."}</small></span></label>)}</div>
-        </section>
-      ) : null}
       <div className="release-controls__save">
         {confirming ? (
           <div className="desk-notice" role="alertdialog" aria-label="Open NJC+ to everyone">

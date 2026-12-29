@@ -1,29 +1,24 @@
-import Link from "next/link";
 import { headers } from "next/headers";
-import { KeyRound, LockKeyhole } from "lucide-react";
-import { BrandMark } from "@/components/brand-mark";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { StudioShell } from "@/components/studio/studio-shell";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { StudioSignInLink } from "@/components/studio/studio-sign-in-link";
+import { SwitchAccount } from "@/components/njc-plus/switch-account";
 import { getAccountIdentity, getStudioUser, isClerkConfigured } from "@/lib/auth";
 import { resolveStudioAuthRouting } from "@/lib/studio-auth-routing";
+import { getSiteOrigin } from "@/lib/origin";
 
 export async function StudioGate({ children }: { children: React.ReactNode }) {
   const viewer = await getStudioUser();
   if (viewer) return <StudioShell viewer={viewer}>{children}</StudioShell>;
   const configured = isClerkConfigured();
   const account = configured ? await getAccountIdentity() : null;
-  const accessPending = Boolean(account);
   const requestHeaders = await headers();
-  const routing = resolveStudioAuthRouting(
-    requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host"),
-  );
+  const routing = resolveStudioAuthRouting(requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host"));
   return (
-    <div className="dark grid min-h-screen place-items-center bg-[#061f31] p-6 text-foreground">
-      <Card className="w-full max-w-md border-white/10 bg-card shadow-2xl">
-        <CardHeader><div className="mb-8"><BrandMark inverse /></div><div className="grid size-11 place-items-center rounded-full bg-primary/15 text-primary">{configured ? <LockKeyhole /> : <KeyRound />}</div><CardTitle className="mt-4 text-2xl">{accessPending ? "Staff approval required" : configured ? "Newsroom access required" : "Connect newsroom identity"}</CardTitle><CardDescription>{accessPending ? "Your account is signed in, but no Courier staff role has been assigned yet." : configured ? "Sign in with an approved Courier staff account to continue." : "The CMS is locked until Clerk is connected through the Vercel Marketplace. This prevents an unconfigured production deployment from exposing editorial tools."}</CardDescription></CardHeader>
-        <CardContent>{accessPending ? <Button asChild variant="outline" className="w-full"><Link href="/">Return to the front page</Link></Button> : configured ? <Button asChild className="w-full"><Link href={routing.signInUrl}>Sign in to Studio</Link></Button> : <div className="space-y-3 text-xs text-muted-foreground"><p>Required Vercel environment variables:</p><code className="block rounded bg-muted p-3 leading-6">NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY<br />CLERK_SECRET_KEY</code><p>Studio does not provide a demo bypass. Connect Clerk before newsroom access is available.</p></div>}</CardContent>
-      </Card>
-    </div>
+    <AuthShell brand="studio">
+      {account ? <><h1>This account can’t open Studio</h1><p className="auth__lead">You’re signed in as <strong>{account.email}</strong>, which has no newsroom role. An administrator can add one from Studio’s Team page.</p><div className="auth__actions"><SwitchAccount returnTo={routing.signInUrl} className="auth__button" /><a className="auth__button is-quiet" href={getSiteOrigin()}>Go to the front page</a></div></>
+        : configured ? <><h1>Sign in to Studio</h1><p className="auth__lead">Use your newsroom account. You’ll come straight back to this page.</p><div className="auth__actions"><StudioSignInLink href={routing.signInUrl} /></div></>
+          : <><h1>Studio is locked</h1><p className="auth__lead">Newsroom sign-in isn’t connected on this deployment, so nobody can open Studio. Set <code>NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY</code> and <code>CLERK_SECRET_KEY</code> to connect it.</p></>}
+    </AuthShell>
   );
 }

@@ -8,7 +8,7 @@ import { EpisodeGuide } from "@/components/njc-plus/episode-guide";
 import { PreviewFeedback } from "@/components/njc-plus/preview-feedback";
 import { TitleStage, type PlusPlayback } from "@/components/njc-plus/title-stage";
 import { getOptionalAccountId } from "@/lib/auth";
-import { isCourierCutHostRequest, isCourierCutSubdomainContentEnabled } from "@/lib/courier-cut";
+import { courierCutPath } from "@/lib/courier-cut";
 import { isNjcPlusFeatureEnabled, isNjcPlusPublicEnabled } from "@/lib/feature-flags";
 import { getPremiumContentBySlug, getPremiumContentConnections, requiredFeatureForContent, resolveNjcPlusSurface, resolvePremiumAccess } from "@/lib/njc-plus";
 import { njcPlusAssets } from "@/lib/njc-plus-assets";
@@ -35,14 +35,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title, description, robots: { index: !item.noIndex, follow: !item.noIndex }, openGraph: { type: item.mediaMimeType?.startsWith("video") ? "video.other" : "article", title, description, images: [image] } };
 }
 
-export default async function PremiumDetail({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string; courier_cut?: string }> }) {
-  const [{ slug }, { preview, courier_cut: courierCut }] = await Promise.all([params, searchParams]);
-  const courierCutSurface = courierCut === "1";
-  if (courierCutSurface && (!(await isCourierCutHostRequest()) || !(await isCourierCutSubdomainContentEnabled()))) notFound();
-  // The Courier Cut host is a screening room, not a second catalog: only an
-  // active, title-specific invitation may open a title there.
+export default async function PremiumDetail({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string }> }) {
+  const [{ slug }, { preview }] = await Promise.all([params, searchParams]);
   const staffPreview = preview === "studio" ? (await resolveNjcPlusSurface({ preview })).studioPreview : false;
-  const regular = courierCutSurface ? null : await getPremiumContentBySlug(slug, staffPreview);
+  const regular = await getPremiumContentBySlug(slug, staffPreview);
   const invited = !regular && !staffPreview && await isNjcPlusFeatureEnabled("njc_plus_preview_club") ? await getAccessiblePreviewContentBySlug(slug) : null;
   const record = regular ?? invited?.content ?? null;
   const surface = invited
@@ -90,11 +86,11 @@ export default async function PremiumDetail({ params, searchParams }: { params: 
   const hasCopy = access.allowed && record.body.some((paragraph) => paragraph.trim());
   const next = connections.next;
   const comments = access.allowed && record.commentsEnabled && (commentsOn || surface.betaFeatureKeys.includes("njc_plus_comments"));
-  const back = courierCutSurface ? { href: "/", label: "The Courier Cut" } : parent ? { href: link(`/plus/${parent.slug}`), label: parent.title } : null;
+  const back = invited ? { href: courierCutPath, label: "The Courier Cut" } : parent ? { href: link(`/plus/${parent.slug}`), label: parent.title } : null;
 
   return (
     <>
-      <NjcPlusHeader studioPreview={surface.studioPreview} surface={courierCutSurface ? "courier-cut" : "njc-plus"} />
+      <NjcPlusHeader studioPreview={surface.studioPreview} surface={invited ? "courier-cut" : "njc-plus"} />
       <main id="main-content" className="plus-title-page">
         {back ? <p className="plus-parent"><Link href={back.href}>{back.label}</Link></p> : null}
         <TitleStage

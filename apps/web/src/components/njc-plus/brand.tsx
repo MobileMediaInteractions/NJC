@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { PlusNav, type PlusNavItem } from "@/components/njc-plus/nav";
 import { getAccountIdentity } from "@/lib/auth";
-import { njcPlusOrigin } from "@/lib/courier-cut";
 import { getNjcPlusFlags } from "@/lib/feature-flags";
 import { njcPlusAssets } from "@/lib/njc-plus-assets";
 import { getActiveBetaTesterGrant } from "@/lib/njc-plus-beta";
@@ -25,10 +24,10 @@ export async function NjcPlusHeader({ studioPreview = false, surface = "njc-plus
   const visible = (key: string) => studioPreview || as?.includes(key) || flags.get(key) === true || betaGrant?.featureKeys.includes(key) === true;
   const hasCourierCut = as ? false : studioPreview || (account && visible("njc_plus_preview_club") ? (await listAccountPreviews(account.clerkId)).length > 0 : false);
   const courierCut = surface === "courier-cut";
-  const accountHref = courierCut ? `${njcPlusOrigin}/account` : "/plus/account";
+  const accountHref = "/plus/account";
   const link = (path: string) => plusHref(path, studioPreview);
   const items: PlusNavItem[] = courierCut
-    ? [{ href: njcPlusOrigin, label: "NJC+" }]
+    ? [{ href: "/plus", label: "NJC+" }]
     : [
         ...(visible("njc_plus_video") ? [{ href: link("/plus/watch"), label: "Watch" }] : []),
         ...(visible("njc_plus_audio") || visible("njc_plus_podcasts") ? [{ href: link("/plus/listen"), label: "Listen" }] : []),

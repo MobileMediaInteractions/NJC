@@ -1,0 +1,21 @@
+/* Account pages. Uses theme tokens so they sit inside every public design. */
+.account-page { width: 100%; max-width: 72rem; margin-inline: auto; padding: clamp(1.5rem, 3.5vw, 3rem) clamp(1rem, 3.2vw, 3.25rem) 4rem; }
+.account-page h1 { font-family: var(--font-newsreader), Georgia, serif; font-size: clamp(2.4rem, 4.6vw, 4rem); font-weight: 500; line-height: 1; letter-spacing: -0.03em; }
+.account-page__lead { max-width: 40rem; margin-top: 0.8rem; color: var(--muted-foreground); font-size: 1.1rem; line-height: 1.5; overflow-wrap: anywhere; }
+.account-page__links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; margin-block: 1.25rem 2rem; }
+.account-page :is(.account-page__links, .account-page__back, .device-list header) a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 550; text-decoration: underline; text-underline-offset: 4px; }
+.account-page__back { margin-top: 2.5rem; }
+.account-page__provider, .account-page__provider-box { width: 100%; max-width: 100%; box-shadow: none; }
+.device-list { margin-top: 1.5rem; border-top: 1px solid var(--foreground); }
+.device-list header { display: flex; align-items: center; justify-content: space-between; min-height: 3.4rem; }
+.device-list h2 { font-size: 1.25rem; font-weight: 650; letter-spacing: -0.02em; }
+.device-list li { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding-block: 0.9rem; border-top: 1px solid var(--border); }
+.device-list h3 { font-weight: 600; }
+.device-list :is(li p, section > p, > p) { color: var(--muted-foreground); }
+.device-list > p { padding-bottom: 0.75rem; }
+.device-list button { flex: none; min-height: 2.75rem; padding-inline: 1.1rem; border: 1px solid var(--input); font-weight: 600; color: var(--foreground); cursor: pointer; }
+.device-list button:hover { background: var(--muted); }
+.device-list button:disabled { opacity: 0.55; cursor: default; }
+.device-list__error, .device-list__notice { min-height: 1.5rem; margin-top: 1.25rem; font-weight: 550; }
+.device-list__error { color: var(--destructive); }
+@media (max-width: 34rem) { .device-list li { align-items: flex-start; flex-direction: column; gap: 0.7rem; } }

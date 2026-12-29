@@ -12,9 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default function PressPage() {
-  const pressPortalUrl = process.env.PRESS_SUBDOMAIN_ENABLED === "true"
-    ? process.env.NEXT_PUBLIC_PRESS_URL ?? "https://press.thejerseycourier.com"
-    : "/press-portal";
+  const pressPortalUrl = "/press/request";
   return (
     <div>
       <section className="border-b bg-brand-navy text-white">

@@ -16,8 +16,12 @@ sub execute()
     startPairing()
   else if operation = "pairPoll"
     pollPairing()
+  else if operation = "pairCancel"
+    cancelPairing()
   else if operation = "session"
     loadSession()
+  else if operation = "signOut"
+    signOut()
   else
     m.top.response = { ok: false, message: "Unknown API operation." }
   end if
@@ -85,13 +89,29 @@ sub pollPairing()
   m.top.response = normalizeResult(result)
 end sub
 
+sub cancelPairing()
+  body = {}
+  body["deviceSecret"] = m.top.deviceSecret
+  result = apiRequest("/api/v1/device-pairing/" + m.top.sessionId + "/cancel", "POST", body)
+  m.top.response = { ok: result.ok }
+end sub
+
+sub signOut()
+  result = apiRequest("/api/v1/device-session", "DELETE", invalid)
+  m.top.response = { ok: result.ok, status: result.status }
+end sub
+
 sub loadSession()
   result = apiRequest("/api/v1/device-session", "GET", invalid)
   m.top.response = normalizeResult(result)
 end sub
 
 function normalizeResult(result as Object) as Object
-  if not result.ok return { ok: false, message: result.message }
+  if not result.ok
+    httpStatus = 0
+    if result.DoesExist("status") then httpStatus = result.status
+    return { ok: false, message: result.message, httpStatus: httpStatus }
+  end if
   payload = unwrap(result.payload)
   if payload = invalid return { ok: false, message: "The server returned an empty response." }
   payload.ok = true
@@ -122,6 +142,9 @@ function apiRequest(path as String, method as String, body as Dynamic) as Object
   started = false
   if method = "POST"
     started = transfer.AsyncPostFromString(FormatJson(body))
+  else if method = "DELETE"
+    transfer.SetRequest("DELETE")
+    started = transfer.AsyncGetToString()
   else
     started = transfer.AsyncGetToString()
   end if
@@ -147,6 +170,7 @@ function apiRequest(path as String, method as String, body as Dynamic) as Object
   failureReason = event.GetFailureReason()
   print "[NJC API] "; status; " "; path; " "; failureReason
 
+  if status = 204 return { ok: true, payload: invalid, status: status }
   if responseText = invalid or responseText = ""
     return { ok: false, message: "The Courier could not reach the news service (" + status.ToStr() + ")." }
   end if

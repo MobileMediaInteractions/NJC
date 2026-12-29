@@ -1,4 +1,4 @@
-import { useAuth } from "@clerk/expo";
+import { useAuth, useUser } from "@clerk/expo";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Link, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -60,6 +60,7 @@ export default function PairScreen() {
     nonce?: string;
   }>();
   const { isSignedIn, getToken } = useAuth();
+  const { user } = useUser();
   const [permission, requestPermission] = useCameraPermissions();
   const [session, setSession] = useState(
     typeof params.session === "string" ? params.session : "",
@@ -83,6 +84,9 @@ export default function PairScreen() {
   const [claiming, setClaiming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [asking, setAsking] = useState<{ deviceName?: string; place?: string | null }>({});
+  const [finished, setFinished] = useState("");
+  const [expectedCode, setExpectedCode] = useState("");
   const initialClaimStarted = useRef(false);
 
   async function claimRequest(
@@ -96,7 +100,10 @@ export default function PairScreen() {
     try {
       const token = await getToken();
       if (!token) throw new Error("Sign in before approving another device.");
-      await authenticatedRequest(
+      const claimed = await authenticatedRequest<{
+        deviceName?: string;
+        place?: string | null;
+      }>(
         `/api/v1/device-pairing/${encodeURIComponent(nextSession)}/claim`,
         token,
         {
@@ -108,8 +115,11 @@ export default function PairScreen() {
           }),
         },
       );
+      setAsking({ deviceName: claimed?.deviceName, place: claimed?.place });
       setSession(nextSession);
-      setCode(nextCode);
+      setExpectedCode(nextCode);
+      // A browser gets the whole account, so its code is typed, never filled in.
+      setCode(nextTarget === "web" ? "" : nextCode);
       setTarget(nextTarget);
       setClaimNonce(nextNonce);
       setScanned(true);
@@ -154,6 +164,15 @@ export default function PairScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSignedIn]);
 
+  const deviceLabel =
+    target === "web"
+      ? (asking.deviceName ?? "The browser")
+      : target === "roku"
+        ? "Roku"
+        : target === "androidtv"
+          ? "Android TV"
+          : "Apple TV";
+
   async function approve() {
     setBusy(true);
     setNotice("");
@@ -168,10 +187,8 @@ export default function PairScreen() {
           body: JSON.stringify({ code, target, claimNonce }),
         },
       );
-      setNotice(
-        target === "web"
-          ? "Browser approved. It will finish signing in now."
-          : `${target === "roku" ? "Roku" : target === "androidtv" ? "Android TV" : "Apple TV"} approved. It will finish signing in now.`,
+      setFinished(
+        `${deviceLabel} is approved. It will finish signing in on its own.`,
       );
     } catch (error) {
       setNotice(
@@ -204,7 +221,9 @@ export default function PairScreen() {
       setCode("");
       setClaimNonce("");
       setScanned(false);
-      setNotice("");
+      setExpectedCode("");
+      setAsking({});
+      setNotice("Declined. That device was not signed in.");
       setBusy(false);
     }
   }
@@ -214,8 +233,7 @@ export default function PairScreen() {
       <View style={styles.center}>
         <Text style={styles.title}>Sign in first</Text>
         <Text style={styles.copy}>
-          Only an authenticated Courier account can approve a browser or
-          television.
+          Sign in here before you connect a TV or browser to your account.
         </Text>
         <Link href="/account" asChild>
           <Pressable style={styles.primary}>
@@ -225,15 +243,39 @@ export default function PairScreen() {
       </View>
     );
 
+  if (finished)
+    return (
+      <View style={styles.center}>
+        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.title}>
+          Approved
+        </Text>
+        <Text style={styles.copy}>{finished}</Text>
+        <Text style={styles.copy}>
+          You can see and sign out your devices from your account on
+          thejerseycourier.com.
+        </Text>
+        <Link href="/account" asChild>
+          <Pressable style={styles.primary}>
+            <Text style={styles.primaryText}>Done</Text>
+          </Pressable>
+        </Link>
+      </View>
+    );
+
   if (!scanned)
     return (
       <View style={styles.cameraPage}>
         <View style={styles.cameraHeader}>
-          <Text style={styles.cameraTitle}>Scan NJ Courier QR</Text>
+          <Text style={styles.cameraTitle}>Scan the code</Text>
           <Text style={styles.cameraCopy}>
-            The QR should be visible on the browser or television you want to
+            Point the camera at the code on the TV or browser you want to
             connect.
           </Text>
+          {notice ? (
+            <Text accessibilityLiveRegion="polite" style={styles.cameraNotice}>
+              {notice}
+            </Text>
+          ) : null}
         </View>
         {permission?.granted ? (
           <CameraView
@@ -244,14 +286,14 @@ export default function PairScreen() {
             <View style={styles.frame} />
             {claiming ? (
               <View style={styles.scanProcessing}>
-                <Text style={styles.scanProcessingText}>Securing request…</Text>
+                <Text style={styles.scanProcessingText}>Opening the request</Text>
               </View>
             ) : null}
           </CameraView>
         ) : (
           <View style={styles.permission}>
             <Text style={styles.copy}>
-              Camera access is needed only while scanning this sign-in QR.
+              The camera is used only while you scan the code.
             </Text>
             <Pressable
               onPress={() => void requestPermission()}
@@ -266,31 +308,41 @@ export default function PairScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.eyebrow}>VERIFY THE OTHER DEVICE</Text>
-      <Text style={styles.title}>Do these codes match?</Text>
+      <Text style={styles.title}>
+        {target === "web" ? "Sign in this browser?" : `Connect this ${deviceLabel}?`}
+      </Text>
       <Text style={styles.copy}>
-        Compare this code with the one on the{" "}
         {target === "web"
-          ? "browser"
-          : target === "roku"
-            ? "Roku"
-            : target === "androidtv"
-              ? "Android TV"
-              : "Apple TV"}
-        . If anything is different,
-        do not approve.
+          ? "Whoever is using it will be signed in to your whole account. Only approve a browser that’s in front of you."
+          : "Check that the TV shows this exact code. It can play what your account can open, but it can’t change your account."}
       </Text>
       <View style={styles.codeCard}>
-        <Text style={styles.codeLabel}>SYNC CODE</Text>
-        <TextInput
-          accessibilityLabel="Sync code"
-          autoCapitalize="characters"
-          value={code}
-          onChangeText={(value) => setCode(formatCode(value))}
-          style={styles.code}
-          maxLength={7}
-        />
+        <Text style={styles.codeLabel}>
+          {target === "web" ? "Enter the code shown in the browser" : "Code"}
+        </Text>
+        {target === "web" ? (
+          <TextInput
+            accessibilityLabel="Code shown in the browser"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            placeholder="ABC-234"
+            placeholderTextColor={colors.muted}
+            value={code}
+            onChangeText={(value) => setCode(formatCode(value))}
+            style={styles.code}
+            maxLength={7}
+          />
+        ) : (
+          <Text style={styles.code}>{expectedCode}</Text>
+        )}
       </View>
+      <Text style={styles.detail}>Device: {asking.deviceName ?? deviceLabel}</Text>
+      <Text style={styles.detail}>
+        Location: {asking.place ? `near ${asking.place}` : "not available"}
+      </Text>
+      <Text style={styles.detail}>
+        Account: {user?.primaryEmailAddress?.emailAddress ?? "yours"}
+      </Text>
       <Pressable
         disabled={busy || !session || code.length !== 7}
         onPress={() => void approve()}
@@ -300,7 +352,7 @@ export default function PairScreen() {
         ]}
       >
         <Text style={styles.primaryText}>
-          {busy ? "Verifying…" : "The codes match — approve sign-in"}
+          {busy ? "One moment" : target === "web" ? "Sign in the browser" : "Yes, connect it"}
         </Text>
       </Pressable>
       <Pressable
@@ -308,7 +360,9 @@ export default function PairScreen() {
         onPress={() => void denyAndReset()}
         style={styles.cancel}
       >
-        <Text style={styles.cancelText}>Cancel and scan again</Text>
+        <Text style={styles.cancelText}>
+          {target === "web" ? "Decline" : "No, that isn’t mine"}
+        </Text>
       </Pressable>
       {notice ? (
         <Text accessibilityLiveRegion="polite" style={styles.notice}>
@@ -316,9 +370,8 @@ export default function PairScreen() {
         </Text>
       ) : null}
       <Text style={styles.security}>
-        The QR carries a short-lived request, not your password. Codes rotate
-        after 60 seconds unless this app has secured the scan, and each request
-        can be used only once.
+        Didn’t ask for this? Decline it. The Courier will never send you a code
+        or ask you to approve a device.
       </Text>
     </ScrollView>
   );
@@ -371,12 +424,8 @@ const makeStyles = (colors: AppColors) =>
       backgroundColor: colors.background,
     },
     content: { flexGrow: 1, padding: 24, backgroundColor: colors.background },
-    eyebrow: {
-      color: colors.red,
-      fontSize: 11,
-      fontWeight: "900",
-      letterSpacing: 1.4,
-    },
+    cameraNotice: { color: "#fff", fontSize: 15, fontWeight: "700", marginTop: 12 },
+    detail: { color: colors.ink, fontSize: 15, lineHeight: 24 },
     title: {
       color: colors.navy,
       fontSize: 31,
@@ -402,9 +451,8 @@ const makeStyles = (colors: AppColors) =>
     codeLabel: {
       color: colors.muted,
       textAlign: "center",
-      fontSize: 10,
-      fontWeight: "900",
-      letterSpacing: 2,
+      fontSize: 14,
+      fontWeight: "600",
     },
     code: {
       color: colors.navy,

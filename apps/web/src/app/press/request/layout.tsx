@@ -2,11 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { brandAssets } from "@/lib/assets";
+import { getSiteOrigin } from "@/lib/origin";
 
-const pressOrigin = process.env.NEXT_PUBLIC_PRESS_URL?.replace(/\/$/, "") ?? "https://press.thejerseycourier.com";
-const canonicalPressUrl = process.env.PRESS_SUBDOMAIN_ENABLED === "true"
-  ? pressOrigin
-  : "https://www.thejerseycourier.com/press-portal";
+const canonicalPressUrl = `${getSiteOrigin()}/press/request`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(canonicalPressUrl),
@@ -27,8 +25,8 @@ export default function PressPortalLayout({ children }: { children: React.ReactN
             <span><strong className="block text-sm tracking-tight">THE NEW JERSEY COURIER</strong><span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-white/55">Press &amp; Media</span></span>
           </Link>
           <nav className="flex items-center gap-5 text-xs font-semibold uppercase tracking-[0.12em] text-white/70">
-            <a href="https://www.thejerseycourier.com/press" className="hover:text-white">Legacy press kit</a>
-            <a href="https://www.thejerseycourier.com" className="hidden hover:text-white sm:block">Courier home</a>
+            <Link href="/press" className="hover:text-white">Press kit</Link>
+            <Link href="/" className="hidden hover:text-white sm:block">Courier home</Link>
           </nav>
         </div>
       </header>

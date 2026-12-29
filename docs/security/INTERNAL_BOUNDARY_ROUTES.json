@@ -2,13 +2,13 @@
   "format": "njc-internal-boundary-register-v2",
   "source": "git tracked and pending repository files",
   "counts": {
-    "trackedFiles": 1466,
-    "routeSurfaces": 296,
-    "databaseTables": 115,
+    "trackedFiles": 1583,
+    "routeSurfaces": 329,
+    "databaseTables": 120,
     "workspaces": 22,
     "todoMarkerFiles": 9,
-    "testFixtureFiles": 114,
-    "generatedFiles": 30
+    "testFixtureFiles": 121,
+    "generatedFiles": 38
   },
   "workspaces": [
     {
@@ -326,6 +326,15 @@
       "disposition": "retain-and-regression-test"
     },
     {
+      "path": "/api/v1/account/devices",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/account/devices/route.ts",
+      "classification": "public-or-account-api",
+      "auth": "endpoint-specific validation, consent, account, or abuse control",
+      "disposition": "retain-and-regression-test"
+    },
+    {
       "path": "/api/v1/analytics/page-view",
       "kind": "route",
       "workspace": "apps/web",
@@ -416,6 +425,15 @@
       "disposition": "retain-public-protocol"
     },
     {
+      "path": "/api/v1/device-pairing/[id]/cancel",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/device-pairing/[id]/cancel/route.ts",
+      "classification": "public-protocol",
+      "auth": "single-use device secret/code plus Clerk on approval",
+      "disposition": "retain-public-protocol"
+    },
+    {
       "path": "/api/v1/device-pairing/[id]/claim",
       "kind": "route",
       "workspace": "apps/web",
@@ -434,6 +452,15 @@
       "disposition": "retain-public-protocol"
     },
     {
+      "path": "/api/v1/device-pairing/[id]/hold",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/device-pairing/[id]/hold/route.ts",
+      "classification": "public-protocol",
+      "auth": "single-use device secret/code plus Clerk on approval",
+      "disposition": "retain-public-protocol"
+    },
+    {
       "path": "/api/v1/device-pairing/[id]/poll",
       "kind": "route",
       "workspace": "apps/web",
@@ -443,10 +470,28 @@
       "disposition": "retain-public-protocol"
     },
     {
+      "path": "/api/v1/device-pairing/[id]/status",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/device-pairing/[id]/status/route.ts",
+      "classification": "public-protocol",
+      "auth": "single-use device secret/code plus Clerk on approval",
+      "disposition": "retain-public-protocol"
+    },
+    {
       "path": "/api/v1/device-pairing/approve",
       "kind": "route",
       "workspace": "apps/web",
       "file": "apps/web/src/app/api/v1/device-pairing/approve/route.ts",
+      "classification": "public-protocol",
+      "auth": "single-use device secret/code plus Clerk on approval",
+      "disposition": "retain-public-protocol"
+    },
+    {
+      "path": "/api/v1/device-pairing/claim",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/device-pairing/claim/route.ts",
       "classification": "public-protocol",
       "auth": "single-use device secret/code plus Clerk on approval",
       "disposition": "retain-public-protocol"
@@ -983,6 +1028,24 @@
       "disposition": "retain-public-product"
     },
     {
+      "path": "/api/v1/plus/invite",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/plus/invite/route.ts",
+      "classification": "account-external",
+      "auth": "Clerk account plus NJC+ entitlement where required",
+      "disposition": "retain-public-product"
+    },
+    {
+      "path": "/api/v1/plus/list",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/plus/list/route.ts",
+      "classification": "account-external",
+      "auth": "Clerk account plus NJC+ entitlement where required",
+      "disposition": "retain-public-product"
+    },
+    {
       "path": "/api/v1/plus/previews",
       "kind": "route",
       "workspace": "apps/web",
@@ -1352,6 +1415,15 @@
       "disposition": "migrate-after-parity"
     },
     {
+      "path": "/api/v1/studio/homepage",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/studio/homepage/route.ts",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
       "path": "/api/v1/studio/legal",
       "kind": "route",
       "workspace": "apps/web",
@@ -1523,6 +1595,15 @@
       "disposition": "migrate-after-parity"
     },
     {
+      "path": "/api/v1/studio/njc-plus/beta-keys",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/studio/njc-plus/beta-keys/route.ts",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
       "path": "/api/v1/studio/njc-plus/comments",
       "kind": "route",
       "workspace": "apps/web",
@@ -1622,6 +1703,24 @@
       "disposition": "migrate-after-parity"
     },
     {
+      "path": "/api/v1/studio/packages",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/studio/packages/route.ts",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
+      "path": "/api/v1/studio/packages/[id]",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/studio/packages/[id]/route.ts",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
       "path": "/api/v1/studio/press-kit/assets",
       "kind": "route",
       "workspace": "apps/web",
@@ -1671,6 +1770,15 @@
       "kind": "route",
       "workspace": "apps/web",
       "file": "apps/web/src/app/api/v1/studio/profile/route.ts",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
+      "path": "/api/v1/studio/search",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/studio/search/route.ts",
       "classification": "internal",
       "auth": "Clerk staff identity plus role/action policy",
       "disposition": "migrate-after-parity"
@@ -2054,6 +2162,15 @@
       "disposition": "retain-public"
     },
     {
+      "path": "/listen",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/(site)/listen/page.tsx",
+      "classification": "public-page",
+      "auth": "none unless page performs its own account check",
+      "disposition": "retain-public"
+    },
+    {
       "path": "/live",
       "kind": "page",
       "workspace": "apps/web",
@@ -2070,6 +2187,15 @@
       "classification": "public-page",
       "auth": "none unless page performs its own account check",
       "disposition": "retain-public"
+    },
+    {
+      "path": "/login/approve",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/login/approve/page.tsx",
+      "classification": "public-protocol",
+      "auth": "single-use device secret/code plus Clerk on approval",
+      "disposition": "retain-public-protocol"
     },
     {
       "path": "/login/quick",
@@ -2144,10 +2270,73 @@
       "disposition": "retain-public-product"
     },
     {
+      "path": "/plus/collections",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/plus/collections/page.tsx",
+      "classification": "account-external",
+      "auth": "Clerk account plus NJC+ entitlement where required",
+      "disposition": "retain-public-product"
+    },
+    {
+      "path": "/plus/coming-soon",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/plus/coming-soon/page.tsx",
+      "classification": "account-external",
+      "auth": "Clerk account plus NJC+ entitlement where required",
+      "disposition": "retain-public-product"
+    },
+    {
       "path": "/plus/courier-cut",
       "kind": "page",
       "workspace": "apps/web",
       "file": "apps/web/src/app/plus/courier-cut/page.tsx",
+      "classification": "account-external",
+      "auth": "Clerk account plus NJC+ entitlement where required",
+      "disposition": "retain-public-product"
+    },
+    {
+      "path": "/plus/discover",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/plus/discover/page.tsx",
+      "classification": "account-external",
+      "auth": "Clerk account plus NJC+ entitlement where required",
+      "disposition": "retain-public-product"
+    },
+    {
+      "path": "/plus/documentaries",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/plus/documentaries/page.tsx",
+      "classification": "account-external",
+      "auth": "Clerk account plus NJC+ entitlement where required",
+      "disposition": "retain-public-product"
+    },
+    {
+      "path": "/plus/films",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/plus/films/page.tsx",
+      "classification": "account-external",
+      "auth": "Clerk account plus NJC+ entitlement where required",
+      "disposition": "retain-public-product"
+    },
+    {
+      "path": "/plus/history",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/plus/history/page.tsx",
+      "classification": "account-external",
+      "auth": "Clerk account plus NJC+ entitlement where required",
+      "disposition": "retain-public-product"
+    },
+    {
+      "path": "/plus/invite",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/plus/invite/page.tsx",
       "classification": "account-external",
       "auth": "Clerk account plus NJC+ entitlement where required",
       "disposition": "retain-public-product"
@@ -2189,10 +2378,46 @@
       "disposition": "retain-public-product"
     },
     {
+      "path": "/plus/my-list",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/plus/my-list/page.tsx",
+      "classification": "account-external",
+      "auth": "Clerk account plus NJC+ entitlement where required",
+      "disposition": "retain-public-product"
+    },
+    {
+      "path": "/plus/originals",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/plus/originals/page.tsx",
+      "classification": "account-external",
+      "auth": "Clerk account plus NJC+ entitlement where required",
+      "disposition": "retain-public-product"
+    },
+    {
+      "path": "/plus/reporting",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/plus/reporting/page.tsx",
+      "classification": "account-external",
+      "auth": "Clerk account plus NJC+ entitlement where required",
+      "disposition": "retain-public-product"
+    },
+    {
       "path": "/plus/search",
       "kind": "page",
       "workspace": "apps/web",
       "file": "apps/web/src/app/plus/search/page.tsx",
+      "classification": "account-external",
+      "auth": "Clerk account plus NJC+ entitlement where required",
+      "disposition": "retain-public-product"
+    },
+    {
+      "path": "/plus/shows",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/plus/shows/page.tsx",
       "classification": "account-external",
       "auth": "Clerk account plus NJC+ entitlement where required",
       "disposition": "retain-public-product"
@@ -2216,13 +2441,13 @@
       "disposition": "retain-public"
     },
     {
-      "path": "/press-portal",
+      "path": "/press/request",
       "kind": "page",
       "workspace": "apps/web",
-      "file": "apps/web/src/app/press-portal/page.tsx",
-      "classification": "public-tokenized",
-      "auth": "request/package capability token; Studio review is separate",
-      "disposition": "retain-press-service"
+      "file": "apps/web/src/app/press/request/page.tsx",
+      "classification": "public-page",
+      "auth": "none unless page performs its own account check",
+      "disposition": "retain-public"
     },
     {
       "path": "/privacy",
@@ -2238,6 +2463,15 @@
       "kind": "page",
       "workspace": "apps/web",
       "file": "apps/web/src/app/(site)/profile/[[...profile]]/page.tsx",
+      "classification": "identity-entry",
+      "auth": "Clerk or validated app handoff",
+      "disposition": "retain-public-entry"
+    },
+    {
+      "path": "/profile/devices",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/(site)/profile/devices/page.tsx",
       "classification": "identity-entry",
       "auth": "Clerk or validated app handoff",
       "disposition": "retain-public-entry"
@@ -2450,6 +2684,33 @@
       "disposition": "migrate-after-parity"
     },
     {
+      "path": "/studio/homepage",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/studio/homepage/page.tsx",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
+      "path": "/studio/homepage/plus-preview",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/studio/homepage/plus-preview/page.tsx",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
+      "path": "/studio/homepage/preview",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/studio/homepage/preview/page.tsx",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
       "path": "/studio/legal",
       "kind": "page",
       "workspace": "apps/web",
@@ -2526,6 +2787,15 @@
       "kind": "page",
       "workspace": "apps/web",
       "file": "apps/web/src/app/studio/njc-plus/audit/page.tsx",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
+      "path": "/studio/njc-plus/beta",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/studio/njc-plus/beta/page.tsx",
       "classification": "internal",
       "auth": "Clerk staff identity plus role/action policy",
       "disposition": "migrate-after-parity"
@@ -2625,6 +2895,24 @@
       "kind": "page",
       "workspace": "apps/web",
       "file": "apps/web/src/app/studio/notifications/page.tsx",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
+      "path": "/studio/packages",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/studio/packages/page.tsx",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
+      "path": "/studio/packages/[id]",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/studio/packages/[id]/page.tsx",
       "classification": "internal",
       "auth": "Clerk staff identity plus role/action policy",
       "disposition": "migrate-after-parity"
@@ -2787,6 +3075,15 @@
       "kind": "page",
       "workspace": "apps/web",
       "file": "apps/web/src/app/(site)/tips/page.tsx",
+      "classification": "public-page",
+      "auth": "none unless page performs its own account check",
+      "disposition": "retain-public"
+    },
+    {
+      "path": "/topics/[slug]",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/(site)/topics/[slug]/page.tsx",
       "classification": "public-page",
       "auth": "none unless page performs its own account check",
       "disposition": "retain-public"
@@ -3344,6 +3641,20 @@
       "disposition": "shared-authorized-data"
     },
     {
+      "export": "premiumBetaKeyBatches",
+      "table": "premium_beta_key_batches",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
+    },
+    {
+      "export": "premiumBetaKeys",
+      "table": "premium_beta_keys",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
+    },
+    {
       "export": "premiumBetaTesterGrants",
       "table": "premium_beta_tester_grants",
       "file": "packages/backend/src/db/schema.ts",
@@ -3470,6 +3781,13 @@
       "disposition": "shared-authorized-data"
     },
     {
+      "export": "premiumWatchlist",
+      "table": "premium_watchlist",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
+    },
+    {
       "export": "pressAssets",
       "table": "press_assets",
       "file": "packages/backend/src/db/schema.ts",
@@ -3566,6 +3884,20 @@
       "file": "packages/backend/src/db/schema.ts",
       "classification": "publication-content",
       "disposition": "public-read-private-write"
+    },
+    {
+      "export": "storyPackageItems",
+      "table": "story_package_items",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
+    },
+    {
+      "export": "storyPackages",
+      "table": "story_packages",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
     },
     {
       "export": "storyPublicationJobs",
@@ -5860,6 +6192,33 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/drizzle/0043_story_presentation_packages.sql",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/0044_njc_plus_titles_beta_keys.sql",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/0045_device_places.sql",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/drizzle/meta/_journal.json",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -6256,6 +6615,33 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/drizzle/meta/0043_snapshot.json",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/meta/0044_snapshot.json",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/meta/0045_snapshot.json",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/eslint.config.mjs",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -6589,6 +6975,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/(site)/listen/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/(site)/live/[slug]/page.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -6644,6 +7039,15 @@
     },
     {
       "file": "apps/web/src/app/(site)/profile/[[...profile]]/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/(site)/profile/devices/page.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -6724,6 +7128,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/(site)/topics/[slug]/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/(site)/watch/page.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -6734,6 +7147,15 @@
     },
     {
       "file": "apps/web/src/app/(site)/weather/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/account.css",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -6797,6 +7219,15 @@
     },
     {
       "file": "apps/web/src/app/api/v1/20-under-20/submissions/route.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/api/v1/account/devices/route.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -6886,6 +7317,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/api/v1/device-pairing/[id]/cancel/route.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/api/v1/device-pairing/[id]/claim/route.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -6904,6 +7344,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/api/v1/device-pairing/[id]/hold/route.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/api/v1/device-pairing/[id]/poll/route.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -6913,7 +7362,25 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/api/v1/device-pairing/[id]/status/route.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/api/v1/device-pairing/approve/route.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/api/v1/device-pairing/claim/route.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -7462,6 +7929,24 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/api/v1/plus/invite/route.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/api/v1/plus/list/route.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/api/v1/plus/previews/[slug]/feedback/route.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -7831,6 +8316,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/api/v1/studio/homepage/route.ts",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/api/v1/studio/legal/[id]/route.ts",
       "owner": "newsroom-operations",
       "classification": "internal-browser-workflow",
@@ -8002,6 +8496,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/api/v1/studio/njc-plus/beta-keys/route.ts",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/api/v1/studio/njc-plus/comments/route.ts",
       "owner": "newsroom-operations",
       "classification": "internal-browser-workflow",
@@ -8101,6 +8604,24 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/api/v1/studio/packages/[id]/route.ts",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/api/v1/studio/packages/route.ts",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/api/v1/studio/press-kit/assets/route.ts",
       "owner": "newsroom-operations",
       "classification": "internal-browser-workflow",
@@ -8147,6 +8668,15 @@
     },
     {
       "file": "apps/web/src/app/api/v1/studio/profile/route.ts",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/api/v1/studio/search/route.ts",
       "owner": "newsroom-operations",
       "classification": "internal-browser-workflow",
       "disposition": "migrate-after-parity",
@@ -8488,7 +9018,7 @@
       "hasTodoMarker": false
     },
     {
-      "file": "apps/web/src/app/login/layout.tsx",
+      "file": "apps/web/src/app/login/approve/page.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -8569,7 +9099,70 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/plus/collections/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/plus/coming-soon/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/plus/courier-cut/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/plus/discover/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/plus/documentaries/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/plus/films/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/plus/history/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/plus/invite/page.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -8623,6 +9216,24 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/plus/my-list/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/plus/originals/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/plus/page.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -8641,7 +9252,25 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/plus/reporting/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/plus/search/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/plus/shows/page.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -8659,7 +9288,7 @@
       "hasTodoMarker": false
     },
     {
-      "file": "apps/web/src/app/press-portal/layout.tsx",
+      "file": "apps/web/src/app/press/request/layout.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -8668,7 +9297,7 @@
       "hasTodoMarker": false
     },
     {
-      "file": "apps/web/src/app/press-portal/page.tsx",
+      "file": "apps/web/src/app/press/request/page.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -8723,6 +9352,15 @@
     },
     {
       "file": "apps/web/src/app/site-v2.css",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/site-v3.css",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -8857,6 +9495,33 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/studio/homepage/page.tsx",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/studio/homepage/plus-preview/page.tsx",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/studio/homepage/preview/page.tsx",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/studio/layout.tsx",
       "owner": "newsroom-operations",
       "classification": "internal-browser-workflow",
@@ -8930,6 +9595,15 @@
     },
     {
       "file": "apps/web/src/app/studio/njc-plus/audit/page.tsx",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/studio/njc-plus/beta/page.tsx",
       "owner": "newsroom-operations",
       "classification": "internal-browser-workflow",
       "disposition": "migrate-after-parity",
@@ -9047,6 +9721,24 @@
     },
     {
       "file": "apps/web/src/app/studio/notifications/page.tsx",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/studio/packages/[id]/page.tsx",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/studio/packages/page.tsx",
       "owner": "newsroom-operations",
       "classification": "internal-browser-workflow",
       "disposition": "migrate-after-parity",
@@ -9253,6 +9945,24 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/components/auth/auth-shell.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/auth/auth.css",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/components/brand-mark.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -9361,7 +10071,7 @@
       "hasTodoMarker": false
     },
     {
-      "file": "apps/web/src/components/device-pairing/quick-web-sign-in.tsx",
+      "file": "apps/web/src/components/device-pairing/approval-page.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -9370,7 +10080,34 @@
       "hasTodoMarker": false
     },
     {
-      "file": "apps/web/src/components/device-pairing/tv-pairing-approval.tsx",
+      "file": "apps/web/src/components/device-pairing/device-approval.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/device-pairing/device-list.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/device-pairing/pairing-client.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/device-pairing/quick-web-sign-in.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -9478,7 +10215,25 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/components/media/site-player.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/components/newsletter-form.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/njc-plus/bands.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -9497,15 +10252,6 @@
     },
     {
       "file": "apps/web/src/components/njc-plus/brand.tsx",
-      "owner": "publication-web",
-      "classification": "mixed-public-and-privileged",
-      "disposition": "retain-and-classify-by-route",
-      "testFixture": false,
-      "generated": false,
-      "hasTodoMarker": false
-    },
-    {
-      "file": "apps/web/src/components/njc-plus/cards.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -9541,7 +10287,70 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/components/njc-plus/dial.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/njc-plus/episode-guide.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/njc-plus/history-list.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/njc-plus/invite-flow.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/njc-plus/list-button.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/components/njc-plus/media-player.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/njc-plus/nav.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/njc-plus/plus-image.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -9560,6 +10369,24 @@
     },
     {
       "file": "apps/web/src/components/njc-plus/section-page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/njc-plus/switch-account.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/njc-plus/title-stage.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -9730,6 +10557,69 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/components/site-v3/home-v3.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/site-v3/lists-v3.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/site-v3/site-footer-v3.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/site-v3/site-header-v3.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/site-v3/story-parts.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/site-v3/story-v3.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/site-v3/watch-v3.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/components/story-actions.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -9785,6 +10675,15 @@
     },
     {
       "file": "apps/web/src/components/studio/configuration-registry-panel.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/studio/desk-form.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -9874,6 +10773,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/components/studio/homepage-composer.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/components/studio/legal-center-manager.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -9928,15 +10836,6 @@
       "hasTodoMarker": false
     },
     {
-      "file": "apps/web/src/components/studio/njc-plus-access-console.tsx",
-      "owner": "publication-web",
-      "classification": "mixed-public-and-privileged",
-      "disposition": "retain-and-classify-by-route",
-      "testFixture": false,
-      "generated": false,
-      "hasTodoMarker": false
-    },
-    {
       "file": "apps/web/src/components/studio/njc-plus-access-workspace.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -9946,7 +10845,7 @@
       "hasTodoMarker": false
     },
     {
-      "file": "apps/web/src/components/studio/njc-plus-beta-access.tsx",
+      "file": "apps/web/src/components/studio/njc-plus-beta-console.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -9991,7 +10890,7 @@
       "hasTodoMarker": false
     },
     {
-      "file": "apps/web/src/components/studio/njc-plus-moderation.tsx",
+      "file": "apps/web/src/components/studio/njc-plus-library.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -10000,7 +10899,7 @@
       "hasTodoMarker": false
     },
     {
-      "file": "apps/web/src/components/studio/njc-plus-nav.tsx",
+      "file": "apps/web/src/components/studio/njc-plus-moderation.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -10081,6 +10980,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/components/studio/preview-frame.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/components/studio/pseudonym-moderation-card.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -10127,6 +11035,33 @@
     },
     {
       "file": "apps/web/src/components/studio/story-editor.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/studio/story-multimedia-panel.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/studio/story-package-editor.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/studio/story-picker.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -10234,6 +11169,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/components/studio/studio-sign-in-link.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/components/studio/studio-story-tabs.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -10253,6 +11197,15 @@
     },
     {
       "file": "apps/web/src/components/studio/tip-status-control.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/studio/title-picker.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -10522,6 +11475,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/lib/action-rate-limit.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/lib/advertising.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -10657,6 +11619,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/lib/clerk-appearance.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/lib/community-date-format.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -10730,6 +11701,24 @@
     },
     {
       "file": "apps/web/src/lib/developer-api.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/device-pairing-http.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/device-pairing-service.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -10945,6 +11934,24 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/lib/home-composition.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/home-page.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/lib/legal-center.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -11000,6 +12007,15 @@
     },
     {
       "file": "apps/web/src/lib/mag-engine.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/media-progress.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -11071,7 +12087,52 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/lib/njc-plus-audit-labels.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/njc-plus-beta-admin.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/lib/njc-plus-beta-contract.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/njc-plus-beta-key-secret.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/njc-plus-beta-keys.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/njc-plus-beta-service.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -11089,7 +12150,70 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/lib/njc-plus-catalog.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/lib/njc-plus-contract.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/njc-plus-desk.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/njc-plus-features.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/njc-plus-font.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/njc-plus-home-modules.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/njc-plus-home.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/njc-plus-item.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -11108,6 +12232,15 @@
     },
     {
       "file": "apps/web/src/lib/njc-plus-preview.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/njc-plus-publishing.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -11422,6 +12555,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/lib/sign-in-destination.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/lib/site-account.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -11494,6 +12636,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/lib/staff-names.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/lib/staff-profile-policy.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -11540,6 +12691,42 @@
     },
     {
       "file": "apps/web/src/lib/story-notes.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/story-package-admin.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/story-package-input.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/story-packages.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/story-presentation.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -11612,6 +12799,15 @@
     },
     {
       "file": "apps/web/src/lib/story-workflow.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/streaming-source.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -12016,6 +13212,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/tests/home-composition.test.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": true,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/tests/legal-center.test.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -12080,6 +13285,33 @@
     },
     {
       "file": "apps/web/tests/njc-plus-access-input.test.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": true,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/tests/njc-plus-beta-keys.test.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": true,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/tests/njc-plus-home-modules.test.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": true,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/tests/njc-plus-publishing.test.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -12323,6 +13555,24 @@
     },
     {
       "file": "apps/web/tests/story-input.test.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": true,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/tests/story-packages.test.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": true,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/tests/story-presentation.test.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -13636,6 +14886,42 @@
       "hasTodoMarker": false
     },
     {
+      "file": "docs/v3/AUDIT.md",
+      "owner": "project-operations",
+      "classification": "documentation",
+      "disposition": "retain-no-secrets",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "docs/v3/PROGRESS.md",
+      "owner": "project-operations",
+      "classification": "documentation",
+      "disposition": "retain-no-secrets",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "docs/v3/RESEARCH.md",
+      "owner": "project-operations",
+      "classification": "documentation",
+      "disposition": "retain-no-secrets",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "docs/v3/URL_MAP.md",
+      "owner": "project-operations",
+      "classification": "documentation",
+      "disposition": "retain-no-secrets",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "FUTURE_ALPHA.md",
       "owner": "repository-maintainers",
       "classification": "repository-build-control",
@@ -13888,6 +15174,42 @@
       "hasTodoMarker": false
     },
     {
+      "file": "packages/media-player/dist/icons.d.ts",
+      "owner": "repository-maintainers",
+      "classification": "repository-build-control",
+      "disposition": "retain-reviewed",
+      "testFixture": false,
+      "generated": true,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "packages/media-player/dist/icons.d.ts.map",
+      "owner": "repository-maintainers",
+      "classification": "repository-build-control",
+      "disposition": "retain-reviewed",
+      "testFixture": false,
+      "generated": true,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "packages/media-player/dist/icons.js",
+      "owner": "repository-maintainers",
+      "classification": "repository-build-control",
+      "disposition": "retain-reviewed",
+      "testFixture": false,
+      "generated": true,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "packages/media-player/dist/icons.js.map",
+      "owner": "repository-maintainers",
+      "classification": "repository-build-control",
+      "disposition": "retain-reviewed",
+      "testFixture": false,
+      "generated": true,
+      "hasTodoMarker": false
+    },
+    {
       "file": "packages/media-player/dist/index.d.ts",
       "owner": "repository-maintainers",
       "classification": "repository-build-control",
@@ -13988,6 +15310,42 @@
     },
     {
       "file": "packages/media-player/dist/njc-server.js.map",
+      "owner": "repository-maintainers",
+      "classification": "repository-build-control",
+      "disposition": "retain-reviewed",
+      "testFixture": false,
+      "generated": true,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "packages/media-player/dist/playback.d.ts",
+      "owner": "repository-maintainers",
+      "classification": "repository-build-control",
+      "disposition": "retain-reviewed",
+      "testFixture": false,
+      "generated": true,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "packages/media-player/dist/playback.d.ts.map",
+      "owner": "repository-maintainers",
+      "classification": "repository-build-control",
+      "disposition": "retain-reviewed",
+      "testFixture": false,
+      "generated": true,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "packages/media-player/dist/playback.js",
+      "owner": "repository-maintainers",
+      "classification": "repository-build-control",
+      "disposition": "retain-reviewed",
+      "testFixture": false,
+      "generated": true,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "packages/media-player/dist/playback.js.map",
       "owner": "repository-maintainers",
       "classification": "repository-build-control",
       "disposition": "retain-reviewed",
@@ -14131,6 +15489,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "packages/media-player/src/icons.tsx",
+      "owner": "repository-maintainers",
+      "classification": "repository-build-control",
+      "disposition": "retain-reviewed",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "packages/media-player/src/index.ts",
       "owner": "repository-maintainers",
       "classification": "repository-build-control",
@@ -14150,6 +15517,15 @@
     },
     {
       "file": "packages/media-player/src/njc-server.ts",
+      "owner": "repository-maintainers",
+      "classification": "repository-build-control",
+      "disposition": "retain-reviewed",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "packages/media-player/src/playback.ts",
       "owner": "repository-maintainers",
       "classification": "repository-build-control",
       "disposition": "retain-reviewed",
@@ -14204,6 +15580,15 @@
     },
     {
       "file": "packages/media-player/tests/customization.test.ts",
+      "owner": "repository-maintainers",
+      "classification": "repository-build-control",
+      "disposition": "retain-reviewed",
+      "testFixture": true,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "packages/media-player/tests/playback.test.ts",
       "owner": "repository-maintainers",
       "classification": "repository-build-control",
       "disposition": "retain-reviewed",

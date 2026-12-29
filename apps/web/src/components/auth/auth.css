@@ -1,0 +1,96 @@
+/* Sign-in surfaces. The gold line appears only where it reports progress between two devices. */
+.auth {
+  --auth-ground: #fff; --auth-ink: #0d1c16; --auth-ink-2: #4b5c54; --auth-rule: #cfd9d2; --auth-field: #7d9087;
+  --auth-action: #173e32; --auth-action-ink: #fff; --auth-line: #c49545; --auth-urgent: #a5382f; --auth-link: #1f5744;
+  --auth-side: #173e32; --auth-side-ink: #f3f7f4; --auth-side-ink-2: #c3d4cb; --auth-soft: #edf2ee;
+  display: grid; grid-template-columns: minmax(19rem, 31%) minmax(0, 1fr); min-height: 100svh; background: var(--auth-ground); color: var(--auth-ink); font-family: var(--font-geist-sans), system-ui, sans-serif; line-height: 1.5;
+}
+.dark .auth { --auth-ground: #0b1712; --auth-ink: #e9f0eb; --auth-ink-2: #a3b6ac; --auth-rule: #2a3f35; --auth-field: #6c8278; --auth-action: #cfe5d9; --auth-action-ink: #0d1c16; --auth-line: #d5a657; --auth-urgent: #f08a7f; --auth-link: #9fd0b8; --auth-side: #133529; --auth-soft: #13251d; }
+.auth[data-brand="studio"] { --auth-side: #0d1c16; }
+.auth[data-brand="plus"], .dark .auth[data-brand="plus"] { --auth-ground: #05070c; --auth-ink: #f6f8fb; --auth-ink-2: #a3afbf; --auth-rule: #ffffff2e; --auth-field: #ffffff80; --auth-action: #b9ff4a; --auth-action-ink: #05070c; --auth-line: #b9ff4a; --auth-urgent: #ff8a90; --auth-link: #f6f8fb; --auth-side: #0d121c; --auth-side-ink: #f6f8fb; --auth-side-ink-2: #a3afbf; --auth-soft: #0d121c; color-scheme: dark; }
+.auth :is(a, button, input):focus-visible { outline: 3px solid var(--auth-link); outline-offset: 3px; }
+.auth__side { display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding: clamp(1.25rem, 2.6vw, 2.5rem); background: var(--auth-side); color: var(--auth-side-ink); }
+.auth__side a:focus-visible { outline-color: var(--auth-side-ink); }
+.auth__logo { align-self: flex-start; }
+.auth__logo > img { height: 2.4rem; width: auto; }
+.auth__logo--courier { display: flex; align-items: center; gap: 0.8rem; font-family: Georgia, "Times New Roman", serif; font-size: 1.45rem; font-weight: 700; letter-spacing: -0.045em; line-height: 1; }
+.auth__logo small { display: block; margin-top: 0.3rem; font: 500 0.95rem var(--font-geist-sans), sans-serif; letter-spacing: 0; color: var(--auth-side-ink-2); }
+.auth__note { max-width: 24rem; color: var(--auth-side-ink-2); font-size: 1rem; }
+.auth__note strong { color: var(--auth-side-ink); font-weight: 600; }
+.auth__note p + p { margin-top: 0.7rem; }
+.auth__note a { color: var(--auth-side-ink); text-decoration: underline; text-underline-offset: 4px; }
+.auth__main { display: grid; align-items: center; padding: clamp(1.75rem, 5vw, 5rem) clamp(1.25rem, 7vw, 8rem); }
+.auth__task { width: 100%; max-width: 48rem; }
+.auth h1 { font-size: clamp(1.9rem, 3.4vw, 3rem); font-weight: 650; line-height: 1.06; letter-spacing: -0.03em; text-wrap: balance; }
+.auth[data-brand="plus"] h1 { font-family: var(--font-archivo), var(--font-geist-sans), sans-serif; font-weight: 720; font-stretch: 116%; letter-spacing: -0.02em; }
+.auth h1:focus { outline: none; }
+.auth__lead { max-width: 34rem; margin-top: 0.8rem; color: var(--auth-ink-2); font-size: 1.1rem; }
+.auth__lead strong, .auth__facts strong { color: var(--auth-ink); font-weight: 600; }
+.auth__button { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.6rem 1.35rem; background: var(--auth-action); color: var(--auth-action-ink); font-weight: 600; text-align: center; cursor: pointer; }
+.auth__button:hover { filter: brightness(1.12); }
+.auth__button.is-quiet { background: none; color: var(--auth-ink); box-shadow: inset 0 0 0 1px var(--auth-field); }
+.auth__button.is-quiet:hover { background: var(--auth-soft); filter: none; }
+.auth__button:disabled { opacity: 0.55; cursor: default; }
+.auth__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
+.auth__link { color: var(--auth-link); font-weight: 550; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.auth__error { margin-top: 1rem; color: var(--auth-urgent); font-weight: 550; }
+.auth__other { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--auth-rule); max-width: 27rem; }
+.auth__other p + p { margin-top: 0.5rem; }
+
+/* The provider's form, without its card */
+.auth-form { width: 100%; max-width: 27rem; margin-top: 1.75rem; }
+.auth-form .auth-form__box, .auth-form .auth-form__card, .auth-form .auth-form__footer { width: 100%; max-width: none; border: 0; box-shadow: none; background: none; border-radius: 0; }
+.auth-form .auth-form__card { padding: 0; }
+.auth-form .auth-form__header { display: none; }
+
+/* Progress between two devices */
+.trip { position: relative; display: flex; justify-content: space-between; max-width: 34rem; margin-top: 2rem; padding-top: 1.1rem; list-style: none; font-size: 0.95rem; color: var(--auth-ink-2); }
+.trip::before, .trip::after { content: ""; position: absolute; left: 0; top: 0; height: 4px; width: 100%; background: var(--auth-rule); }
+.trip::after { width: 12%; background: var(--auth-line); transition: width 0.5s ease; }
+.trip[data-at="scanned"]::after { width: 66%; }
+.trip[data-at="done"]::after { width: 100%; }
+.trip[data-at="stopped"]::after { width: 0; }
+.trip li:last-child { text-align: right; }
+.trip li[aria-current] { color: var(--auth-ink); font-weight: 600; }
+
+/* Codes */
+.pair { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(1.5rem, 3.5vw, 3rem); align-items: start; margin-top: 2rem; }
+.pair__qr { position: relative; width: clamp(11rem, 21vw, 16rem); aspect-ratio: 1; background: #fff; border: 1px solid var(--auth-rule); }
+.pair__qr img { width: 100%; height: 100%; }
+.pair__qr[data-spent] img { opacity: 0.14; }
+.pair__qr > span { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; font-weight: 600; color: #0d1c16; }
+.pair ol { display: grid; gap: 0.7rem; padding-left: 1.2rem; list-style: decimal; }
+.pair ol li::marker { color: var(--auth-ink-2); }
+.code { display: block; font-size: clamp(2.3rem, 5.4vw, 4rem); font-weight: 600; font-variant-numeric: tabular-nums lining-nums; letter-spacing: 0.05em; line-height: 1.05; white-space: nowrap; }
+.code-label { margin-top: 1.5rem; color: var(--auth-ink-2); }
+.pair__status { margin-top: 0.5rem; min-height: 1.5rem; color: var(--auth-ink-2); }
+
+/* Who is asking */
+.auth__facts { max-width: 34rem; margin-top: 1.75rem; border-top: 1px solid var(--auth-ink); }
+.auth__facts > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; padding-block: 0.7rem; border-bottom: 1px solid var(--auth-rule); }
+.auth__facts dt { color: var(--auth-ink-2); }
+.auth__facts dd { overflow-wrap: anywhere; font-weight: 550; }
+.code-form { margin-top: 1.75rem; }
+.code-form label { display: block; font-weight: 600; }
+.code-form input { width: min(100%, 17rem); min-height: 4rem; margin-top: 0.5rem; padding: 0.4rem 1rem; background: var(--auth-ground); border: 1px solid var(--auth-field); color: var(--auth-ink); font-size: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.08em; text-transform: uppercase; }
+.code-form input::placeholder { color: var(--auth-ink-2); opacity: 0.55; }
+.code-form input[aria-invalid="true"] { border-color: var(--auth-urgent); }
+.code-form p { max-width: 30rem; margin-top: 0.5rem; color: var(--auth-ink-2); }
+.code-form p.auth__error { color: var(--auth-urgent); }
+
+@media (max-width: 56rem) {
+  .auth { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .auth__side { gap: 1rem; padding-block: 1rem; }
+  .auth__logo--courier { font-size: 1.2rem; }
+  .auth__logo--courier > img { height: 1.9rem; }
+  .auth__logo--courier small { display: inline; margin-left: 0.5rem; }
+  .auth__note { display: none; }
+  .auth__main { align-items: start; }
+}
+@media (max-width: 34rem) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .pair__qr { width: min(100%, 15rem); }
+  .auth__actions > * { flex: 1 1 100%; }
+  .auth__facts > div { grid-template-columns: 6.5rem 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .trip::after { transition: none; } }

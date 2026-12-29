@@ -1831,6 +1831,8 @@ export const devicePairingRequests = pgTable(
     claimNonceHash: text("claim_nonce_hash").notNull(),
     userCodeHash: text("user_code_hash").notNull(),
     requesterIpHash: text("requester_ip_hash").notNull(),
+    /** Coarse place shown to the approver, such as "Newark, New Jersey". Never an address. */
+    requesterPlace: text("requester_place"),
     status: text("status").notNull().default("pending"),
     approvalAttempts: integer("approval_attempts").notNull().default(0),
     claimedByClerkId: text("claimed_by_clerk_id"),
@@ -1859,6 +1861,8 @@ export const deviceSessions = pgTable(
     displayName: text("display_name").notNull(),
     platform: text("platform").notNull(),
     deviceName: text("device_name").notNull(),
+    /** Coarse place the device was signed in from. */
+    place: text("place"),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),

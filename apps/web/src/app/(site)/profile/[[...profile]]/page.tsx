@@ -1,40 +1,19 @@
 import type { Metadata } from "next";
 import { UserProfile } from "@clerk/nextjs";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getOptionalAccountId, isClerkConfigured } from "@/lib/auth";
 
-export const metadata: Metadata = {
-  title: "Profile",
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+export const metadata: Metadata = { title: "Your account", robots: { index: false, follow: false } };
 
 export default async function ProfilePage() {
-  if (!isClerkConfigured()) {
-    redirect("/sign-in");
-  }
-
-  const accountId = await getOptionalAccountId();
-  if (!accountId) {
-    redirect("/sign-in?redirect_url=/profile");
-  }
-
+  if (!isClerkConfigured()) redirect("/sign-in");
+  if (!await getOptionalAccountId()) redirect("/sign-in?redirect_url=/profile");
   return (
-    <section className="container-news py-12 md:py-16">
-      <div className="mx-auto max-w-4xl">
-        <p className="eyebrow">Your account</p>
-        <h1 className="font-editorial mt-2 text-4xl font-semibold tracking-tight text-brand-navy md:text-5xl">
-          Profile
-        </h1>
-        <p className="mt-3 max-w-2xl text-muted-foreground">
-          Manage your New Jersey Courier identity, security, and connected accounts.
-        </p>
-        <div className="mt-8 flex justify-center">
-          <UserProfile path="/profile" routing="path" />
-        </div>
-      </div>
+    <section className="account-page">
+      <h1>Your account</h1>
+      <nav aria-label="Your account" className="account-page__links"><Link href="/saved">Saved stories</Link><Link href="/profile/devices">Your devices</Link><Link href="/login/tv">Connect a TV</Link></nav>
+      <UserProfile path="/profile" routing="path" appearance={{ variables: { borderRadius: "2px", colorPrimary: "#1f5744" }, elements: { rootBox: "account-page__provider", cardBox: "account-page__provider-box" } }} />
     </section>
   );
 }
