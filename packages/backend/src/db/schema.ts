@@ -3238,3 +3238,28 @@ export const gameCounts = pgTable(
   },
   (table) => [uniqueIndex("game_counts_idx").on(table.day, table.game, table.event)],
 );
+
+/** A reader's tip that an editor chose to publish. Holds only what is public: never who sent it. */
+export const publishedTips = pgTable(
+  "published_tips",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tipId: uuid("tip_id").notNull().references(() => newsTips.id, { onDelete: "restrict" }),
+    slug: text("slug").notNull(),
+    headline: text("headline").notNull(),
+    body: text("body").notNull(),
+    category: text("category").notNull().default("other"),
+    links: jsonb("links").$type<string[]>().notNull().default([]),
+    images: jsonb("images").$type<Array<{ url: string; alt: string }>>().notNull().default([]),
+    status: text("status").$type<"published" | "removed">().notNull().default("published"),
+    publishedByClerkId: text("published_by_clerk_id").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("published_tips_tip_idx").on(table.tipId),
+    uniqueIndex("published_tips_slug_idx").on(table.slug),
+    index("published_tips_list_idx").on(table.status, table.publishedAt),
+    check("published_tips_status_check", sql`${table.status} in ('published', 'removed')`),
+  ],
+);

@@ -344,6 +344,13 @@
       "when": 1798518126430,
       "tag": "0048_reward_starter_items",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798520197337,
+      "tag": "0049_published_tips",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,7 @@ import { cardCache, missingCard, socialCard, type SocialCard } from "@/lib/socia
 import { isSocialPage, plusPages, socialPages, validCategories, type PlusPageId } from "@/lib/social/pages";
 import { cardPhoto } from "@/lib/social/photo";
 import { getPublicStaffProfileBySlug } from "@/lib/staff-profiles";
+import { getPublishedTip } from "@/lib/published-tips";
 import { getPublicPackage } from "@/lib/story-packages";
 
 export const runtime = "nodejs";
@@ -22,6 +23,7 @@ async function draw(kind: string, key: string): Promise<Drawn | null> {
     case "topic": { const found = await getPublicPackage(key); return found ? { headline: found.title, section: "Continuing coverage" } : null; }
     case "live": { const found = await getPublicLiveEvent(key); return found ? { headline: found.title, section: "Live coverage", photo: await cardPhoto(found.heroImageUrl) } : null; }
     case "community": { const found = await getPublicCommunityBulletin(key); return found ? { headline: found.title, section: "In the community" } : null; }
+    case "tip": { const found = await getPublishedTip(key); return found ? { headline: found.headline, section: "Sent in by a reader" } : null; }
     case "plus": {
       const open = await isNjcPlusPublicEnabled(), page = key.startsWith("page:") ? key.slice(5) : null;
       if (page !== null) return Object.hasOwn(plusPages, page) ? { headline: open && page !== "home" ? plusPages[page as PlusPageId][1] : plusPages.home[2], brand: "plus" } : null;

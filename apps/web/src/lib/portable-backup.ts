@@ -72,7 +72,7 @@ async function readDatasets(): Promise<Dataset[]> {
     db.select().from(schema.platformUsageReports),
     db.select().from(schema.storyPackages), db.select().from(schema.storyPackageItems),
     db.select().from(schema.premiumBetaKeyBatches), db.select().from(schema.premiumBetaKeys), db.select().from(schema.premiumWatchlist),
-    db.select().from(schema.gameEditions), db.select().from(schema.gameEditionRevisions), db.select().from(schema.gamePlays), db.select().from(schema.gameResultLinks), db.select().from(schema.gameSettings), db.select().from(schema.gameCounts), db.select().from(schema.rewardLedger), db.select().from(schema.rewardCatalog), db.select().from(schema.rewardRedemptions), db.select().from(schema.playerAchievements),
+    db.select().from(schema.gameEditions), db.select().from(schema.gameEditionRevisions), db.select().from(schema.gamePlays), db.select().from(schema.gameResultLinks), db.select().from(schema.gameSettings), db.select().from(schema.gameCounts), db.select().from(schema.rewardLedger), db.select().from(schema.rewardCatalog), db.select().from(schema.rewardRedemptions), db.select().from(schema.playerAchievements), db.select().from(schema.publishedTips),
   ]);
   const definitions = [
     ["users", schema.users], ["categories", schema.categories], ["stories", schema.stories], ["story_revisions", schema.storyRevisions], ["story_authors", schema.storyAuthors], ["link_in_bio_entries", schema.linkInBioEntries], ["pseudonym_moderation_events", schema.pseudonymModerationEvents], ["story_approvals", schema.storyApprovals], ["story_publication_jobs", schema.storyPublicationJobs], ["site_configuration_revisions", schema.siteConfigurationRevisions],
@@ -103,7 +103,7 @@ async function readDatasets(): Promise<Dataset[]> {
     ["platform_usage_reports", schema.platformUsageReports],
     ["story_packages", schema.storyPackages], ["story_package_items", schema.storyPackageItems],
     ["premium_beta_key_batches", schema.premiumBetaKeyBatches], ["premium_beta_keys", schema.premiumBetaKeys], ["premium_watchlist", schema.premiumWatchlist],
-    ["game_editions", schema.gameEditions], ["game_edition_revisions", schema.gameEditionRevisions], ["game_plays", schema.gamePlays], ["game_result_links", schema.gameResultLinks], ["game_settings", schema.gameSettings], ["game_counts", schema.gameCounts], ["reward_ledger", schema.rewardLedger], ["reward_catalog", schema.rewardCatalog], ["reward_redemptions", schema.rewardRedemptions], ["player_achievements", schema.playerAchievements],
+    ["game_editions", schema.gameEditions], ["game_edition_revisions", schema.gameEditionRevisions], ["game_plays", schema.gamePlays], ["game_result_links", schema.gameResultLinks], ["game_settings", schema.gameSettings], ["game_counts", schema.gameCounts], ["reward_ledger", schema.rewardLedger], ["reward_catalog", schema.rewardCatalog], ["reward_redemptions", schema.rewardRedemptions], ["player_achievements", schema.playerAchievements], ["published_tips", schema.publishedTips],
   ] as const;
   return definitions.map(([name, table], index) => ({ name, table, rows: sanitize(name, toRecordRows(data[index] as unknown[])) }));
 }

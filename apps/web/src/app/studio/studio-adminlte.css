@@ -611,3 +611,11 @@ html.dark:has(.studio-app[data-environment="plus"]) {
 .story-social__focus > button { position: relative; display: block; width: min(100%, 22rem); overflow: hidden; cursor: crosshair; }
 .story-social__focus img { display: block; width: 100%; height: auto; }
 .story-social__focus i { position: absolute; width: 1.6rem; height: 1.6rem; margin: -0.8rem 0 0 -0.8rem; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #000, inset 0 0 0 2px #000; pointer-events: none; }
+
+.tip-publish { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.tip-publish__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.tip-publish button { min-height: 2.75rem; padding: 0.4rem 1rem; border: 1px solid var(--input); font-weight: 600; } .tip-publish button.is-main { background: var(--foreground); border-color: var(--foreground); color: var(--background); } .tip-publish button:disabled { opacity: 0.5; }
+.tip-publish__row > a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 0.4rem; text-decoration: underline; text-underline-offset: 3px; }
+.tip-publish form { display: grid; gap: 0.9rem; max-width: 46rem; } .tip-publish label { display: grid; gap: 0.3rem; font-size: 0.9rem; font-weight: 600; }
+.tip-publish :where(input, textarea) { width: 100%; min-height: 2.75rem; padding: 0.45rem 0.7rem; border: 1px solid var(--input); background: var(--background); font-weight: 400; }
+.tip-publish__picture { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; } .tip-publish__picture img { width: 7rem; height: 5rem; object-fit: cover; background: var(--muted); } .tip-publish__picture label { flex: 1 1 14rem; }

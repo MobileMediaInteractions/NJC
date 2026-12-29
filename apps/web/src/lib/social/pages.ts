@@ -3,7 +3,7 @@ import { socialMetadata, type SocialInput } from "@/lib/social/metadata";
 
 /** Part of every card address. Raise it when the drawing changes, so no cache keeps an old one. */
 export const SOCIAL_CARD_VERSION = "c1";
-export type SocialCardKind = "page" | "section" | "author" | "topic" | "live" | "community" | "plus";
+export type SocialCardKind = "page" | "section" | "author" | "topic" | "live" | "community" | "tip" | "plus";
 export const socialCardPath = (kind: SocialCardKind, key: string, format = "wide", revision?: string) => `/social/card/${SOCIAL_CARD_VERSION}/${format}/${kind}/${encodeURIComponent(key)}${revision ? `?v=${encodeURIComponent(revision)}` : ""}`;
 /** Turns a saved date into a short address part, so an edited page gets a new picture address. */
 export const revisionOf = (value?: string | Date | null) => { const time = value ? new Date(value).getTime() : Number.NaN; return Number.isFinite(time) ? time.toString(36) : undefined; };
