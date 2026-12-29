@@ -39,3 +39,5 @@ export function strokes(start: readonly string[], answer: readonly string[], mov
   let lines = [...start];
   return moves.map((move) => { const before = lines; lines = swap(lines, move); return [move.a, move.b].filter((row) => lines[row] === answer[row] && before[row] !== answer[row]).length as 0 | 1 | 2; });
 }
+/** Lets a board notice it is finished without holding the words. It says nothing about single lines, and the server still decides. */
+export function boardCheck(lines: readonly string[]): number { let value = 2166136261; for (const letter of lines.join("|")) value = Math.imul(value ^ letter.charCodeAt(0), 16777619); return value >>> 0; }

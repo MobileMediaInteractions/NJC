@@ -5,13 +5,14 @@ import { and, asc, desc, eq, gte, inArray, lte, ne } from "drizzle-orm";
 import { getDb, hasDatabase } from "@harborline/backend/db";
 import { gameEditionRevisions, gameEditions } from "@harborline/backend/schema";
 import { addDays, dayForNumber, daysBetween, difficultyForDay, editionDay, FIRST_EDITION_DATE, numberForDay } from "@/games/calendar";
+import { boardCheck } from "@/games/misprint/engine";
 import { makePuzzle } from "@/games/puzzles";
 import { gameIds, type GameDifficulty, type GameId } from "@/games/registry";
 
 export type EditionRow = typeof gameEditions.$inferSelect;
 /** What a player may see. The answer, seed and staff notes stay behind. */
 export type PublicEdition = { id: string; game: GameId; number: number | null; slug: string | null; date: string | null; title: string | null; difficulty: GameDifficulty; revision: number; definition: Record<string, unknown> };
-export const publicEdition = (row: EditionRow): PublicEdition => ({ id: row.id, game: row.game as GameId, number: row.number, slug: row.slug, date: row.editionDate, title: row.title, difficulty: row.difficulty as GameDifficulty, revision: row.revision, definition: row.definition });
+export const publicEdition = (row: EditionRow): PublicEdition => ({ id: row.id, game: row.game as GameId, number: row.number, slug: row.slug, date: row.editionDate, title: row.title, difficulty: row.difficulty as GameDifficulty, revision: row.revision, definition: row.game === "misprint" ? { ...row.definition, check: boardCheck(row.answer.words as string[]) } : row.definition });
 
 /** Open means its day has arrived in New Jersey. No job has to run at midnight. */
 export const isOpen = (row: Pick<EditionRow, "status" | "editionDate">, today = editionDay()) => row.status === "published" || (row.status === "scheduled" && Boolean(row.editionDate) && row.editionDate! <= today);

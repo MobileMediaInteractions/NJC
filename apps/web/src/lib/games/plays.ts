@@ -15,6 +15,7 @@ import type { GameId } from "@/games/registry";
 import { editionAtRevision, excusedDays, isOpen, type EditionRow } from "@/lib/games/editions";
 import { award, lockRewards, unlock, type Earned, type Transaction } from "@/lib/games/rewards";
 import { getGameSettings } from "@/lib/games/settings";
+import { patchedDays } from "@/lib/games/wallet";
 
 export const PLAYER_COOKIE = "njc_player";
 export const newPlayerKey = () => randomBytes(24).toString("base64url");
@@ -102,14 +103,16 @@ export async function act(game: GameId, edition: EditionRow, player: Player, inp
       score = { game, solved, attempts: counted.attempts, examined, hints: counted.hints };
     }
   }
-  return finish(edition, play, score, now, revealed(game, puzzle));
+  // Kept so the player can see their own finished print again.
+  const progress = game === "alibi" ? play.progress : { moves: input.moves ?? [] };
+  return finish(edition, play, score, now, revealed(game, puzzle), progress);
 }
 /** The first finish is the official one. The status check in the update makes sure there is only ever one. */
-async function finish(edition: EditionRow, play: PlayRow, score: GameScore, now: Date, answer: Record<string, unknown> | null): Promise<PlayResult> {
+async function finish(edition: EditionRow, play: PlayRow, score: GameScore, now: Date, answer: Record<string, unknown> | null, progress: Record<string, unknown>): Promise<PlayResult> {
   const onDay = edition.editionDate === editionDay(now) || edition.editionDate === editionDay(play.startedAt);
   const { settings } = await getGameSettings();
   const result = await getDb().transaction(async (tx) => {
-    const [saved] = await tx.update(gamePlays).set({ status: score.solved ? "solved" : "missed", score, onDay, finishedAt: now, updatedAt: now }).where(and(eq(gamePlays.id, play.id), eq(gamePlays.status, "playing"))).returning();
+    const [saved] = await tx.update(gamePlays).set({ status: score.solved ? "solved" : "missed", score, onDay, progress, finishedAt: now, updatedAt: now }).where(and(eq(gamePlays.id, play.id), eq(gamePlays.status, "playing"))).returning();
     if (!saved) return null;
     return { saved, earned: saved.userClerkId ? await rewardFinish(tx, settings.rewards, edition, saved, now) : [] };
   });
@@ -130,7 +133,7 @@ async function rewardFinish(tx: Transaction, settings: Parameters<typeof award>[
   const [sameDay] = await tx.select({ value: sql<number>`count(distinct ${gameEditions.game})` }).from(gamePlays).innerJoin(gameEditions, eq(gamePlays.editionId, gameEditions.id)).where(and(eq(gamePlays.userClerkId, user), eq(gamePlays.status, "solved"), eq(gamePlays.onDay, true), eq(gameEditions.editionDate, edition.editionDate)));
   if (Number(sameDay?.value ?? 0) === 3) { await give("game.all_three", edition.editionDate, `All three games on ${edition.editionDate}`); await gain("full-edition", "All three games in one day"); }
   const days = await tx.select({ day: gameEditions.editionDate }).from(gamePlays).innerJoin(gameEditions, eq(gamePlays.editionId, gameEditions.id)).where(and(eq(gamePlays.userClerkId, user), eq(gamePlays.status, "solved"), eq(gamePlays.onDay, true), eq(gameEditions.game, edition.game)));
-  const run = streak(days.flatMap((row) => row.day ? [row.day] : []), edition.editionDate, (value) => addDays(value, -1), await excusedDays(edition.game as GameId)).current;
+  const run = streak(days.flatMap((row) => row.day ? [row.day] : []), edition.editionDate, (value) => addDays(value, -1), new Set([...await excusedDays(edition.game as GameId), ...await patchedDays(user, edition.game as GameId)])).current;
   if (run && run % 7 === 0) await give("game.streak_7", `${edition.game}:${edition.editionDate}`, `${run} days in a row at ${name}`);
   if (run >= 7) await gain(`week-${edition.game}`, `A week of ${name}`);
   return earned.filter((value) => value !== null);
@@ -158,7 +161,7 @@ export async function gameStreak(game: GameId | null, player: Player, now = new 
   const who = player.userClerkId ? eq(gamePlays.userClerkId, player.userClerkId) : player.keyHash ? and(eq(gamePlays.playerKeyHash, player.keyHash), isNull(gamePlays.userClerkId)) : null;
   if (!who) return { current: 0, best: 0 };
   const rows = await getDb().select({ day: gameEditions.editionDate }).from(gamePlays).innerJoin(gameEditions, eq(gamePlays.editionId, gameEditions.id)).where(and(who, eq(gamePlays.status, "solved"), eq(gamePlays.onDay, true), game ? eq(gameEditions.game, game) : undefined));
-  return streak(rows.flatMap((row) => row.day ? [row.day] : []), editionDay(now), (day) => addDays(day, -1), game ? await excusedDays(game) : new Set());
+  return streak(rows.flatMap((row) => row.day ? [row.day] : []), editionDay(now), (day) => addDays(day, -1), game ? new Set([...await excusedDays(game), ...(player.userClerkId ? await patchedDays(player.userClerkId, game) : [])]) : new Set());
 }
 export async function history(player: Player, limit = 400) {
   const who = player.userClerkId ? eq(gamePlays.userClerkId, player.userClerkId) : player.keyHash ? and(eq(gamePlays.playerKeyHash, player.keyHash), isNull(gamePlays.userClerkId)) : null;
@@ -185,6 +188,15 @@ export async function claimPlays(userClerkId: string, keyHash: string, now = new
     }
     return { claimed, earned };
   });
+}
+
+/** The player's own finished prints, for their collection only. */
+export async function prints(player: Player, limit = 24) {
+  const who = player.userClerkId ? eq(gamePlays.userClerkId, player.userClerkId) : player.keyHash ? and(eq(gamePlays.playerKeyHash, player.keyHash), isNull(gamePlays.userClerkId)) : null;
+  if (!who) return [];
+  const rows = await getDb().select({ play: gamePlays, edition: gameEditions }).from(gamePlays).innerJoin(gameEditions, eq(gamePlays.editionId, gameEditions.id)).where(and(who, eq(gameEditions.game, "overprint"), eq(gamePlays.status, "solved"))).orderBy(desc(gamePlays.finishedAt)).limit(limit);
+  const made = await Promise.all(rows.map(async ({ play, edition }) => { const puzzle = (await editionAtRevision(edition, play.editionRevision)).definition as unknown as OverprintPuzzle, moves = overprintMoves.safeParse(play.progress.moves), placements = moves.success ? replay(puzzle, moves.data) : null; return placements ? [{ key: edition.slug ?? String(edition.number), label: edition.number ? `#${edition.number}` : edition.title ?? "Special", puzzle, placements }] : []; }));
+  return made.flat();
 }
 
 export type ResultSnapshot = { game: GameId; edition: string; score: GameScore; finished: string };

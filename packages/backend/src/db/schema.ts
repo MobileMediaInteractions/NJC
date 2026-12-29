@@ -3226,3 +3226,15 @@ export const playerAchievements = pgTable(
   },
   (table) => [uniqueIndex("player_achievements_idx").on(table.userClerkId, table.achievement)],
 );
+
+/** Daily totals for Courier Games. Holds counts only, never who did something. */
+export const gameCounts = pgTable(
+  "game_counts",
+  {
+    day: text("day").notNull(),
+    game: text("game").notNull(),
+    event: text("event").notNull(),
+    total: integer("total").notNull().default(0),
+  },
+  (table) => [uniqueIndex("game_counts_idx").on(table.day, table.game, table.event)],
+);

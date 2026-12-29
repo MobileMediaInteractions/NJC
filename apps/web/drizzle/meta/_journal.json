@@ -330,6 +330,20 @@
       "when": 1798517595025,
       "tag": "0046_courier_games",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798518125430,
+      "tag": "0047_game_counts",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798518126430,
+      "tag": "0048_reward_starter_items",
+      "breakpoints": true
     }
   ]
 }
