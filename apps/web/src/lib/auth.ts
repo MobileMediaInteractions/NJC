@@ -1,4 +1,5 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
+import { cache } from "react";
 import { getDb, hasDatabase } from "@harborline/backend/db";
 import { users } from "@harborline/backend/schema";
 import type { StaffRole, StudioUser } from "@/lib/types";
@@ -85,6 +86,15 @@ export async function getStudioUser(): Promise<StudioUser | null> {
 
   return studioUser;
 }
+
+/** The signed-in administrator's account id, or null. Roles are set on the server and cannot be edited by the account itself. */
+export const getAdministratorId = cache(async () => {
+  if (!isClerkConfigured()) return null;
+  const { userId } = await auth();
+  if (!userId) return null;
+  const user = await currentUser();
+  return user && resolveStaffRole(user.publicMetadata.role) === "admin" ? user.id : null;
+});
 
 export async function canPublish() {
   const user = await getStudioUser();

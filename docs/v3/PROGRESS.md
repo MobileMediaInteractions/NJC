@@ -52,8 +52,8 @@ like tuning a receiver: titles are stations on a dial across watch, listen and r
 - [x] Sign-in and device pairing
 - [x] Newsroom Studio
 - [x] URL consolidation and `URL_MAP.md`
-- [ ] Full test, visual and accessibility pass
-- [ ] Preview deployment, release, production verification
+- [x] Full test, visual and accessibility pass
+- [x] Release and production verification (`6c0fa2a`). The Vercel preview built but needs a Vercel login, so the production bundle was checked locally instead
 
 ## Verification log
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { introSlotForKind, introSlotNames } from "@/lib/njc-plus-intros";
 import type { PlatformIntroPresentation } from "@harborline/media-player";
 import Image from "next/image";
 import Link from "next/link";
@@ -165,7 +166,7 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
             <div className="desk-checks is-wide">
               <Check label="Has audio description" checked={form.presentation.audioDescription} onChange={(audioDescription) => look({ audioDescription })} />
               <Check label="Has sign language" checked={form.presentation.signLanguage} onChange={(signLanguage) => look({ signLanguage })} />
-              {form.isOriginal ? <Check label={platformIntro ? `Open with the NJC+ intro (${platformIntro.title})` : "Open with the NJC+ intro, once one is active"} checked={form.globalIntroEnabled} onChange={(globalIntroEnabled) => patch({ globalIntroEnabled })} /> : null}
+              {form.isOriginal ? <Check label={`Open with the ${introSlotNames[introSlotForKind(form.kind)].name} intro${platformIntro ? "" : ", once one is active"}`} checked={form.globalIntroEnabled} onChange={(globalIntroEnabled) => patch({ globalIntroEnabled })} /> : null}
             </div>
             {initial && format === "video" ? <div className="is-wide"><h3>Chapters and markers</h3><p className="composer__hint">Chapters appear in the player. Marking the intro, recap and credits lets viewers skip them.</p><NjcPlusTimelineEditor contentId={initial.id} mediaUrl={form.mediaUrl ?? null} durationMs={form.durationMs ?? null} inheritedIntro={form.isOriginal && form.globalIntroEnabled && platformIntro ? platformIntro : null} /></div> : null}
           </Part>

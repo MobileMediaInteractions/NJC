@@ -81,12 +81,20 @@ export function MediaPlayer({ contentId, kind, src, title, poster, captionsUrl, 
   }, []);
 
   function changePhase(next: "intro" | "gap" | "program") { phaseRef.current = next; setPhase(next); callbackRef.current.onEvent?.({ type: "phase_change", phase: next }); }
-  function startProgram(positionMs = 0, autoplay = true) { if (gapTimer.current) clearTimeout(gapTimer.current); pendingSeekMs.current = positionMs; resumePlayback.current = autoplay; changePhase("program"); setReady(false); setTime(positionMs / 1_000); }
+  /** Moves within a source that has already loaded. It will not announce its metadata again, so nothing else would act on the move. */
+  function moveWithinLoaded(positionMs: number, autoplay: boolean) {
+    const media = mediaRef.current;
+    if (!media || media.readyState < 1) return false;
+    media.currentTime = positionMs / 1_000; setTime(positionMs / 1_000);
+    if (autoplay) void media.play().catch(() => setPlaying(false));
+    return true;
+  }
+  function startProgram(positionMs = 0, autoplay = true) { if (gapTimer.current) clearTimeout(gapTimer.current); const attached = phaseRef.current !== "intro"; if (phaseRef.current !== "program") changePhase("program"); if (attached && moveWithinLoaded(positionMs, autoplay)) return; pendingSeekMs.current = positionMs; resumePlayback.current = autoplay; setReady(false); setTime(positionMs / 1_000); }
   function finishIntro() { if (!effectiveIntro || effectiveIntro.blackGapMs === 0) return startProgram(0, true); changePhase("gap"); setPlaying(false); gapTimer.current = setTimeout(() => startProgram(0, true), effectiveIntro.blackGapMs); }
   function scheduleProgress() { if (progressTimer.current || !features.progressPersistence || !progressCallback) return; progressTimer.current = setTimeout(() => { progressTimer.current = null; emitProgress("interval"); }, persistIntervalMs); }
   function togglePlay() { const media = mediaRef.current; if (!media) return; if (media.paused) { setFinished(false); void media.play().catch(() => setPlaying(false)); } else media.pause(); }
   function seek(delta: number) { const media = mediaRef.current; if (!media) return; media.currentTime = Math.max(0, Math.min(media.duration || 0, media.currentTime + delta)); }
-  function seekPresentation(nextMs: number) { if (effectiveIntro && nextMs < effectiveIntro.durationMs) { pendingSeekMs.current = nextMs; resumePlayback.current = playing; changePhase("intro"); setReady(false); return; } startProgram(Math.max(0, nextMs - offsetMs), playing); }
+  function seekPresentation(nextMs: number) { if (effectiveIntro && nextMs < effectiveIntro.durationMs) { if (gapTimer.current) clearTimeout(gapTimer.current); if (phaseRef.current === "intro" && moveWithinLoaded(nextMs, playing)) return; pendingSeekMs.current = nextMs; resumePlayback.current = playing; changePhase("intro"); setReady(false); return; } startProgram(Math.max(0, nextMs - offsetMs), playing); }
   function skipActiveSegment() { if (!activeSegment) return; if (activeSegment.source === "platform") startProgram(0, true); else { const media = mediaRef.current; if (media) media.currentTime = activeSegment.endMs / 1_000; setTime(activeSegment.endMs / 1_000); } callbackRef.current.onEvent?.({ type: "segment_skipped", segment: activeSegment }); }
   function selectChapter(segment: (typeof chapters)[number]) { startProgram(segment.startMs, playing); setChaptersOpen(false); callbackRef.current.onEvent?.({ type: "chapter_selected", segment }); }
   function selectSpeed() { const choices = playbackRates.length ? playbackRates : [1]; const next = choices[(choices.indexOf(speed) + 1) % choices.length] ?? choices[0] ?? 1; if (mediaRef.current) mediaRef.current.playbackRate = next; setSpeed(next); }
@@ -207,7 +215,7 @@ export function MediaPlayer({ contentId, kind, src, title, poster, captionsUrl, 
 
   const mediaProps = {
     src: attachSource ? undefined : mediaSrc, preload, crossOrigin,
-    onLoadedMetadata: (event: React.SyntheticEvent<HTMLVideoElement | HTMLAudioElement>) => { const media = event.currentTarget; if (phase === "program") setDuration(media.duration); const requested = pendingSeekMs.current ?? (phase === "program" ? initialPositionMs : 0); if (requested > 0 && requested / 1_000 < media.duration) media.currentTime = requested / 1_000; media.playbackRate = speed; pendingSeekMs.current = null; setReady(true); setFailure(null); if (resumePlayback.current) { resumePlayback.current = false; void media.play().catch(() => setPlaying(false)); } },
+    onLoadedMetadata: (event: React.SyntheticEvent<HTMLVideoElement | HTMLAudioElement>) => { const media = event.currentTarget; if (phase !== "intro") setDuration(media.duration); const requested = pendingSeekMs.current ?? (phase === "program" ? initialPositionMs : 0); if (requested > 0 && requested / 1_000 < media.duration) media.currentTime = requested / 1_000; media.playbackRate = speed; pendingSeekMs.current = null; setReady(true); setFailure(null); if (resumePlayback.current) { resumePlayback.current = false; void media.play().catch(() => setPlaying(false)); } },
     onTimeUpdate: (event: React.SyntheticEvent<HTMLVideoElement | HTMLAudioElement>) => { setTime(event.currentTarget.currentTime); scheduleProgress(); },
     onPlay: () => { setPlaying(true); setFinished(false); callbackRef.current.onEvent?.({ type: "play" }); },
     onPlaying: () => { setBuffering(false); attempts.current = 0; },

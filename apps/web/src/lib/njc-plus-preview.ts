@@ -13,6 +13,7 @@ import {
   premiumTimelineSegments,
 } from "@harborline/backend/schema";
 import { getAccountIdentity } from "@/lib/auth";
+import { chooseIntro } from "@/lib/njc-plus-intros";
 import type { PlatformIntroPresentation } from "@/lib/njc-plus-timeline";
 import { premiumPreviewQuestionInput, premiumTimelineSegmentInput } from "@/lib/njc-plus-contract";
 
@@ -24,30 +25,32 @@ export async function getContentTimeline(contentId: string) {
   return rows.map((row) => ({ id: row.id, ...premiumTimelineSegmentInput.parse(row) }));
 }
 
-export async function getActivePlatformIntro(): Promise<PlatformIntroPresentation | null> {
+export async function getActivePlatformIntro(kind: string): Promise<PlatformIntroPresentation | null> {
   if (!hasDatabase()) return null;
-  const [row] = await getDb().select({
+  const rows = await getDb().select({
     id: premiumPlatformIntros.id,
     title: premiumPlatformIntros.title,
     durationMs: premiumPlatformIntros.durationMs,
     blackGapMs: premiumPlatformIntros.blackGapMs,
     src: mediaAssets.blobUrl,
+    slot: premiumPlatformIntros.slot,
   }).from(premiumPlatformIntros)
     .innerJoin(mediaAssets, eq(mediaAssets.id, premiumPlatformIntros.mediaAssetId))
-    .where(and(eq(premiumPlatformIntros.status, "active"), eq(mediaAssets.visibility, "public"), isNull(mediaAssets.deletedAt)))
-    .limit(1);
-  return row ?? null;
+    .where(and(eq(premiumPlatformIntros.status, "active"), eq(mediaAssets.visibility, "public"), isNull(mediaAssets.deletedAt)));
+  const row = chooseIntro(rows, kind);
+  return row ? { id: row.id, title: row.title, durationMs: row.durationMs, blackGapMs: row.blackGapMs, src: row.src } : null;
 }
 
 export async function getPlaybackPresentation(content: {
   id: string;
+  kind: string;
   isOriginal: boolean;
   globalIntroEnabled: boolean;
 }) {
   const [contentSegments, platformIntro] = await Promise.all([
     getContentTimeline(content.id),
     content.isOriginal && content.globalIntroEnabled
-      ? getActivePlatformIntro()
+      ? getActivePlatformIntro(content.kind)
       : Promise.resolve(null),
   ]);
   return { contentSegments, platformIntro };

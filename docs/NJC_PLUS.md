@@ -48,7 +48,21 @@ Access Credit balance is computed from `access_credit_ledger`; it is not stored
 as a mutable balance. Redemptions are transactional and idempotent. Manual
 access and credit changes require a reason and write to `premium_audit_logs`.
 
+## Intros
+
+Originals can open with one of three short films: NJC Films for films and
+documentaries, NJC for investigations, live coverage and reporting, and NJC+ for
+everything else. NJC+ Studio, Intro, chooses the one that plays in each place.
+A place with none uses the NJC+ intro. A title can opt out on its own page, and
+an intro that fails to load never holds up the title behind it. The films' source
+and rights are in `apps/web/design/idents`.
+
 ## Entitlement identity and invited beta
+
+Accounts with the `admin` role use every invited-beta feature and open every
+title without a beta key. No grant or membership is recorded for them, and
+checkout stays closed to them as it is to everyone. Other newsroom roles still
+need a key.
 
 Customer identity and content access are resolved separately. The application
 keeps these records distinct:
