@@ -192,7 +192,7 @@ const v3ScheduledLeadSchema = z.object({
 });
 
 export const v3PresentationSchema = z.object({
-  state: z.enum(v3ReleaseStates).default("off"),
+  state: z.enum(v3ReleaseStates).default("production"),
   home: z.object({
     arrangement: z.enum(v3LeadArrangements).default("auto"),
     leadStoryId: z.uuid().nullable().default(null),

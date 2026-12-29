@@ -150,7 +150,7 @@ test("configuration saved before V3 keeps its design and gains safe V3 defaults"
   delete (configuration.presentation as { v3?: unknown }).v3;
   const parsed = siteConfigurationSchema.parse(configuration);
   assert.equal(parsed.presentation.designMode, "v2-production");
-  assert.equal(parsed.presentation.v3.state, "off");
+  assert.equal(parsed.presentation.v3.state, "production");
   assert.equal(parsed.presentation.v3.home.leadStoryId, null);
 });
 

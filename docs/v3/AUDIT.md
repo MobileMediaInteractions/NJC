@@ -14,29 +14,29 @@ account.{name,platform,releaseChannel}`; mobile parses `session, code, nonce, ta
 
 ## Pairing and sign-in defects
 
-- [ ] Idle screen rotates every 60 s and exhausts the 8-per-10-minute limit in about 8 minutes
-- [ ] Web and TV poll in a tight loop while a request is processing
-- [ ] Approver is never shown device name, approximate origin or request time
-- [ ] QR prefills the code, so approval does not prove the person sees the device
-- [ ] `POST /approve` accepts `target:"web"` without a claim
-- [ ] No rate limit on claim, deny, poll or QR; non-UUID ids reach a uuid column
-- [ ] Denied, expired and already-used share one message; expiry is silent
-- [ ] One failed poll drops the web request; TV and Roku delete tokens on network errors
-- [ ] No device list or remote revocation
-- [ ] Web QR uses `harborline://` but the mobile app registers `njcourier`
-- [ ] Signed-out mobile users lose the pairing parameters
-- [ ] Roku "Try again" is dead after a denial; QR opacity never resets
-- [ ] `/studio/sign-in` loses deep links; QR link on `/sign-in` omits the return path
-- [ ] On the plus host `/sign-in` rewrites to `/plus/sign-in`
+- [x] Idle screen rotates every 60 s and exhausts the 8-per-10-minute limit in about 8 minutes
+- [x] Web and TV poll in a tight loop while a request is processing
+- [x] Approver is never shown device name, approximate origin or request time
+- [x] QR prefills the code, so approval does not prove the person sees the device
+- [x] `POST /approve` accepts `target:"web"` without a claim
+- [x] No rate limit on claim, deny, poll or QR; non-UUID ids reach a uuid column
+- [x] Denied, expired and already-used share one message; expiry is silent
+- [x] One failed poll drops the web request; TV and Roku delete tokens on network errors
+- [x] No device list or remote revocation
+- [x] Web QR uses `harborline://` but the mobile app registers `njcourier`
+- [x] Signed-out mobile users lose the pairing parameters
+- [x] Roku "Try again" is dead after a denial; QR opacity never resets
+- [x] `/studio/sign-in` loses deep links; QR link on `/sign-in` omits the return path
+- [x] On the plus host `/sign-in` rewrites to `/plus/sign-in`
 
 ## Media defects
 
-- [ ] Story `videoUrl` is never played anywhere
-- [ ] Player: no keyboard, Media Session, error/retry, buffering, theatre, mini-player, next episode, HLS
-- [ ] Initial load failure spins forever
-- [ ] Chapters are supported by the player but missing from the NJC+ contract and database check
-- [ ] Locked users are promised a preview but get no player
-- [ ] Live pages load the oldest 500 updates; `live_banner=false` overrides an active live event
+- [x] Story `videoUrl` is never played anywhere
+- [x] Player: no keyboard, Media Session, error/retry, buffering, theatre, mini-player, next episode, HLS
+- [x] Initial load failure spins forever
+- [x] Chapters are supported by the player but missing from the NJC+ contract and database check
+- [x] Locked users are promised a preview but get no player
+- [x] Live pages load the oldest 500 updates; `live_banner=false` overrides an active live event
 
 ## Routing constraints
 
@@ -58,39 +58,39 @@ account.{name,platform,releaseChannel}`; mobile parses `session, code, nonce, ta
 
 Static findings; reproduce each with a test before or while fixing it.
 
-- [ ] High: any staff role can unpublish or archive NJC+ titles (content PUT checks only the target status)
-- [ ] High: scheduled NJC+ titles skip publish checks; the cron publishes with no revision, audit or revalidation
-- [ ] NJC+ PUT compares `updatedAt` with a value read in the same request, so stale editors overwrite
-- [ ] Story PUT sends no version: a colleague's save is silently lost; revision restore has no guard
-- [ ] Any staff role can replace timelines and trash or change visibility of any media
-- [ ] Media visibility changes the row only, not access to the stored file
-- [ ] Several NJC+ and all finance pages authorize only in a layout; add page-level checks
+- [x] High: any staff role can unpublish or archive NJC+ titles (content PUT checks only the target status)
+- [x] High: scheduled NJC+ titles skip publish checks; the cron publishes with no revision, audit or revalidation
+- [x] NJC+ PUT compares `updatedAt` with a value read in the same request, so stale editors overwrite
+- [x] Story PUT sends no version: a colleague's save is silently lost; revision restore has no guard
+- [x] Any staff role can replace timelines and trash or change visibility of any media
+- [x] Media visibility changes the row only, not access to the stored file
+- [x] Several NJC+ and all finance pages authorize only in a layout; add page-level checks
 
 ## Studio: beta access
 
-- [ ] Capacity is counted then inserted without a lock
-- [ ] Expired testers cannot be re-invited: grants stay `active`, and the unique index ignores dates
-- [ ] Resume and update skip status, capacity and eligibility checks, so a revoked grant can be revived
-- [ ] Audit is written after the change, outside a transaction
-- [ ] Repeated credit idempotency key throws instead of returning the original
+- [x] Capacity is counted then inserted without a lock
+- [x] Expired testers cannot be re-invited: grants stay `active`, and the unique index ignores dates
+- [x] Resume and update skip status, capacity and eligibility checks, so a revoked grant can be revived
+- [x] Audit is written after the change, outside a transaction
+- [x] Repeated credit idempotency key throws instead of returning the original
 
 Plan: one transactional `grantInvitedBeta(tx, ...)` with an advisory lock, used by admin grants and key redemption.
 
 ## Studio: NJC+ management gaps
 
-- [ ] No season or episode ordering, artwork variants, title logo, trailers or collection contents
-- [ ] Editing people drops credit roles and ids
-- [ ] No availability windows; revisions are stored but never shown
-- [ ] Shows, series and podcasts cannot publish without a `mediaUrl`
-- [ ] Homepage composer: no delete, date window or preview; automatic module types render nothing
+- [x] No season or episode ordering, artwork variants, title logo, trailers or collection contents
+- [x] Editing people drops credit roles and ids
+- [x] No availability windows; revisions are stored but never shown
+- [x] Shows, series and podcasts cannot publish without a `mediaUrl`
+- [x] Homepage composer: no delete, date window or preview; automatic module types render nothing
 
 ## Studio: newsroom gaps
 
-- [ ] Unlayered `studio-adminlte.css` beats utilities; portalled UI misses Studio tokens
-- [ ] Story lists stop at 200 with no paging; tags allow 20 in the UI but 12 in the schema
-- [ ] No library picker for the lead image; no controls for video, live, exclusive or developing
-- [ ] Media library cannot edit alt text, credit or license; native prompts throughout
-- [ ] "Today" uses the server time zone; exports shown to roles that cannot use them
-- [ ] Module switches are not enforced on the server by settings, NJC+ or story routes
+- [x] Unlayered `studio-adminlte.css` beats utilities; portalled UI misses Studio tokens
+- [x] Story lists stop at 200 with no paging; tags allow 20 in the UI but 12 in the schema
+- [x] No library picker for the lead image; no controls for video, live, exclusive or developing
+- [x] Media library cannot edit alt text, credit or license; native prompts throughout
+- [x] "Today" uses the server time zone; exports shown to roles that cannot use them
+- [ ] Module switches are not enforced on the server by settings, NJC+ or story routes (partly: MagEngine, Community and Games check on the server; other switches only hide navigation)
 
 Keep: story approvals and integrity checks, settings revisions, navigation model, command palette.

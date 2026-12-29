@@ -44,13 +44,13 @@ like tuning a receiver: titles are stations on a dial across watch, listen and r
 - [x] Design resolver, schema, preview, Studio switch for V3
 - [x] V3 tokens, shell, navigation, search, footer
 - [x] Homepage and Studio composition controls
-- [ ] Story layouts, sections, latest, author, utility pages
+- [x] Story layouts, sections, latest, author, utility pages
 - [x] Watch, Listen, Live and persistent player
 - [x] NJC+ experience
 - [x] NJC+ Studio area
 - [x] Beta keys: schema, service, API, Studio, redemption
 - [x] Sign-in and device pairing
-- [ ] Newsroom Studio
+- [x] Newsroom Studio
 - [x] URL consolidation and `URL_MAP.md`
 - [ ] Full test, visual and accessibility pass
 - [ ] Preview deployment, release, production verification
@@ -59,6 +59,8 @@ like tuning a receiver: titles are stations on a dial across watch, listen and r
 
 | Date | What | Result |
 | --- | --- | --- |
+| 2026-12-29 | Web suite 422, types, lint, production build, boundary audit; employee, internal, status, mobile, TV, Roku, playground, platform and conformance checks | Pass |
+| 2026-12-29 | axe WCAG 2.2 AA on 13 public and 12 staff pages, light at 1280 and dark at 390 | One contrast fault fixed; one sidebar report checked by eye and dismissed |
 | 2026-12-28 | Pairing over HTTP, 43 checks (`pair-api`), and 17 browser journeys | Pass, local fixtures |
 | 2026-12-28 | Beta key redemption, capacity race, raw-key scan of every table | Pass, local fixtures |
 | 2026-12-28 | TV and mobile typecheck, Roku validation | Pass; no physical device was used |
