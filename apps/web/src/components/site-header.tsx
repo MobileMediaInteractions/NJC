@@ -19,6 +19,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { PwaInstallButton } from "@/components/pwa/public-pwa-shell";
 import { ThemeMenu } from "@/components/theme-menu";
 import { SiteHeaderV2 } from "@/components/site-v2/site-header-v2";
+import { SiteHeaderV3 } from "@/components/site-v3/site-header-v3";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -107,6 +108,21 @@ function SiteHeaderContent({ publication, navigation, features, accountAction, p
     });
     return () => { active = false; };
   }, [features.weather]);
+
+  if (design === "v3") {
+    return (
+      <SiteHeaderV3
+        publication={publication}
+        navigation={navigation}
+        features={features}
+        accountAction={accountAction}
+        plusEnabled={plusEnabled}
+        weather={weather}
+        liveEvent={liveEvent}
+        latestStory={latestStory}
+      />
+    );
+  }
 
   if (design === "v2") {
     return (

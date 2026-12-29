@@ -1,5 +1,6 @@
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooterV3 } from "@/components/site-v3/site-footer-v3";
 import { SiteFooterV2 } from "@/components/site-v2/site-footer-v2";
 import { GoogleAdSenseScript } from "@/components/google-ads";
 import { GoogleAnalytics } from "@/components/google-analytics";
@@ -64,7 +65,9 @@ export default async function PublicSiteLayout({ children }: { children: React.R
         v2TranslucentHeader={configuration.presentation.v2.useTranslucentHeader}
       />
       <main id="main-content" className="flex-1">{children}</main>
-      {design === "v2" ? (
+      {design === "v3" ? (
+        <SiteFooterV3 publication={configuration.publication} features={configuration.features} staffPageEnabled={staffPageEnabled} easterEggEnabled={configuration.easterEgg.enabled} />
+      ) : design === "v2" ? (
         <SiteFooterV2 publication={configuration.publication} features={configuration.features} staffPageEnabled={staffPageEnabled} easterEggEnabled={configuration.easterEgg.enabled} />
       ) : (
         <SiteFooter

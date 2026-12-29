@@ -29,7 +29,9 @@ test("a small archive keeps one lead and never pads itself with section bands", 
   assert.equal(result.arrangement, "single");
   assert.equal(result.lead?.story.id, id(1));
   assert.equal(result.sections.length, 0);
-  assert.equal(result.run.flatMap((day) => day.stories).length, 5);
+  const shown = [result.lead!.story, ...result.beside, ...result.run.flatMap((day) => day.stories)].map((item) => item.id);
+  assert.equal(shown.length, 5);
+  assert.equal(new Set(shown).size, 5);
 });
 
 test("scheduled leads outrank breaking news, which outranks an editor pick", () => {

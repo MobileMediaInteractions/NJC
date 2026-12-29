@@ -124,10 +124,15 @@ export function composeHome(input: {
   if (arrangement === "pair" && !beside.length) arrangement = "single";
   if (arrangement === "cinematic" && !hasEditorialImage(lead.story)) arrangement = "single";
 
-  // The run is the full chronology, so it always tells the truth about recency.
-  const run = buildRun(latest.slice(0, 9), input.timeZone, now);
+  const shownBeside = beside.slice(0, arrangement === "pair" ? 3 : 2);
+  const used = new Set([leadId, ...shownBeside.map((story) => story.id)]);
+  // With depth, the run is the full chronology. A small archive would only
+  // repeat the lead area, so there the run carries the remaining reports.
+  const small = latest.length < 8;
+  const run = buildRun(small ? latest.filter((story) => !used.has(story.id)) : latest.slice(0, 7), input.timeZone, now);
 
-  const used = new Set([leadId, ...beside.slice(0, arrangement === "pair" ? 3 : 2).map((story) => story.id)]);
+  const video = latest.filter((story) => story.videoUrl && story.id !== leadId).slice(0, 4);
+  if (!small && input.home.modules.includes("watch")) for (const story of video) used.add(story.id);
   const groups = new Map<string, HomeSection>();
   for (const story of latest) {
     if (used.has(story.id)) continue;
@@ -136,7 +141,7 @@ export function composeHome(input: {
     groups.set(story.category, group);
   }
   // Short archives stay in the run; a section needs enough depth to earn its own band.
-  const sections = latest.length < 8 ? [] : [...groups.values()].filter((group) => group.stories.length >= 2).slice(0, 5);
+  const sections = small ? [] : [...groups.values()].filter((group) => group.stories.length >= 2).slice(0, 5);
 
-  return { arrangement, lead, beside, run, sections, video: latest.filter((story) => story.videoUrl).slice(0, 5), liveTakeover };
+  return { arrangement, lead, beside: shownBeside, run, sections, video, liveTakeover };
 }

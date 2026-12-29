@@ -6,13 +6,15 @@ import { AdSlot } from "@/components/ad-slot";
 import { JsonLd } from "@/components/json-ld";
 import { LiveCoverageCard } from "@/components/live-coverage-card";
 import { HomeV2 } from "@/components/site-v2/home-v2";
+import { HomeV3 } from "@/components/site-v3/home-v3";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { SectionHeading } from "@/components/section-heading";
 import { StoryCard } from "@/components/story-card";
 import { CommunityHomeSection } from "@/components/community-home-section";
-import { getPublishedStories } from "@/lib/content";
+import { getPublishedStories, getPublishedStoriesByIds } from "@/lib/content";
 import { getPublicLiveEvents } from "@/lib/live-coverage";
 import { timeAgo } from "@/lib/format";
+import { composeHome, requestedHomeStoryIds } from "@/lib/home-composition";
 import { homePageJsonLd } from "@/lib/seo";
 import { getSiteConfiguration } from "@/lib/site-settings";
 import { getResolvedSiteDesign } from "@/lib/site-design";
@@ -45,6 +47,25 @@ export default async function HomePage() {
     timeZone: configuration.publication.timezone,
   }).format(new Date());
   const design = await getResolvedSiteDesign(configuration);
+
+  if (design === "v3") {
+    const home = configuration.presentation.v3.home;
+    const loaded = new Set(stories.map((story) => story.id));
+    const requested = await getPublishedStoriesByIds(requestedHomeStoryIds(home).filter((id) => !loaded.has(id)));
+    const composition = composeHome({
+      latest: stories,
+      requested,
+      home,
+      liveEvent,
+      timeZone: configuration.publication.timezone,
+    });
+    return (
+      <>
+        <JsonLd data={homePageJsonLd(configuration.publication)} />
+        <HomeV3 composition={composition} configuration={configuration} community={community} date={date} />
+      </>
+    );
+  }
 
   if (design === "v2") {
     return (
