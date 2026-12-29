@@ -27,7 +27,7 @@ function renderActions(overrides: Partial<Props> = {}) {
     ...overrides,
   };
   return renderToStaticMarkup(createElement(AppRouterContext.Provider, {
-    value: { back() {}, forward() {}, refresh() {}, push() {}, replace() {}, prefetch() {} },
+    value: { back() {}, forward() {}, refresh() {}, push() {}, replace() {}, prefetch() {}, bfcacheId: "test" },
   }, createElement(StoryReviewActions, props)));
 }
 
