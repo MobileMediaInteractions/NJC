@@ -4,6 +4,7 @@ import type { StudioModuleKey } from "@/lib/site-settings";
 export type StudioHubId =
   | "overview"
   | "editorial"
+  | "front-page"
   | "distribution"
   | "teamspace"
   | "communications"
@@ -72,7 +73,7 @@ export const studioNavigationHubs: readonly StudioNavigationHub[] = [
     items: [
       {
         id: "dashboard",
-        label: "Control room",
+        label: "Today",
         href: "/studio",
         roles: allRoles,
       },
@@ -139,6 +140,15 @@ export const studioNavigationHubs: readonly StudioNavigationHub[] = [
         roles: ["admin", "editor"],
         module: "twentyUnderTwenty",
       },
+    ],
+  },
+  {
+    id: "front-page",
+    label: "Front page",
+    description: "What readers see first",
+    items: [
+      { id: "homepage", label: "Homepage", href: "/studio/homepage", roles: publishingRoles, module: "stories" },
+      { id: "story-packages", label: "Story packages", href: "/studio/packages", roles: publishingRoles, module: "stories" },
     ],
   },
   {
@@ -246,7 +256,7 @@ export const studioNavigationHubs: readonly StudioNavigationHub[] = [
     items: [
       {
         id: "finance-overview",
-        label: "Financial control room",
+        label: "Overview",
         href: "/studio/finance",
         roles: allRoles,
         requiresFinance: true,
@@ -294,12 +304,12 @@ export const studioNavigationHubs: readonly StudioNavigationHub[] = [
   },
   {
     id: "configuration",
-    label: "Site configuration",
+    label: "Administration",
     description: "Publication-wide controls",
     items: [
       {
         id: "settings",
-        label: "Configuration control room",
+        label: "Settings",
         href: "/studio/settings",
         roles: ["admin"],
       },
@@ -385,6 +395,20 @@ export function getStudioModuleForPathname(pathname: string) {
         item.module && isStudioRouteActive(normalizedPathname, item.href),
     )
     .sort((left, right) => right.href.length - left.href.length)[0]?.module;
+}
+
+/**
+ * NJC+ is a separate place to work inside the same Studio: its own navigation
+ * and identity, the same sign-in, permissions and module switches.
+ */
+export type StudioEnvironment = "newsroom" | "plus";
+
+export function studioEnvironmentForPathname(pathname: string): StudioEnvironment {
+  return isStudioRouteActive(pathname, "/studio/njc-plus") ? "plus" : "newsroom";
+}
+
+export function studioHubsForEnvironment(hubs: StudioNavigationHub[], environment: StudioEnvironment) {
+  return hubs.filter((hub) => (hub.id === "njc-plus") === (environment === "plus"));
 }
 
 export function resolveStudioNavigation(

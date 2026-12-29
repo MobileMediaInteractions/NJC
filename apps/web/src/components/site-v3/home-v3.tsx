@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { LiveCoverageEvent, Story } from "@harborline/contracts";
 import { AdSlot } from "@/components/ad-slot";
+import { MediaStage } from "@/components/media/site-player";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { StoryImage, StoryItem, StoryLine, storyHref } from "@/components/site-v3/story-parts";
 import { communityBulletinPath, type PublicCommunityBulletin } from "@/lib/community-public-model";
@@ -13,10 +14,11 @@ type Props = {
   composition: HomeComposition;
   configuration: SiteConfiguration;
   community: { bulletins: PublicCommunityBulletin[]; available: boolean };
+  audio: Story[];
   date: string;
 };
 
-export function HomeV3({ composition, configuration, community, date }: Props) {
+export function HomeV3({ composition, configuration, community, audio, date }: Props) {
   const { lead, arrangement, beside, run, liveTakeover } = composition;
   const { timezone, name } = configuration.publication;
   const modules = configuration.presentation.v3.home.modules;
@@ -37,7 +39,7 @@ export function HomeV3({ composition, configuration, community, date }: Props) {
       </div>
       {modules.map((module) => (
         <Fragment key={module}>
-          <HomeModule module={module} composition={composition} configuration={configuration} community={community} />
+          <HomeModule module={module} composition={composition} configuration={configuration} community={community} audio={audio} />
         </Fragment>
       ))}
       <div className="v3-page"><AdSlot placement="homepageLeaderboard" size="leaderboard" /></div>
@@ -143,10 +145,18 @@ export function Run({ days, timeZone, date }: { days: RunDay[]; timeZone: string
   );
 }
 
-function HomeModule({ module, composition, configuration, community }: { module: V3HomepageModuleKey; composition: HomeComposition; configuration: SiteConfiguration; community: Props["community"] }) {
+function HomeModule({ module, composition, configuration, community, audio }: { module: V3HomepageModuleKey } & Omit<Props, "date">) {
   if (module === "watch") return composition.video.length ? <WatchBand stories={composition.video} /> : null;
   if (module === "sections") return composition.sections.length ? <Sections sections={composition.sections} /> : null;
   if (module === "community") return configuration.features.community && community.bulletins.length ? <CommunityBand bulletins={community.bulletins} timeZone={configuration.publication.timezone} /> : null;
+  if (module === "listen") return audio.length ? (
+    <section className="v3-section v3-page v3-listen" aria-labelledby="v3-listen-title">
+      <header className="v3-section-head"><h2 id="v3-listen-title"><Link href="/listen">Listen</Link></h2></header>
+      <div className="v3-listen__row">{audio.map((story) => (
+        <MediaStage key={story.id} item={{ id: `story:${story.id}:audio`, kind: "audio", src: story.presentation!.audioUrl!, title: story.presentation!.audioTitle ?? story.headline, href: storyHref(story), poster: hasEditorialImage(story) ? story.image : null }}><strong>{story.headline}</strong></MediaStage>
+      ))}</div>
+    </section>
+  ) : null;
   if (module === "newsletter") return configuration.features.newsletters ? (
     <section className="v3-newsletter" aria-labelledby="v3-newsletter-title">
       <div className="v3-page">

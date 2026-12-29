@@ -11,10 +11,10 @@ import { NewsletterForm } from "@/components/newsletter-form";
 import { SectionHeading } from "@/components/section-heading";
 import { StoryCard } from "@/components/story-card";
 import { CommunityHomeSection } from "@/components/community-home-section";
-import { getPublishedStories, getPublishedStoriesByIds } from "@/lib/content";
+import { getPublishedStories } from "@/lib/content";
 import { getPublicLiveEvents } from "@/lib/live-coverage";
 import { timeAgo } from "@/lib/format";
-import { composeHome, requestedHomeStoryIds } from "@/lib/home-composition";
+import { loadHomePage } from "@/lib/home-page";
 import { homePageJsonLd } from "@/lib/seo";
 import { getSiteConfiguration } from "@/lib/site-settings";
 import { getResolvedSiteDesign } from "@/lib/site-design";
@@ -26,6 +26,16 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const configurationPromise = getSiteConfiguration();
+  const design = await configurationPromise.then(getResolvedSiteDesign);
+  if (design === "v3") {
+    const configuration = await configurationPromise;
+    return (
+      <>
+        <JsonLd data={homePageJsonLd(configuration.publication)} />
+        <HomeV3 {...await loadHomePage(configuration)} configuration={configuration} />
+      </>
+    );
+  }
   const [stories, configuration, liveEvents, community] = await Promise.all([
     getPublishedStories({ limit: 24 }),
     configurationPromise,
@@ -46,26 +56,6 @@ export default async function HomePage() {
     year: "numeric",
     timeZone: configuration.publication.timezone,
   }).format(new Date());
-  const design = await getResolvedSiteDesign(configuration);
-
-  if (design === "v3") {
-    const home = configuration.presentation.v3.home;
-    const loaded = new Set(stories.map((story) => story.id));
-    const requested = await getPublishedStoriesByIds(requestedHomeStoryIds(home).filter((id) => !loaded.has(id)));
-    const composition = composeHome({
-      latest: stories,
-      requested,
-      home,
-      liveEvent,
-      timeZone: configuration.publication.timezone,
-    });
-    return (
-      <>
-        <JsonLd data={homePageJsonLd(configuration.publication)} />
-        <HomeV3 composition={composition} configuration={configuration} community={community} date={date} />
-      </>
-    );
-  }
 
   if (design === "v2") {
     return (

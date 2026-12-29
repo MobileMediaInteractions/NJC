@@ -1,18 +1,16 @@
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
-import { Database, FilePlus2 } from "lucide-react";
-import Link from "next/link";
 import { getDb, hasDatabase } from "@harborline/backend/db";
 import { analyticsDailyViews, stories } from "@harborline/backend/schema";
 import { StudioGate } from "@/components/studio/studio-gate";
 import { StudioShell } from "@/components/studio/studio-shell";
 import { StudioStoryTabs, type StudioStoryRow } from "@/components/studio/studio-story-tabs";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { canDeleteStory, getStudioUser } from "@/lib/auth";
 import { siteConfig } from "@/lib/site";
 import { canPublishStory } from "@/lib/story-workflow";
 import { publicationDay } from "@/lib/traffic-analytics";
+
+/** The queue lists stories; it must not load every article body to do so. */
+const queueColumns = { id: stories.id, slug: stories.slug, headline: stories.headline, categoryLabel: stories.categoryLabel, authorId: stories.authorId, authorSnapshot: stories.authorSnapshot, status: stories.status, isActive: stories.isActive, updatedAt: stories.updatedAt };
 
 export default async function StudioStoriesPage() {
   const viewer = await getStudioUser();
@@ -21,7 +19,7 @@ export default async function StudioStoriesPage() {
   const showReviewActions = canPublishStory(viewer.role);
 
   let databaseConnected = hasDatabase();
-  let rows: Array<typeof stories.$inferSelect> = [];
+  let rows: Array<Pick<typeof stories.$inferSelect, keyof typeof queueColumns>> = [];
   let viewRows: Array<{ storySlug: string | null; views: number; views7d: number }> = [];
   if (databaseConnected) {
     const now = new Date();
@@ -35,7 +33,7 @@ export default async function StudioStoriesPage() {
     );
     const db = getDb();
     const [storiesResult, viewsResult] = await Promise.allSettled([
-      db.select().from(stories).orderBy(desc(stories.updatedAt)).limit(200),
+      db.select(queueColumns).from(stories).orderBy(desc(stories.updatedAt)).limit(1000),
       db
         .select({
           storySlug: analyticsDailyViews.storySlug,
@@ -73,6 +71,7 @@ export default async function StudioStoriesPage() {
     views: Math.max(0, Number(viewsBySlug.get(story.slug)?.views ?? 0)),
     views7d: Math.max(0, Number(viewsBySlug.get(story.slug)?.views7d ?? 0)),
     updatedLabel: formatUpdated(story.updatedAt),
+    updatedAt: story.updatedAt.toISOString(),
     canEdit:
       story.status === "published"
         ? story.isActive &&
@@ -84,25 +83,14 @@ export default async function StudioStoriesPage() {
 
   return (
     <StudioShell viewer={viewer}>
-      <div>
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <div className="flex flex-wrap items-center gap-3"><h1 className="text-3xl font-bold tracking-tight">Stories</h1><Badge variant={databaseConnected ? "secondary" : "outline"}>{databaseConnected ? "Live database" : "Database not connected"}</Badge></div>
-            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Move reporting from working draft to editorial review, scheduled publication and the completed archive.</p>
-          </div>
-          <Button asChild><Link href="/studio/stories/new"><FilePlus2 /> New story</Link></Button>
-        </div>
-
-        {databaseConnected ? (
-          <StudioStoryTabs rows={storyRows} canDelete={showDeleteActions} canReview={showReviewActions} />
-        ) : (
-          <Card className="mt-7"><CardContent><div className="grid min-h-64 place-items-center border border-dashed px-6 text-center"><div><Database className="mx-auto size-8 text-muted-foreground" /><h2 className="mt-3 font-semibold">Postgres is not connected</h2><p className="mt-1 text-sm text-muted-foreground">Reconnect the production database before opening or saving newsroom stories. No sample records are shown.</p></div></div></CardContent></Card>
-        )}
-      </div>
+      <div className="desk-head"><div><h1>Stories</h1></div></div>
+      {databaseConnected
+        ? <StudioStoryTabs rows={storyRows} canDelete={showDeleteActions} canReview={showReviewActions} />
+        : <p className="desk-notice" data-tone="error">The newsroom database could not be reached, so stories cannot be listed. Nothing has been lost. Reload this page in a minute.</p>}
     </StudioShell>
   );
 }
 
 function formatUpdated(value: Date) {
-  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: siteConfig.timezone }).format(value);
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: siteConfig.timezone }).format(value);
 }

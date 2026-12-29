@@ -8,6 +8,7 @@ import { StudioGate } from "@/components/studio/studio-gate";
 import { StudioShell } from "@/components/studio/studio-shell";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getStudioUser } from "@/lib/auth";
+import { readStoryPresentation } from "@/lib/story-presentation";
 import { getSiteConfiguration } from "@/lib/site-settings";
 import { canPublishStory } from "@/lib/story-workflow";
 import { getStoryBylineOptions } from "@/lib/bylines";
@@ -117,6 +118,11 @@ export default async function EditStoryPage({ params }: { params: Promise<{ id: 
           scheduledAt: story.scheduledAt?.toISOString() ?? null,
           isActive: story.isActive,
           updatedAt: story.updatedAt.toISOString(),
+          contentVersion: story.contentVersion,
+          videoUrl: story.videoUrl,
+          isExclusive: story.isExclusive,
+          isDeveloping: story.isDeveloping,
+          presentation: readStoryPresentation(story.presentation) ?? null,
         }}
       />
     </StudioShell>

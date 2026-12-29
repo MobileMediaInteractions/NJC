@@ -39,15 +39,16 @@ export function CookieConsent() {
     }
   }
 
-  if (!open) return null;
+  // Studio shows the site inside a preview frame; the choice belongs to the real page.
+  if (!open || window.self !== window.top) return null;
   return (
     <aside
       aria-label="Cookie choices"
-      className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[100] mx-auto max-w-3xl rounded-lg border bg-background p-4 shadow-2xl sm:p-5 lg:bottom-3"
+      className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[100] mx-auto max-w-4xl border-2 border-foreground bg-background p-4 text-foreground sm:p-5 lg:bottom-3"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="flex-1">
-          <p className="font-bold text-brand-navy">Your privacy choices</p>
+          <p className="font-bold">Your privacy choices</p>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
             Essential storage supports sign-in, security and preferences. Audience
             measurement and advertising cookies stay off unless you choose them.{" "}
@@ -60,8 +61,8 @@ export function CookieConsent() {
           <Button variant="outline" onClick={() => save("essential")}>
             Essential only
           </Button>
-          <Button onClick={() => save("analytics")}>Allow analytics</Button>
-          <Button onClick={() => save("analytics_ads")}>Allow analytics & ads</Button>
+          <Button variant="outline" onClick={() => save("analytics")}>Allow analytics</Button>
+          <Button variant="outline" onClick={() => save("analytics_ads")}>Allow analytics & ads</Button>
         </div>
       </div>
     </aside>

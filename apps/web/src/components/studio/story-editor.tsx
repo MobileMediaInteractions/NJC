@@ -24,7 +24,8 @@ import type { StoryBylineOption } from "@/lib/pseudonyms";
 import { createPlainStoryRichTextDocument } from "@/lib/story-rich-text";
 import { generateWhyItMatters, WHY_IT_MATTERS_MAX_CHARACTERS } from "@/lib/why-it-matters";
 import { isStoryNoteType, STORY_NOTE_MAX_CHARACTERS, storyNoteTypes } from "@/lib/story-notes";
-import type { StoryNoteType, StoryRichTextDocument } from "@harborline/contracts";
+import { StoryMultimediaPanel } from "@/components/studio/story-multimedia-panel";
+import type { StoryNoteType, StoryPresentation, StoryRichTextDocument } from "@harborline/contracts";
 
 const RichStoryEditor = dynamic(
   () => import("@/components/studio/story-rich-editor").then((module) => module.StoryRichEditor),
@@ -60,6 +61,10 @@ type StoryEditorDraftState = {
   imageAlt: string;
   imageAssetId: string | null;
   imageKind: "editorial" | "ai_placeholder";
+  videoUrl?: string;
+  exclusive?: boolean;
+  developing?: boolean;
+  presentation?: StoryPresentation;
 };
 
 type StoryEditorRecovery = {
@@ -95,6 +100,11 @@ export interface StoryEditorInitialStory {
   scheduledAt: string | null;
   isActive: boolean;
   updatedAt: string;
+  contentVersion: number;
+  videoUrl: string | null;
+  isExclusive: boolean;
+  isDeveloping: boolean;
+  presentation: StoryPresentation | null;
 }
 
 export function StoryEditor({
@@ -154,6 +164,11 @@ export function StoryEditor({
   const [imageAlt, setImageAlt] = useState(initialStory?.imageAlt ?? "");
   const [imageAssetId, setImageAssetId] = useState<string | null>(initialStory?.imageAssetId ?? null);
   const [imageKind, setImageKind] = useState<"editorial" | "ai_placeholder">(initialStory?.imageKind ?? "editorial");
+  const [videoUrl, setVideoUrl] = useState(initialStory?.videoUrl ?? "");
+  const [exclusive, setExclusive] = useState(initialStory?.isExclusive ?? false);
+  const [developing, setDeveloping] = useState(initialStory?.isDeveloping ?? false);
+  const [presentation, setPresentation] = useState<StoryPresentation>(initialStory?.presentation ?? { layout: "standard" });
+  const [conflict, setConflict] = useState(false);
   const [imageName, setImageName] = useState(initialStory?.imageUrl ? initialStory.imageKind === "ai_placeholder" ? "Temporary AI illustration" : "Current lead image" : "");
   const [uploadState, setUploadState] = useState<"idle" | "uploading" | "uploaded" | "error">("idle");
   const [uploadMessage, setUploadMessage] = useState("");
@@ -183,12 +198,12 @@ export function StoryEditor({
     headline, slug, dek, body, richBody, includeWhyItMatters, includePublicNote, publicNoteType, publicNote, category,
     location, tags, seoTitle, seoDescription, canonicalUrl, noIndex, breaking,
     schedulePlanned, scheduledAt, bylineMode, imageUrl, imageAlt, imageAssetId,
-    imageKind,
+    imageKind, videoUrl, exclusive, developing, presentation,
   }), [
     headline, slug, dek, body, richBody, includeWhyItMatters, includePublicNote, publicNoteType, publicNote, category,
     location, tags, seoTitle, seoDescription, canonicalUrl, noIndex, breaking,
     schedulePlanned, scheduledAt, bylineMode, imageUrl, imageAlt, imageAssetId,
-    imageKind,
+    imageKind, videoUrl, exclusive, developing, presentation,
   ]);
   const serializedDraft = useMemo(() => JSON.stringify(draftState), [draftState]);
   const [initialDraft] = useState(() => serializedDraft);
@@ -251,7 +266,7 @@ export function StoryEditor({
       focusFirstInvalidField(errors);
       return;
     }
-    const input = { headline, slug, dek, body: bodyParagraphs, richBody: richStoryEditorEnabled ? richBody : null, includeWhyItMatters, includePublicNote, publicNoteType, publicNote, categorySlug: category, categoryLabel, location, imageUrl, imageAlt, imageAssetId, imageKind, tags, seoTitle, seoDescription, canonicalUrl, noIndex, bylineMode, status, isBreaking: breaking, scheduledAt: parsedScheduledAt?.toISOString() ?? "", publishedAt: "", publishedAtRiskAcknowledged: false, publishedAtChangeReason: "" };
+    const input = { videoUrl, isExclusive: exclusive, isDeveloping: developing, presentation: cleanPresentation(presentation), expectedContentVersion: initialStory?.contentVersion, headline, slug, dek, body: bodyParagraphs, richBody: richStoryEditorEnabled ? richBody : null, includeWhyItMatters, includePublicNote, publicNoteType, publicNote, categorySlug: category, categoryLabel, location, imageUrl, imageAlt, imageAssetId, imageKind, tags, seoTitle, seoDescription, canonicalUrl, noIndex, bylineMode, status, isBreaking: breaking, scheduledAt: parsedScheduledAt?.toISOString() ?? "", publishedAt: "", publishedAtRiskAcknowledged: false, publishedAtChangeReason: "" };
     const validation = storyInput.safeParse(input);
     if (!validation.success) {
       const errors = validation.error.flatten().fieldErrors;
@@ -292,6 +307,7 @@ export function StoryEditor({
           setFieldErrors(responseErrors);
           focusFirstInvalidField(responseErrors);
         }
+        setConflict(payload?.error?.code === "version_conflict");
         setState("error");
         setMessage(responseErrors ? firstStoryError(responseErrors) : (payload?.error?.message ?? `Could not save the story (${response.status}).`));
       }
@@ -425,16 +441,19 @@ export function StoryEditor({
     setScheduledAt(draft.scheduledAt); setBylineMode(draft.bylineMode);
     setImageUrl(draft.imageUrl); setImageAlt(draft.imageAlt);
     setImageAssetId(draft.imageAssetId); setImageKind(draft.imageKind);
+    setVideoUrl(draft.videoUrl ?? ""); setExclusive(draft.exclusive ?? false); setDeveloping(draft.developing ?? false);
+    setPresentation(draft.presentation ?? { layout: "standard" });
     setRecovery(null);
     setMessage("Unsaved browser recovery restored. Review it, then save a meaningful revision.");
   }
 
   return (
-    <div className="mx-auto max-w-7xl">
+    <div className="max-w-7xl">
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><Button variant="ghost" size="sm" asChild className="mb-2 -ml-3 text-muted-foreground"><Link href="/studio/stories"><ArrowLeft /> All stories</Link></Button><div className="flex flex-wrap items-center gap-3"><h1 className="text-3xl font-bold tracking-tight">{initialStory?.status === "published" ? "Propose live-story update" : initialStory ? "Edit story" : "Create story"}</h1><Badge variant={isDirty ? "secondary" : "outline"}>{isDirty ? "Unsaved changes" : "Saved"}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{initialStory?.status === "published" ? "The live article stays unchanged until an authorized publisher approves this comparison." : initialStory ? initialStory.status !== "draft" ? "Any pre-publication change returns this story to Draft so it can be reviewed again." : "Continue writing or submit this saved draft for editorial review." : "Every story starts as a draft. Save it first, then submit it for review."}</p>{localSaveTime && isDirty ? <p className="mt-1 text-xs text-muted-foreground">Browser recovery saved {new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" }).format(new Date(localSaveTime))}. It is temporary and is not a newsroom revision.</p> : null}</div><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => save("draft")} disabled={state === "saving" || uploadState === "uploading" || generationState === "generating"}>{state === "saving" ? <Loader2 className="animate-spin" /> : <Save />} {initialStory?.status === "published" ? "Review and submit update" : initialStory && initialStory.status !== "draft" ? "Save changes as draft" : "Save draft"}</Button>{initialStory?.status === "draft" ? <Button onClick={() => save("review")} disabled={state === "saving" || uploadState === "uploading" || generationState === "generating"}>{state === "saving" ? <Loader2 className="animate-spin" /> : <Send />} Send to review</Button> : null}</div></div>
       {recovery ? <div className="mb-5 flex flex-col justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-4 sm:flex-row sm:items-center"><div><p className="font-semibold">Unsaved browser recovery found</p><p className="mt-1 text-xs text-muted-foreground">Saved {new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(recovery.savedAt))}. Restoring does not create a permanent revision until you save.</p></div><div className="flex gap-2"><Button type="button" size="sm" onClick={restoreRecovery}>Restore</Button><Button type="button" size="sm" variant="ghost" onClick={() => { window.localStorage.removeItem(recoveryKey); setRecovery(null); }}>Discard</Button></div></div> : null}
-      {message && <div className={`mb-5 flex items-center gap-2 rounded-md border p-3 text-sm ${state === "error" ? "border-destructive/30 bg-destructive/10 text-destructive" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"}`}><CheckCircle2 className="size-4" />{message}</div>}
+      {message && <div className={`mb-5 flex items-center gap-2 rounded-md border p-3 text-sm ${state === "error" ? "border-destructive/30 bg-destructive/10 text-destructive" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"}`}>{state === "error" ? null : <CheckCircle2 className="size-4" />}<span>{message}</span>{conflict && initialStory ? <a href={`/studio/stories/${initialStory.id}`} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Open the saved version</a> : null}</div>}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="space-y-8">
         <Card><CardHeader><CardTitle>Story</CardTitle><CardDescription>Required fields are checked before the story enters review.</CardDescription></CardHeader><CardContent className="space-y-6">
           <div className="space-y-2"><div className="flex justify-between"><Label htmlFor="headline">Headline <span className="text-destructive">*</span></Label><span className="text-xs text-muted-foreground">{headline.length}/180</span></div><Textarea id="headline" value={headline} onChange={(e) => { const value = e.target.value; setHeadline(value); if (initialStory?.status !== "published") setSlug(value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")); }} placeholder="Write a clear, specific local headline" className="min-h-24 resize-none text-xl font-semibold" maxLength={180} aria-invalid={Boolean(fieldError("headline") || fieldError("slug"))} /><p className="text-xs text-muted-foreground">/{slug || "story-slug"}{initialStory?.status === "published" ? " · URL locked after publication" : ""}</p>{(fieldError("headline") || fieldError("slug")) && <p className="text-xs text-destructive">{fieldError("headline") || fieldError("slug")}</p>}</div>
           <div className="space-y-2"><div className="flex justify-between"><Label htmlFor="dek">Summary <span className="text-destructive">*</span></Label><span className="text-xs text-muted-foreground">{dek.length}/320</span></div><Textarea id="dek" value={dek} onChange={(e) => setDek(e.target.value)} placeholder="One or two sentences explaining what happened and why it matters" maxLength={320} aria-invalid={Boolean(fieldError("dek"))} />{fieldError("dek") && <p className="text-xs text-destructive">{fieldError("dek")}</p>}</div>
@@ -513,6 +532,8 @@ export function StoryEditor({
             {fieldError("body") && <p className="text-xs text-destructive">{fieldError("body")}</p>}
           </div>
         </CardContent></Card>
+        <StoryMultimediaPanel value={presentation} videoUrl={videoUrl} published={initialStory?.status === "published"} errors={[...(fieldErrors.presentation ?? []), ...(fieldErrors.videoUrl ?? [])]} onChange={setPresentation} onVideoChange={setVideoUrl} />
+        </div>
         <div className="space-y-6">
           <Card>
             <CardHeader><CardTitle className="text-base">Publishing</CardTitle></CardHeader>
@@ -525,7 +546,7 @@ export function StoryEditor({
                   <SelectContent>{datelineOptions.map((dateline) => <SelectItem key={dateline} value={dateline}>{dateline}</SelectItem>)}</SelectContent>
                 </Select>
                 {fieldError("location") && <p className="text-xs text-destructive">{fieldError("location")}</p>}
-                <p className="text-xs text-muted-foreground">Edit approved choices in Studio Settings → Editorial.</p>
+                <p className="text-xs text-muted-foreground">Edit approved choices in Settings, Editorial.</p>
               </div>
               <div className="space-y-2"><Label>Tags</Label><EditableList values={tags} onChange={setTags} placeholder="Add a reporting topic" addLabel="Add tag" maxItems={20} /></div>
               <Separator />
@@ -602,6 +623,8 @@ export function StoryEditor({
               ) : null}
               <Separator />
               <div className="flex items-center justify-between"><div><Label htmlFor="breaking">Breaking news</Label><p className="mt-1 text-xs text-muted-foreground">Adds urgent public treatment.</p></div><Switch id="breaking" checked={breaking} onCheckedChange={setBreaking} /></div>
+              <div className="flex items-center justify-between"><div><Label htmlFor="developing">Developing</Label><p className="mt-1 text-xs text-muted-foreground">Tells readers the facts may change.</p></div><Switch id="developing" checked={developing} onCheckedChange={setDeveloping} /></div>
+              <div className="flex items-center justify-between"><div><Label htmlFor="exclusive">Courier exclusive</Label><p className="mt-1 text-xs text-muted-foreground">Reporting nobody else has.</p></div><Switch id="exclusive" checked={exclusive} onCheckedChange={setExclusive} /></div>
               {initialStory?.status !== "published" ? <><Separator />
               <div className="flex items-start justify-between gap-4">
                 <div><Label htmlFor="plan-publication">Plan publication</Label><p className="mt-1 text-xs leading-5 text-muted-foreground">Choose an intended time while drafting. The clock remains inactive until editorial review confirms the schedule.</p></div>
@@ -699,6 +722,17 @@ function ComposerModeButton({
   );
 }
 
+/** Blank rows an editor added but never filled in should not block a save. */
+function cleanPresentation(value: StoryPresentation): StoryPresentation {
+  return {
+    ...value,
+    keyPoints: value.keyPoints?.map((point) => point.trim()).filter(Boolean),
+    timeline: value.timeline?.filter((item) => item.when.trim() || item.title.trim()),
+    sources: value.sources?.filter((item) => item.label.trim() || item.url?.trim()),
+    corrections: value.corrections?.filter((item) => item.text.trim()),
+  };
+}
+
 function isStoryEditorRecovery(value: unknown): value is StoryEditorRecovery {
   if (!value || typeof value !== "object") return false;
   const recovery = value as Partial<StoryEditorRecovery>;
@@ -764,28 +798,28 @@ function ArticlePreview({
   publicNote: string;
 }) {
   return (
-    <aside className="min-h-[38rem] overflow-hidden rounded-xl border bg-[#fbfaf6] text-[#142d27] shadow-sm" aria-label="Live reader preview">
+    <aside className="min-h-[38rem] overflow-hidden border bg-white text-[#0d1c16] [&_h2]:font-[family-name:var(--font-newsreader)] [&_h2]:font-medium" aria-label="Live reader preview">
       <div className="flex items-center justify-between border-b border-[#d8d5cc] px-5 py-3">
-        <span className="text-[0.68rem] font-black uppercase tracking-[0.18em] text-[#39705e]">Live reader preview</span>
-        <span className="text-[0.65rem] font-semibold uppercase tracking-widest text-[#6c7773]">Desktop article</span>
+        <span className="text-sm font-semibold">Live reader preview</span>
+        
       </div>
       <div className="max-h-[58rem] overflow-y-auto overscroll-contain">
         <header className="px-6 py-7 sm:px-9">
-          <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-[#39705e]">{categoryLabel}</p>
-          <h2 className="mt-3 text-3xl font-black leading-[1.02] tracking-[-0.045em]">{headline || "Your headline will appear here"}</h2>
+          <p className="text-sm font-semibold text-[#173e32]">{categoryLabel}</p>
+          <h2 className="mt-3 text-4xl leading-none tracking-tight">{headline || "Your headline will appear here"}</h2>
           <p className="mt-4 text-sm leading-6 text-[#5d6965]">{dek || "The article summary will appear here as you write."}</p>
           <div className="mt-5 border-t border-[#d8d5cc] pt-4 text-xs">
             <strong>By {byline}</strong>
-            <span className="mt-1 block text-[#6c7773]">Preview · {location}</span>
+            <span className="mt-1 block text-[#6c7773]">{location}</span>
           </div>
         </header>
         {imageUrl ? (
           <div className="relative aspect-video bg-[#e9e7df]">
             <Image src={imageUrl} alt={imageAlt || "Lead image preview"} fill sizes="640px" className="object-cover" />
-            {imageKind === "ai_placeholder" ? <div className="absolute inset-x-0 bottom-0 bg-[#142d27]/90 px-4 py-2 text-[0.62rem] font-black uppercase tracking-[0.14em] text-[#f5c66d]">Temporary AI illustration · not publishable</div> : null}
+            {imageKind === "ai_placeholder" ? <div className="absolute inset-x-0 bottom-0 bg-[#142d27]/90 px-4 py-2 text-[0.62rem] font-black uppercase tracking-[0.14em] text-[#f5c66d]">Temporary AI illustration, cannot be published</div> : null}
           </div>
         ) : (
-          <div className="mx-6 flex aspect-video items-center justify-center border border-dashed border-[#c7c4ba] bg-[#f1efe8] text-xs text-[#737c78] sm:mx-9">Lead image preview</div>
+          <div className="mx-6 flex aspect-video items-center justify-center border border-dashed border-[#aebbb4] bg-[#edf2ee] text-sm text-[#52625b] sm:mx-9">Lead image preview</div>
         )}
         <div className="px-6 py-8 sm:px-9">
           {publicNoteType && publicNote.trim() ? <StoryPublicNote type={publicNoteType} className="mb-7">{publicNote}</StoryPublicNote> : null}

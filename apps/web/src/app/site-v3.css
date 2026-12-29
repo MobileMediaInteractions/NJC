@@ -399,6 +399,7 @@ html.dark:has(.site-v3) {
 .v3-listen li h2 { font-size: clamp(1.4rem, 2vw, 1.9rem); font-weight: 550; line-height: 1.1; letter-spacing: -0.02em; }
 .v3-listen li > div:first-child > p:not(.v3-line) { margin-top: 0.4rem; color: var(--v3-ink-2); }
 .v3-listen .media-stage { margin: 0; }
+.v3-listen__row { display: grid; gap: 1rem 2rem; margin-top: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
 .v3-schedule li { display: grid; gap: 0.15rem 2rem; padding-block: 0.9rem; border-top: 1px solid var(--v3-rule); }
 .v3-schedule li:first-child { border-top: 0; padding-top: 0; }
 .v3-schedule p { color: var(--v3-ink-2); font-size: 0.95rem; }

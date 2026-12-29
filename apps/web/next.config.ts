@@ -48,6 +48,7 @@ const studioSections = [
   "distribution",
   "exports",
   "finance",
+  "homepage",
   "legal",
   "links",
   "live",
@@ -55,6 +56,7 @@ const studioSections = [
   "media",
   "njc-plus",
   "notifications",
+  "packages",
   "press",
   "press-releases",
   "profile",
@@ -138,12 +140,18 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/studio/:path*",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        ],
       },
       {
         source: "/:path*",
         has: onHost(studioHostname),
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        ],
       },
       {
         source: "/:path*",
