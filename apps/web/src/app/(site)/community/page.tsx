@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import { CalendarDays, MoveUpRight, Sprout } from "lucide-react";
 import { notFound } from "next/navigation";
 import { CommunityEventForm } from "@/components/community-event-form";
@@ -9,11 +9,7 @@ import { getResolvedSiteDesign } from "@/lib/site-design";
 import { CommunityV3 } from "@/components/site-v3/community-v3";
 import { siteConfig } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "In the Community | The New Jersey Courier",
-  description: "Find local events, gatherings, volunteer opportunities and community notices across Middlesex County.",
-  alternates: { canonical: "/community" },
-};
+export const metadata = pageMetadata("community");
 export const dynamic = "force-dynamic";
 
 export default async function InTheCommunityPage() {

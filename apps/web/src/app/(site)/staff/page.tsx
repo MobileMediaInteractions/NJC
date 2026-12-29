@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
@@ -8,12 +8,7 @@ import { listPublicStaffProfiles } from "@/lib/staff-profiles";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Our Staff",
-  description:
-    "Meet the reporters, editors and newsroom staff behind The New Jersey Courier.",
-  alternates: { canonical: "/staff" },
-};
+export const metadata = pageMetadata("staff");
 
 export default async function StaffPage() {
   const profiles = await listPublicStaffProfiles();

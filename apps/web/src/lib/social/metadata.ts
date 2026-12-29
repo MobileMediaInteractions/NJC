@@ -13,6 +13,8 @@ export type SocialInput = {
   siteName?: string;
   /** False keeps the page out of search. It can still have a full preview. */
   index?: boolean;
+  /** What other apps show, when the page title alone would mean little out of context. */
+  shareTitle?: string;
   /** Use the title as given, without the publication added after it. */
   exactTitle?: boolean;
   article?: { publishedTime?: string; modifiedTime?: string; authors?: string[]; section?: string; tags?: string[] };
@@ -32,12 +34,12 @@ export function clip(text: string, limit: number): string {
 export function socialMetadata(input: SocialInput): Metadata {
   const url = absolute(input.path), description = clip(input.description, 200), siteName = input.siteName ?? siteConfig.name, index = isSearchIndexingEnabled() && input.index !== false;
   const image = { url: absolute(input.picture.url), secureUrl: absolute(input.picture.url), width: input.picture.width, height: input.picture.height, alt: input.picture.alt, type: "image/png" };
-  const shared = { title: input.title, description, url, siteName, locale: "en_US", images: [image] };
+  const shareTitle = input.shareTitle ?? input.title, shared = { title: shareTitle, description, url, siteName, locale: "en_US", images: [image] };
   return {
     title: input.exactTitle ? { absolute: input.title } : input.title, description,
     alternates: { canonical: url },
     robots: { index, follow: index, googleBot: { index, follow: index, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
     openGraph: input.type === "article" ? { type: "article", ...shared, ...input.article } : { type: input.type ?? "website", ...shared },
-    twitter: { card: "summary_large_image", title: input.title, description, images: [{ url: image.url, alt: image.alt }] },
+    twitter: { card: "summary_large_image", title: shareTitle, description, images: [{ url: image.url, alt: image.alt }] },
   };
 }

@@ -1,15 +1,11 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import { ListenV3 } from "@/components/site-v3/watch-v3";
 import { StoryCard } from "@/components/story-card";
 import { getAudioStories } from "@/lib/content";
 import { getSiteConfiguration } from "@/lib/site-settings";
 import { getResolvedSiteDesign } from "@/lib/site-design";
 
-export const metadata: Metadata = {
-  title: "Listen",
-  description: "Audio reports from The New Jersey Courier newsroom.",
-  alternates: { canonical: "/listen" },
-};
+export const metadata = pageMetadata("listen");
 
 export default async function ListenPage() {
   const [stories, configuration] = await Promise.all([getAudioStories(), getSiteConfiguration()]);

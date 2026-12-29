@@ -134,6 +134,8 @@ const nextConfig: NextConfig = {
     typedEnv: true,
   },
   outputFileTracingIncludes: {
+    "/social/**/*": ["./src/assets/fonts/**/*"],
+    "/api/v1/games/**/*": ["./src/assets/fonts/**/*"],
     "/api/v1/studio/exports": ["./drizzle/**/*"],
     "/api/v1/press-kit": ["./public/assets/**/*"],
     "/api/v1/press-portal/requests/[id]/submit": ["./public/assets/**/*"],

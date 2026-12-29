@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/social/pages";
 import { PressRequestAssistant } from "@/components/press-portal/press-request-assistant";
 import { getSiteConfiguration } from "@/lib/site-settings";
 
+export const metadata = pageMetadata("press-request");
 export const dynamic = "force-dynamic";
 
 export default async function PressPortalPage() {

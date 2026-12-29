@@ -1,10 +1,11 @@
+import { socialMetadata } from "@/lib/social/metadata";
+import { socialCardPath } from "@/lib/social/pages";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TopicV3 } from "@/components/site-v3/lists-v3";
 import { StoryCard } from "@/components/story-card";
 import { getSiteConfiguration } from "@/lib/site-settings";
 import { getResolvedSiteDesign } from "@/lib/site-design";
-import { isSearchIndexingEnabled } from "@/lib/seo";
 import { getPublicPackage } from "@/lib/story-packages";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -12,8 +13,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const storyPackage = await getPublicPackage((await params).slug).catch(() => null);
   if (!storyPackage) return {};
-  const index = isSearchIndexingEnabled() && storyPackage.items.length > 0;
-  return { title: storyPackage.title, description: storyPackage.summary || undefined, alternates: { canonical: `/topics/${storyPackage.slug}` }, robots: { index, follow: index } };
+  return socialMetadata({ title: storyPackage.title, description: storyPackage.summary || `Continuing coverage from The New Jersey Courier: ${storyPackage.title}`, path: `/topics/${storyPackage.slug}`, index: storyPackage.items.length > 0, picture: { url: socialCardPath("topic", storyPackage.slug), width: 1200, height: 630, alt: `${storyPackage.title}. Continuing coverage from The New Jersey Courier.` } });
 }
 
 export default async function TopicPage({ params }: Props) {

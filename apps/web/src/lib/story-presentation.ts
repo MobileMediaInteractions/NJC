@@ -42,7 +42,9 @@ export const storyPresentationSchema = z.object({
   })).max(60).optional(),
   sources: z.array(z.object({ label: z.string().trim().min(1).max(200), url: optionalUrl })).max(40).optional(),
   corrections: z.array(z.object({ at: z.iso.datetime({ offset: true }), text: z.string().trim().min(5).max(1_000) })).max(20).optional(),
+  social: z.object({ headline: optionalText(140), summary: optionalText(220), imageUrl: optionalUrl, imageAlt: optionalText(300), focusX: z.number().int().min(0).max(100).optional(), focusY: z.number().int().min(0).max(100).optional() }).optional().transform((value) => (value && Object.values(value).some((item) => item !== undefined) ? value : undefined)),
 }).superRefine((value, context) => {
+  if (value.social?.imageUrl && !value.social.imageAlt) context.addIssue({ code: "custom", path: ["social", "imageAlt"], message: "Describe the share picture." });
   if (value.layout === "photo" && !value.gallery?.length) context.addIssue({ code: "custom", path: ["gallery"], message: "A photo essay needs at least one photograph." });
   if (value.layout === "audio" && !value.audioUrl) context.addIssue({ code: "custom", path: ["audioUrl"], message: "An audio report needs an audio file." });
 });

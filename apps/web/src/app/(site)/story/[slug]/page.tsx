@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { AdSlot } from "@/components/ad-slot";
 import { JsonLd } from "@/components/json-ld";
 import { NewsletterForm } from "@/components/newsletter-form";
+import { absolute, clip } from "@/lib/social/metadata";
 import { StoryActions } from "@/components/story-actions";
 import { StoryCard } from "@/components/story-card";
 import { StoryRichContent } from "@/components/story-rich-content";
@@ -31,8 +32,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const [story, configuration] = await Promise.all([getStoryBySlug(slug), getSiteConfiguration()]);
   if (!story) return {};
-  const title = story.seoTitle || story.headline;
-  const description = story.seoDescription || story.dek;
+  const title = story.seoTitle || story.headline, social = story.presentation?.social;
+  const description = story.seoDescription || story.dek || `A report from The New Jersey Courier: ${story.headline}`;
+  const shareTitle = social?.headline || title, shareDescription = clip(social?.summary || description, 200), shareAlt = social?.imageUrl ? social.imageAlt ?? story.headline : story.imageAlt || story.headline;
   const canonical = story.canonicalUrl || `/story/${story.slug}`;
   const socialImage = getStorySocialImageUrl({ siteOrigin: getSiteOrigin(), slug: story.slug, updatedAt: story.updatedAt });
   const authorProfile = await (
@@ -75,21 +77,21 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       type: "article",
       locale: "en_US",
       siteName: configuration.publication.name,
-      url: canonical,
-      title,
-      description,
+      url: absolute(canonical),
+      title: shareTitle,
+      description: shareDescription,
       publishedTime: story.publishedAt,
       modifiedTime: story.updatedAt || story.publishedAt,
       authors: publicAuthors.map((author, authorIndex) => authorIndex === 0 && authorUrl ? authorUrl : author.name),
       section: story.categoryLabel,
       tags: story.tags,
-      images: [{ url: socialImage, width: 1200, height: 630, type: "image/png", alt: story.imageAlt }],
+      images: [{ url: socialImage, width: 1200, height: 630, type: "image/png", alt: shareAlt }],
     },
     twitter: {
       card: "summary_large_image",
-      title,
-      description,
-      images: [{ url: socialImage, alt: story.imageAlt }],
+      title: shareTitle,
+      description: shareDescription,
+      images: [{ url: socialImage, alt: shareAlt }],
     },
   };
 }

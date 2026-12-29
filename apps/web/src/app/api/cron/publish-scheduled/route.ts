@@ -1,6 +1,8 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { hasDatabase } from "@harborline/backend/db";
+import { replenish } from "@/lib/games/editions";
+import { getGameSettings } from "@/lib/games/settings";
 import { expireAccessCredits } from "@/lib/access-credits";
 import { refreshAnalyticsArchives } from "@/lib/traffic-analytics";
 import { publishDuePremiumContent } from "@/lib/njc-plus-publishing";
@@ -21,6 +23,8 @@ export async function GET(request: Request) {
     : { published: [], held: [] };
   const premiumPublished = premium.published;
   if (premiumPublished.length) revalidatePath("/plus", "layout");
+  // Puzzles open by date without this. It only keeps the calendar full.
+  const gamesFilled = await getGameSettings().then(({ settings }) => replenish(settings.inventoryDays, now)).catch((error) => { console.error("Games calendar could not be filled", error); return { created: 0, failed: ["calendar"] }; });
   const [archives, creditExpirations] = await Promise.all([
     configuration.studio.automations.analyticsArchives
       ? refreshAnalyticsArchives(now)
@@ -52,6 +56,8 @@ export async function GET(request: Request) {
     failed: published.filter((story) => story.outcome === "failed").length,
     premiumPublished: premiumPublished.length,
     premiumHeld: premium.held.length,
+    gamesCreated: gamesFilled.created,
+    gamesFailed: gamesFilled.failed.length,
     accessCreditExpirations: creditExpirations.created,
     analyticsArchivesCreated: archives.created,
     duration_ms: Date.now() - startedAt,

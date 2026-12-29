@@ -1,13 +1,14 @@
+import { plusMetadata } from "@/lib/social/pages";
 import { and, eq, gt, isNull, lte, or } from "drizzle-orm";
 import { getDb, hasDatabase } from "@harborline/backend/db";
 import { premiumOffers } from "@harborline/backend/schema";
 import { NjcPlusHeader } from "@/components/njc-plus/brand";
 import { CheckoutButton } from "@/components/njc-plus/checkout-button";
-import { isNjcPlusFeatureEnabled } from "@/lib/feature-flags";
+import { isNjcPlusFeatureEnabled, isNjcPlusPublicEnabled } from "@/lib/feature-flags";
 import { getVisiblePremiumTiers, resolveNjcPlusSurface } from "@/lib/njc-plus";
 import { redirectUnavailableNjcPlus } from "@/lib/njc-plus-routing";
 
-export const metadata = { title: "Membership" };
+export const generateMetadata = async () => plusMetadata("join", await isNjcPlusPublicEnabled());
 
 export default async function JoinPage({ searchParams }: { searchParams: Promise<{ preview?: string }> }) {
   const { preview } = await searchParams;

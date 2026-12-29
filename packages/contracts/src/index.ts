@@ -162,6 +162,8 @@ export interface StoryPresentation {
   timeline?: Array<{ when: string; title: string; detail?: string }>;
   sources?: Array<{ label: string; url?: string }>;
   corrections?: Array<{ at: string; text: string }>;
+  /** What other apps show when the story is shared. Anything left out follows the story. */
+  social?: { headline?: string; summary?: string; imageUrl?: string; imageAlt?: string; focusX?: number; focusY?: number };
 }
 
 export interface WeatherSnapshot {

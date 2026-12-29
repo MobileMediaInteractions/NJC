@@ -22,6 +22,7 @@ type HeaderProps = {
   liveEvent: LiveCoverageEvent | null;
   latestStory: Story | null;
   audioAvailable: boolean;
+  gamesOpen: boolean;
 };
 
 function isHere(pathname: string, href: string) {
@@ -29,7 +30,7 @@ function isHere(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SiteHeaderV3({ publication, navigation, features, accountAction, plusEnabled, weather, liveEvent, latestStory, audioAvailable }: HeaderProps) {
+export function SiteHeaderV3({ publication, navigation, features, accountAction, plusEnabled, weather, liveEvent, latestStory, audioAvailable, gamesOpen }: HeaderProps) {
   const pathname = usePathname();
   const track = useRef<HTMLDivElement>(null);
   const breaking = latestStory?.isBreaking && !isHere(pathname, `/story/${latestStory.slug}`) ? latestStory : null;
@@ -37,6 +38,7 @@ export function SiteHeaderV3({ publication, navigation, features, accountAction,
     { label: "Watch", href: "/watch" },
     ...(audioAvailable ? [{ label: "Listen", href: "/listen" }] : []),
     { label: "Live", href: "/live" },
+    ...(gamesOpen ? [{ label: "Games", href: "/games" }] : []),
     ...(plusEnabled ? [{ label: "NJC+", href: "/plus" }] : []),
   ];
   const sections = navigation.filter((item) => item.href !== "/" && !formatLinks.some((format) => format.href === item.href));

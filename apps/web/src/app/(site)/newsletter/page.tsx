@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import { BellRing, CalendarDays, CloudLightning, MailOpen } from "lucide-react";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { SiteNotificationControl } from "@/components/site-notification-control";
 import { getResolvedSiteDesign } from "@/lib/site-design";
 import { getSiteConfiguration } from "@/lib/site-settings";
 
-export const metadata: Metadata = { title: "Newsletters & alerts" };
+export const metadata = pageMetadata("newsletter");
 
 export default async function NewsletterPage() {
   if (await getResolvedSiteDesign(await getSiteConfiguration()) === "v3") return (

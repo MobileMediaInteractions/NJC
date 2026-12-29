@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import Link from "next/link";
 import { AlertTriangle, CloudRain, Droplets, Wind } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -7,7 +7,7 @@ import { getSiteConfiguration } from "@/lib/site-settings";
 import { WeatherV3 } from "@/components/site-v3/weather-v3";
 import { getWeatherSnapshot } from "@/lib/weather";
 
-export const metadata: Metadata = { title: "Weather" };
+export const metadata = pageMetadata("weather");
 export const revalidate = 900;
 
 export default async function WeatherPage() {

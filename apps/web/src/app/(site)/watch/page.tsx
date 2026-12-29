@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import Image from "next/image";
 import Link from "next/link";
 import { Play, Radio, Tv } from "lucide-react";
@@ -10,7 +10,7 @@ import { getResolvedSiteDesign } from "@/lib/site-design";
 import { getPublicLiveEvents } from "@/lib/live-coverage";
 import { getLiveSnapshot } from "@/lib/live";
 
-export const metadata: Metadata = { title: "Watch" };
+export const metadata = pageMetadata("watch");
 export const dynamic = "force-dynamic";
 
 export default async function WatchPage() {

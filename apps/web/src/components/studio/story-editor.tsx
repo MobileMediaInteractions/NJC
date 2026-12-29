@@ -532,7 +532,7 @@ export function StoryEditor({
             {fieldError("body") && <p className="text-xs text-destructive">{fieldError("body")}</p>}
           </div>
         </CardContent></Card>
-        <StoryMultimediaPanel value={presentation} videoUrl={videoUrl} published={initialStory?.status === "published"} errors={[...(fieldErrors.presentation ?? []), ...(fieldErrors.videoUrl ?? [])]} onChange={setPresentation} onVideoChange={setVideoUrl} />
+        <StoryMultimediaPanel headline={seoTitle || headline} summary={seoDescription || dek} leadImage={imageUrl} value={presentation} videoUrl={videoUrl} published={initialStory?.status === "published"} errors={[...(fieldErrors.presentation ?? []), ...(fieldErrors.videoUrl ?? [])]} onChange={setPresentation} onVideoChange={setVideoUrl} />
         </div>
         <div className="space-y-6">
           <Card>

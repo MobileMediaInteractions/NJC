@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import Image from "next/image";
 import Link from "next/link";
 import { and, asc, eq, lte, gt, isNull, or } from "drizzle-orm";
@@ -16,18 +16,7 @@ const linksOrigin = process.env.NEXT_PUBLIC_LINKS_URL?.replace(/\/$/, "") ??
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "The Courier on Social",
-  description: "The latest reporting shared by The New Jersey Courier.",
-  alternates: { canonical: linksOrigin },
-  robots: { index: false, follow: true },
-  openGraph: {
-    title: "The Courier on Social",
-    description: "Open the latest reporting shared by The New Jersey Courier.",
-    url: linksOrigin,
-    type: "website",
-  },
-};
+export const metadata = { ...pageMetadata("links", { path: linksOrigin }), robots: { index: false, follow: true } };
 
 export default async function LinkInBioPage({
   searchParams,

@@ -1,6 +1,7 @@
+import { pageMetadata } from "@/lib/social/pages";
 import type { Metadata } from "next"; import Link from "next/link"; import { InfoPage } from "@/components/info-page";
 import { getPublishedLegalEntries } from "@/lib/legal-center";
-export const metadata: Metadata = { title: "Legal center" };
+export const metadata = pageMetadata("legal");
 export const dynamic = "force-dynamic";
 const links = [['Privacy policy','/privacy'],['Terms of use','/terms'],['Cookie policy','/cookies'],['Community guidelines','/community-guidelines'],['DMCA / copyright','/dmca'],['API terms','/api-terms'],['Developer agreement','/developer-agreement'],['Data requests','/data-requests'],['Accessibility','/accessibility']];
 export default async function LegalPage() {

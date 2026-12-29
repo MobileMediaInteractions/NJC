@@ -9,7 +9,8 @@ type Asset = { id: string; blobUrl: string; filename: string; mimeType: string; 
 type Rows = { gallery: NonNullable<StoryPresentation["gallery"]>; timeline: NonNullable<StoryPresentation["timeline"]>; sources: NonNullable<StoryPresentation["sources"]>; corrections: NonNullable<StoryPresentation["corrections"]> };
 
 /** Layout and supporting media. Every part is optional and is reviewed and versioned with the story. */
-export function StoryMultimediaPanel({ value, videoUrl, published, errors, onChange, onVideoChange }: {
+export function StoryMultimediaPanel({ value, videoUrl, published, errors, headline, summary, leadImage, onChange, onVideoChange }: {
+  headline: string; summary: string; leadImage: string;
   value: StoryPresentation; videoUrl: string; published: boolean; errors: string[];
   onChange: (value: StoryPresentation) => void; onVideoChange: (value: string) => void;
 }) {
@@ -38,6 +39,10 @@ export function StoryMultimediaPanel({ value, videoUrl, published, errors, onCha
         <label className="desk-field"><span>Lead photo caption</span><input value={value.imageCaption ?? ""} maxLength={500} onChange={(event) => set({ imageCaption: event.target.value })} /></label>
         <label className="desk-field"><span>Photo credit</span><input value={value.imageCredit ?? ""} maxLength={160} onChange={(event) => set({ imageCredit: event.target.value })} /></label>
       </div>
+
+      <Part title="When it’s shared" open={Boolean(value.social)}>
+        <SocialFields value={value.social} headline={headline} summary={summary} leadImage={leadImage} onChange={(social) => set({ social })} />
+      </Part>
 
       <Part title="Video" open={Boolean(videoUrl)}>
         <AddressField id="videoUrl" label="Video address" type="video" value={videoUrl} onChange={onVideoChange} />
@@ -114,6 +119,28 @@ export function StoryMultimediaPanel({ value, videoUrl, published, errors, onCha
 
 function Part({ title, count, open, children }: { title: string; count?: number; open: boolean; children: React.ReactNode }) {
   return <details className="story-media__part" open={open || undefined}><summary>{title}{count ? <span>{count}</span> : null}</summary><div>{children}</div></details>;
+}
+
+type Social = NonNullable<StoryPresentation["social"]>;
+/** The headline, words and picture other apps receive. Blank fields follow the story. */
+function SocialFields({ value = {}, headline, summary, leadImage, onChange }: { value?: Social; headline: string; summary: string; leadImage: string; onChange: (value: Social | undefined) => void }) {
+  const set = (patch: Partial<Social>) => { const next = Object.fromEntries(Object.entries({ ...value, ...patch }).filter(([, item]) => item !== undefined && item !== "")) as Social; onChange(Object.keys(next).length ? next : undefined); };
+  const image = value.imageUrl || leadImage, x = value.focusX ?? 50, y = value.focusY ?? 50, title = value.headline || headline, words = value.summary || summary;
+  return (
+    <div className="story-social">
+      <label className="desk-field"><span>Headline when shared</span><input value={value.headline ?? ""} maxLength={140} placeholder={headline} onChange={(event) => set({ headline: event.target.value })} /></label>
+      <label className="desk-field"><span>Summary when shared</span><textarea rows={2} value={value.summary ?? ""} maxLength={220} placeholder={summary} onChange={(event) => set({ summary: event.target.value })} /></label>
+      <label className="desk-field"><span>Different picture</span><input type="url" value={value.imageUrl ?? ""} placeholder="Uses the lead photo" onChange={(event) => set({ imageUrl: event.target.value })} /></label>
+      <AssetList type="image" onPick={(asset) => set({ imageUrl: asset.blobUrl, imageAlt: asset.altText ?? value.imageAlt })} />
+      {value.imageUrl ? <label className="desk-field"><span>Description of this picture</span><input value={value.imageAlt ?? ""} maxLength={300} required onChange={(event) => set({ imageAlt: event.target.value })} /></label> : null}
+      {image ? <div className="story-social__focus"><p>Keep this part in view</p>
+        <button type="button" aria-label={`Set the point to keep in view. Now ${x} percent across, ${y} percent down.`} onClick={(event) => { if (!event.detail) return; const box = event.currentTarget.getBoundingClientRect(); set({ focusX: Math.round(((event.clientX - box.left) / box.width) * 100), focusY: Math.round(((event.clientY - box.top) / box.height) * 100) }); }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={image} alt="" /><i style={{ left: `${x}%`, top: `${y}%` }} /></button>
+        <div className="composer__pair"><label className="desk-field"><span>Across</span><input type="range" min={0} max={100} value={x} onChange={(event) => set({ focusX: Number(event.target.value) })} /></label><label className="desk-field"><span>Down</span><input type="range" min={0} max={100} value={y} onChange={(event) => set({ focusY: Number(event.target.value) })} /></label></div></div> : null}
+      <p className="composer__hint">{[...title].length > 90 ? "This headline is long. Some apps will cut it. " : ""}{words && [...words].length < 40 ? "The summary is very short. " : ""}After publishing, check it in <a href="/studio/previews" target="_blank" rel="noopener">Link previews</a>.</p>
+    </div>
+  );
 }
 
 function RowButtons({ index, total, onMove, onRemove }: { index: number; total: number; onMove?: (by: number) => void; onRemove: () => void }) {

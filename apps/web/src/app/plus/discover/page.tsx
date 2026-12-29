@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { isNjcPlusPublicEnabled } from "@/lib/feature-flags";
+import { plusMetadata } from "@/lib/social/pages";
 import Link from "next/link";
 import { Frames } from "@/components/njc-plus/bands";
 import { NjcPlusHeader } from "@/components/njc-plus/brand";
@@ -7,7 +8,7 @@ import { loadComingSoon, loadPlusCatalog, loadPlusProgress } from "@/lib/njc-plu
 import { plusBands, plusHref } from "@/lib/njc-plus-item";
 import { redirectUnavailableNjcPlus } from "@/lib/njc-plus-routing";
 
-export const metadata: Metadata = { title: "Discover" };
+export const generateMetadata = async () => plusMetadata("discover", await isNjcPlusPublicEnabled());
 
 export default async function DiscoverPage({ searchParams }: { searchParams: Promise<{ preview?: string; subject?: string }> }) {
   const { preview, subject } = await searchParams;

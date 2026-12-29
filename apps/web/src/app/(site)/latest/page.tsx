@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import { SectionHeading } from "@/components/section-heading";
 import { StoryCard } from "@/components/story-card";
 import { StoryCardV2 } from "@/components/site-v2/story-card-v2";
@@ -7,17 +7,7 @@ import { getPublishedStories } from "@/lib/content";
 import { getSiteConfiguration } from "@/lib/site-settings";
 import { getResolvedSiteDesign } from "@/lib/site-design";
 
-export const metadata: Metadata = {
-  title: "Latest Middlesex County and New Jersey News",
-  description: "The latest local reporting from Middlesex County and New Jersey, updated throughout the day by The New Jersey Courier.",
-  alternates: { canonical: "/latest" },
-  openGraph: {
-    type: "website",
-    url: "/latest",
-    title: "Latest Middlesex County and New Jersey News",
-    description: "The latest local reporting from Middlesex County and New Jersey, updated throughout the day.",
-  },
-};
+export const metadata = pageMetadata("latest");
 
 export default async function LatestPage() {
   const [stories, configuration] = await Promise.all([getPublishedStories({ limit: 40 }), getSiteConfiguration()]);

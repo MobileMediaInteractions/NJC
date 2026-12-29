@@ -3,7 +3,7 @@ import "server-only";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { getDb } from "@harborline/backend/db";
 import { playerAchievements, rewardLedger } from "@harborline/backend/schema";
-import type { RewardEvent, RewardSettings } from "@/lib/games/reward-rules";
+import { payFor, type RewardEvent, type RewardSettings } from "@/lib/games/reward-rules";
 
 export type Transaction = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
 /** One person's rewards change one at a time, so two requests cannot both spend the same balance. */
@@ -30,8 +30,8 @@ export async function award(tx: Transaction, settings: RewardSettings, input: { 
     picas: sql<number>`coalesce(sum(${rewardLedger.amount}) filter (where ${rewardLedger.balance} = 'picas' and ${rewardLedger.kind} = 'earned'), 0)`,
   }).from(rewardLedger).where(and(eq(rewardLedger.userClerkId, input.userClerkId), gte(rewardLedger.createdAt, input.dayStart)));
   if (Number(today?.times ?? 0) >= rule.perDay) return null;
-  const picas = Math.min(rule.picas, Math.max(0, settings.dailyPicas - Number(today?.picas ?? 0)));
-  const rows = [{ balance: "xp", amount: rule.xp }, { balance: "picas", amount: picas }].filter((row) => row.amount > 0)
+  const pay = payFor(settings, input.event, input.day), picas = Math.min(pay.picas, Math.max(0, settings.dailyPicas - Number(today?.picas ?? 0)));
+  const rows = [{ balance: "xp", amount: pay.xp }, { balance: "picas", amount: picas }].filter((row) => row.amount > 0)
     .map((row) => ({ ...row, userClerkId: input.userClerkId, kind: "earned", reason: input.reason, sourceType: input.event, sourceId: input.sourceId, idempotencyKey: `${key}:${row.balance}`, createdByClerkId: "system" }));
   if (!rows.length) return null;
   const added = await tx.insert(rewardLedger).values(rows).onConflictDoNothing().returning({ balance: rewardLedger.balance, amount: rewardLedger.amount });

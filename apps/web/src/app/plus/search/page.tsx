@@ -1,5 +1,6 @@
+import { isNjcPlusPublicEnabled } from "@/lib/feature-flags";
+import { plusMetadata } from "@/lib/social/pages";
 import { and, desc, ilike, or, sql } from "drizzle-orm";
-import type { Metadata } from "next";
 import { getDb, hasDatabase } from "@harborline/backend/db";
 import { premiumContent } from "@harborline/backend/schema";
 import { Frames } from "@/components/njc-plus/bands";
@@ -8,7 +9,7 @@ import { resolveNjcPlusSurface, visiblePremiumContent } from "@/lib/njc-plus";
 import { loadPlusCatalog, loadPlusProgress } from "@/lib/njc-plus-catalog";
 import { redirectUnavailableNjcPlus } from "@/lib/njc-plus-routing";
 
-export const metadata: Metadata = { title: "Search" };
+export const generateMetadata = async () => plusMetadata("search", await isNjcPlusPublicEnabled());
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string; preview?: string }> }) {
   const { q = "", preview } = await searchParams;

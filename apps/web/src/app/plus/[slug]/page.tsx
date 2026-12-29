@@ -1,3 +1,5 @@
+import { socialMetadata } from "@/lib/social/metadata";
+import { revisionOf, socialCardPath } from "@/lib/social/pages";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -31,8 +33,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!isPublic) return { ...hidden, title: item.title };
   const title = item.seoTitle || item.title;
   const description = item.seoDescription || item.summary;
-  const image = item.socialImageUrl || item.presentation.backdropUrl || item.imageUrl || njcPlusAssets.signalField;
-  return { title, description, robots: { index: !item.noIndex, follow: !item.noIndex }, openGraph: { type: item.mediaMimeType?.startsWith("video") ? "video.other" : "article", title, description, images: [image] } };
+  const type = item.mediaMimeType?.startsWith("video") ? "video.other" : "article";
+  return socialMetadata({ title, description, path: `/plus/${item.slug}`, type, siteName: "NJC+", index: !item.noIndex, picture: { url: socialCardPath("plus", item.slug, "wide", revisionOf(item.updatedAt)), width: 1200, height: 630, alt: `Artwork for ${item.title} on NJC+.` } });
 }
 
 export default async function PremiumDetail({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string }> }) {

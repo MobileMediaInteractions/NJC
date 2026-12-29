@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import { InfoPage } from "@/components/info-page";
-export const metadata: Metadata = { title: "Cookie policy" };
+export const metadata = pageMetadata("cookies");
 export default function CookiesPage() {
   return (
     <InfoPage

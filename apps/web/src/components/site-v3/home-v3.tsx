@@ -1,6 +1,8 @@
 import { Fragment } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { GamesBand } from "@/components/games/games-band";
+import { isNjcPlusPublicEnabled } from "@/lib/feature-flags";
 import type { LiveCoverageEvent, Story } from "@harborline/contracts";
 import { AdSlot } from "@/components/ad-slot";
 import { MediaStage } from "@/components/media/site-player";
@@ -37,9 +39,11 @@ export function HomeV3({ composition, configuration, community, audio, date }: P
           ) : arrangement === "pair" ? <PairLead lead={lead} beside={beside} /> : <SingleLead lead={lead} beside={beside} />}
         </div>
       </div>
-      {modules.map((module) => (
+      {modules.length ? null : <GamesBand />}
+      {modules.map((module, index) => (
         <Fragment key={module}>
           <HomeModule module={module} composition={composition} configuration={configuration} community={community} audio={audio} />
+          {index === 0 ? <GamesBand /> : null}
         </Fragment>
       ))}
       <div className="v3-page"><AdSlot placement="homepageLeaderboard" size="leaderboard" /></div>
@@ -165,7 +169,14 @@ function HomeModule({ module, composition, configuration, community, audio }: { 
       </div>
     </section>
   ) : null;
+  if (module === "plus") return <PlusBand />;
   return null;
+}
+
+/** Appears only while NJC+ has a public page to point at. */
+async function PlusBand() {
+  if (!(await isNjcPlusPublicEnabled())) return null;
+  return <section className="v3-section v3-page" aria-labelledby="v3-plus-title"><header className="v3-section-head"><h2 id="v3-plus-title"><Link href="/plus">NJC+</Link></h2></header><p>Films, series and audio from the Courier. The beta is open by invitation. <Link href="/plus">See what it is</Link></p></section>;
 }
 
 function WatchBand({ stories }: { stories: Story[] }) {

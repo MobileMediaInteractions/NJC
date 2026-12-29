@@ -6,7 +6,11 @@ import { getPremiumHomepage, resolveNjcPlusSurface } from "@/lib/njc-plus";
 import { njcPlusAssets } from "@/lib/njc-plus-assets";
 import { loadComingSoon, loadPlusCatalog, loadPlusList, loadPlusProgress } from "@/lib/njc-plus-catalog";
 import { composePlusHome } from "@/lib/njc-plus-home";
+import { isNjcPlusPublicEnabled } from "@/lib/feature-flags";
+import { plusMetadata } from "@/lib/social/pages";
 import { redirectUnavailableNjcPlus } from "@/lib/njc-plus-routing";
+
+export const generateMetadata = async () => plusMetadata("home", await isNjcPlusPublicEnabled());
 
 export default async function NjcPlusHome({ searchParams }: { searchParams: Promise<{ preview?: string }> }) {
   const surface = await resolveNjcPlusSurface({ preview: (await searchParams).preview });

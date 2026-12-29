@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { symbol } from "@/games/art/art";
 import { brandAssets } from "@/lib/assets";
 import {
   studioHubsForEnvironment,
@@ -39,6 +40,7 @@ export function StudioWorkspaceNavigation({
 }) {
   const visible = studioHubsForEnvironment(hubs, environment);
   const plusHome = hubs.find((hub) => hub.id === "njc-plus")?.items[0];
+  const gamesHome = hubs.find((hub) => hub.id === "games")?.items[0];
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const badge = (item: StudioNavigationItem) =>
     item.id === "tips" && tipBadge ? <b aria-label={`${newTipCount} new news tips`}>{tipBadge}</b>
@@ -67,7 +69,7 @@ export function StudioWorkspaceNavigation({
       </div>
 
       <nav aria-label={environment === "plus" ? "NJC+ Studio" : "Newsroom Studio"}>
-        {environment === "plus" ? visible.map((hub) => <PlusGroups key={hub.id} hub={hub} link={link} />) : visible.map((hub) => {
+        {environment === "plus" ? visible.map((hub) => <PlusGroups key={hub.id} hub={hub} link={link} />) : visible.filter((hub) => hub.id !== "games").map((hub) => {
           if (singleHubs.has(hub.id) && hub.items.length === 1) return <div key={hub.id} className="studio-nav__single">{link(hub.items[0]!)}</div>;
           const open = toggled[hub.id] ?? (hub.id === activeHub.id || hub.id === "overview" || hub.id === "editorial" || hub.id === "front-page");
           const waiting = !open && hub.items.some((item) => badge(item));
@@ -89,6 +91,7 @@ export function StudioWorkspaceNavigation({
             <span>Open NJC+ Studio</span>
           </Link>
         ) : null}
+        {environment === "newsroom" && gamesHome ? <Link href={studioNavigationHref(gamesHome.href, cleanStudioPaths)} onClick={onNavigate} className="studio-nav__games"><span className="studio-nav__games-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: symbol("games") }} /><span>Open Games Studio</span></Link> : null}
         {environment === "plus" ? <a href="/plus?preview=studio" target="_blank" rel="noopener noreferrer">Preview as a member</a> : <Link href="/" onClick={onNavigate}>View the public site</Link>}
       </div>
     </div>

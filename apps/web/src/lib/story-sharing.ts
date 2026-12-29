@@ -48,6 +48,7 @@ export function getStoryShareLinks({ canonicalUrl, headline, siteOrigin, slug, s
 
   return {
     articleUrl: articleUrl.toString(),
+    imageUrl: getStorySocialImageUrl({ siteOrigin, slug, updatedAt }),
     emailUrl: `mailto:?${email.toString()}`,
     shareUrl: shareUrl.toString(),
     xUrl: intent.toString(),

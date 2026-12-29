@@ -1,15 +1,11 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import Image from "next/image";
 import Link from "next/link";
 import { Check, FileArchive, FileText, ShieldCheck } from "lucide-react";
 import { PressKitForm } from "@/components/press-kit-form";
 import { brandAssets } from "@/lib/assets";
 
-export const metadata: Metadata = {
-  title: "Press kit",
-  description: "Request and instantly generate an official New Jersey Courier media package with logos, publication background and editorial artwork.",
-  alternates: { canonical: "/press" },
-};
+export const metadata = pageMetadata("press");
 
 export default function PressPage() {
   const pressPortalUrl = "/press/request";

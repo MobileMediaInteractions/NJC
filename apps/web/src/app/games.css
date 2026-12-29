@@ -231,3 +231,35 @@
 .you-history { margin-top: 1.25rem; }
 .you-history summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: 0.16em; }
 @media (min-width: 48rem) { .you-level { grid-template-columns: 1fr 1fr; } }
+
+/* Homepage band */
+.games-band { width: 100%; max-width: 104rem; margin: 2.5rem auto; padding-inline: clamp(1rem, 3.2vw, 3.25rem); }
+.games-band h2 { width: min(17rem, 70vw); margin-left: -0.2rem; }
+.games-band > p { margin-block: 0.4rem 1rem; color: var(--muted-foreground); }
+.games-band ul { display: grid; gap: 1px; }
+.games-band li > a { display: grid; align-content: start; height: 100%; padding-bottom: 1.1rem; text-decoration: none; }
+.games-band li > a:hover > span:last-child { text-decoration: underline; }
+.games-band__name { width: min(13rem, 70%); margin: 0.9rem 1rem 0.3rem; }
+.games-door--alibi .games-band__name { width: 8.2rem; }
+.games-band li > a > span:last-child { padding-inline: 1.1rem; line-height: 1.4; }
+.games-band .games-door--overprint { background: #F4F7F3; color: #1B1B3A; box-shadow: inset 0 0 0 1px #d9e0db; }
+.games-band .games-door--alibi { background: #14302B; color: #E6F0EA; }
+.games-band .games-door--misprint { background: #F6D9D0; color: #3A1420; }
+@media (min-width: 48rem) { .games-band ul { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
+
+/* Sharing outside Games: the same choices, on the page's own paper. */
+.story-actions > div { display: flex; gap: 0.5rem; }
+.story-actions > div > button, .share-dialog :where(button) { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 2.75rem; padding: 0.4rem 0.95rem; border: 1px solid var(--input); background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 0.95rem; font-weight: 550; cursor: pointer; }
+.story-actions svg { width: 1.05rem; height: 1.05rem; }
+.story-actions > p { min-height: 1.3rem; font-size: 0.85rem; }
+.share-dialog { width: min(36rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 0; border: 0; overflow-y: auto; background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 1rem; line-height: 1.5; text-align: left; }
+.share-dialog::backdrop { background: rgb(8 20 15 / 0.62); }
+.share-dialog > div { padding: 1.25rem 1.4rem 1.5rem; }
+.share-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; } .share-dialog h2 { font-family: var(--font-newsreader), Georgia, serif; font-size: 1.6rem; font-weight: 550; }
+.share-dialog__title { margin-block: 0.4rem 1.1rem; color: var(--muted-foreground); }
+.share-dialog button:disabled { opacity: 0.5; cursor: default; }
+.share-dialog .share__primary { background: #173e32; border-color: #173e32; color: #fff; }
+.share-dialog .share__targets a { text-decoration: underline; text-underline-offset: 3px; }
+.share-dialog .share__link input { min-height: 2.75rem; padding-inline: 0.7rem; border: 1px solid var(--input); background: transparent; font-weight: 400; }
+.share-dialog__tall { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; margin-top: 0.5rem; }
+.story-actions :focus-visible { outline: 3px solid #2f7be0; outline-offset: 2px; }

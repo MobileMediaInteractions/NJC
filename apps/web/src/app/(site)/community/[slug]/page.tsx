@@ -1,3 +1,5 @@
+import { socialMetadata } from "@/lib/social/metadata";
+import { socialCardPath } from "@/lib/social/pages";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CommunityBulletinDetail } from "@/components/community-bulletin-detail";
@@ -18,14 +20,7 @@ async function loadBulletin(slug: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { bulletin } = await loadBulletin((await params).slug);
-  const description = bulletin.description.replace(/\s+/g, " ").slice(0, 180);
-  const path = communityBulletinPath(bulletin.slug);
-  return {
-    title: `${bulletin.title} | In the Community`, description,
-    alternates: { canonical: path },
-    openGraph: { title: bulletin.title, description, url: path, type: "website" },
-    twitter: { card: "summary", title: bulletin.title, description },
-  };
+  return { ...socialMetadata({ title: bulletin.title, description: bulletin.description, path: communityBulletinPath(bulletin.slug), picture: { url: socialCardPath("community", bulletin.slug), width: 1200, height: 630, alt: `${bulletin.title}. A community listing in The New Jersey Courier.` } }), title: `${bulletin.title} | In the Community` };
 }
 
 export default async function CommunityBulletinPage({ params }: Props) {

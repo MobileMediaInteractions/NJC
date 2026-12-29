@@ -27,7 +27,7 @@ export const gameSettingsDefaults: GameSettings = {
 export async function getGameSettings(): Promise<{ settings: GameSettings; revision: number }> {
   if (!hasDatabase()) return { settings: { ...gameSettingsDefaults, open: false }, revision: 0 };
   const [row] = await getDb().select().from(gameSettings).where(eq(gameSettings.id, "games")).limit(1);
-  const parsed = gameSettingsSchema.safeParse({ ...gameSettingsDefaults, ...row?.config });
+  const parsed = gameSettingsSchema.safeParse({ ...gameSettingsDefaults, ...row?.config, rewards: { ...rewardDefaults, ...(row?.config.rewards as object | undefined) } });
   if (row && !parsed.success) console.error("Stored games settings are not valid; using defaults", parsed.error.issues.map((issue) => issue.path.join(".")));
   return { settings: parsed.success ? parsed.data : gameSettingsDefaults, revision: row?.revision ?? 0 };
 }

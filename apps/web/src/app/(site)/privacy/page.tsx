@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import Link from "next/link";
 import { InfoPage } from "@/components/info-page";
-export const metadata: Metadata = { title: "Privacy policy" };
+export const metadata = pageMetadata("privacy");
 export default function PrivacyPage() {
   return (
     <InfoPage

@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { isNjcPlusPublicEnabled } from "@/lib/feature-flags";
+import { plusMetadata } from "@/lib/social/pages";
 import Image from "@/components/njc-plus/plus-image";
 import { NjcPlusHeader } from "@/components/njc-plus/brand";
 import { ListButton } from "@/components/njc-plus/list-button";
@@ -9,7 +10,7 @@ import { plusKindName } from "@/lib/njc-plus-item";
 import { redirectUnavailableNjcPlus } from "@/lib/njc-plus-routing";
 import { siteConfig } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Coming soon" };
+export const generateMetadata = async () => plusMetadata("coming-soon", await isNjcPlusPublicEnabled());
 const day = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: siteConfig.timezone });
 
 export default async function ComingSoonPage({ searchParams }: { searchParams: Promise<{ preview?: string }> }) {

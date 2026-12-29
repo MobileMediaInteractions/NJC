@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import Link from "next/link";
 import { Radio, Tv } from "lucide-react";
 import { LiveCoverageCard } from "@/components/live-coverage-card";
@@ -9,7 +9,7 @@ import { getPublicLiveEvents } from "@/lib/live-coverage";
 import { getSiteConfiguration } from "@/lib/site-settings";
 import { getResolvedSiteDesign } from "@/lib/site-design";
 
-export const metadata: Metadata = { title: "Live" };
+export const metadata = pageMetadata("live");
 export const dynamic = "force-dynamic";
 
 export default async function LivePage() {

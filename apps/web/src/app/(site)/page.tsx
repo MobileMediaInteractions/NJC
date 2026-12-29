@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import { ArrowRight, Landmark, Mail, MapPinned, ShieldCheck } from "lucide-react";
+import { GamesBand } from "@/components/games/games-band";
 import { AdSlot } from "@/components/ad-slot";
 import { JsonLd } from "@/components/json-ld";
 import { LiveCoverageCard } from "@/components/live-coverage-card";
@@ -21,7 +23,10 @@ import { getResolvedSiteDesign } from "@/lib/site-design";
 import { getPublicCommunityBulletins } from "@/lib/public-community";
 import type { Story } from "@/lib/types";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export async function generateMetadata(): Promise<Metadata> {
+  const { publication } = await getSiteConfiguration();
+  return pageMetadata("home", { title: `${publication.name} | ${publication.region} & ${publication.state} News`, exactTitle: true, description: publication.description });
+}
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
@@ -62,6 +67,7 @@ export default async function HomePage() {
       <>
         <JsonLd data={homePageJsonLd(configuration.publication)} />
         <HomeV2 stories={stories} configuration={configuration} liveEvent={liveEvent} date={date} community={community} />
+        <GamesBand />
       </>
     );
   }
@@ -136,6 +142,7 @@ export default async function HomePage() {
           <div className="bg-card p-5 text-foreground sm:p-7"><NewsletterForm /></div>
         </div>
       </section> : null}
+      <GamesBand />
     </>
   );
 }

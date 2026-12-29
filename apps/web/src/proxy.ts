@@ -43,6 +43,7 @@ export const config = {
     "/api/v1/device-pairing/approve",
     "/login/:path*",
     "/api/v1/account/:path*",
+    "/games/:path*",
     "/api/v1/games/:path*",
     "/api/v1/rewards/:path*",
     "/api/v1/device-pairing/claim",

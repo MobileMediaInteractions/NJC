@@ -9,6 +9,7 @@ export type StudioHubId =
   | "teamspace"
   | "communications"
   | "njc-plus"
+  | "games"
   | "finance"
   | "control"
   | "configuration";
@@ -148,6 +149,7 @@ export const studioNavigationHubs: readonly StudioNavigationHub[] = [
     description: "What readers see first",
     items: [
       { id: "homepage", label: "Homepage", href: "/studio/homepage", roles: publishingRoles, module: "stories" },
+      { id: "link-previews", label: "Link previews", href: "/studio/previews", roles: allRoles },
       { id: "story-packages", label: "Story packages", href: "/studio/packages", roles: publishingRoles, module: "stories" },
     ],
   },
@@ -249,6 +251,12 @@ export const studioNavigationHubs: readonly StudioNavigationHub[] = [
       { id: "njc-plus-audit", label: "History", href: "/studio/njc-plus/audit", roles: ["admin", "editor"], module: "njcPlusAudit" },
       { id: "njc-plus-flags", label: "Release controls", href: "/studio/njc-plus/flags", roles: allRoles, module: "njcPlusFlags" },
     ],
+  },
+  {
+    id: "games",
+    label: "Games Studio",
+    description: "Courier Games, its calendar and rewards",
+    items: [{ id: "games-studio", label: "Games Studio", href: "/studio/games", roles: publishingRoles }],
   },
   {
     id: "finance",

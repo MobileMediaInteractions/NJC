@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import { InfoPage } from "@/components/info-page";
 
-export const metadata: Metadata = { title: "Advertise" };
+export const metadata = pageMetadata("advertise");
 export default function AdvertisePage() { return <InfoPage eyebrow="For local businesses" title="Reach the region without losing the neighborhood." intro="The New Jersey Courier is not accepting advertising while commercial inventory and sales contacts are being finalized."><section><h2 className="text-2xl font-black text-brand-navy">Planned inventory</h2><p className="mt-3">The product supports clearly labeled display inventory, sponsored newsletter placements and category sponsorships. Paid content never enters the editorial workflow and remains disabled until the publisher activates it.</p></section><section><h2 className="text-2xl font-black text-brand-navy">Designed for trust</h2><p className="mt-3">No intrusive interstitials, autoplay audio or ads disguised as reporting. Inventory has fixed placements that preserve reading performance and accessibility.</p></section></InfoPage>; }

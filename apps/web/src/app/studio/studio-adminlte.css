@@ -125,6 +125,9 @@ html.dark:has(.studio-app[data-environment="plus"]) {
 .studio-nav__foot > a:last-child { display: flex; align-items: center; min-height: 2.25rem; font-size: 0.88rem; opacity: 0.75; }
 .studio-nav__foot > a:last-child:hover { opacity: 1; text-decoration: underline; }
 .studio-nav__plus { display: grid; gap: 0.55rem; margin-inline: -0.35rem; margin-bottom: 0.4rem; padding: 0.85rem 0.9rem; background: #05070c; color: #f6f8fb; font-size: 0.9rem; font-weight: 600; }
+.studio-nav__games { display: flex; align-items: center; gap: 0.7rem; margin-inline: -0.35rem; margin-bottom: 0.4rem; padding: 0.7rem 0.9rem; background: #1a2c8c; color: #fff; font-size: 0.9rem; font-weight: 600; }
+.studio-nav__games:hover { box-shadow: inset 0 -3px #ffd23f; }
+.studio-nav__games-mark, .studio-nav__games-mark svg { display: block; width: 1.9rem; height: 1.9rem; }
 .studio-nav__plus:hover { box-shadow: inset 0 -3px #b9ff4a; }
 
 .studio-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; height: 3.75rem; padding-inline: 0.75rem; border-bottom: 1px solid var(--border); background: var(--card); }
@@ -578,3 +581,33 @@ html.dark:has(.studio-app[data-environment="plus"]) {
   .studio-main [data-slot="tabs"]:has(> aside) { display: grid; grid-template-columns: minmax(0, 1fr); }
   .studio-main [data-slot="tabs"] > aside [data-slot="tabs-list"] { flex-direction: row; gap: 1.25rem; overflow-x: auto; }
 }
+
+/* Link previews: what another app receives, and a labelled simulation of it. */
+.inspect form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; }
+.inspect form label { display: grid; gap: 0.3rem; flex: 1 1 20rem; max-width: 40rem; font-weight: 600; font-size: 0.9rem; }
+.inspect input { min-height: 2.75rem; padding: 0.4rem 0.7rem; border: 1px solid var(--input); background: var(--background); color: var(--foreground); font-weight: 400; }
+.inspect :where(form, .inspect__actions) :where(button, a) { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 1rem; border: 1px solid var(--input); font-weight: 600; }
+.inspect form button { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+.inspect__try { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.6rem; font-size: 0.92rem; }
+.inspect__try button { min-height: 1.75rem; text-decoration: underline; text-underline-offset: 3px; }
+.inspect__result { display: grid; gap: 2.5rem; margin-top: 1.5rem; }
+.inspect__result h2 { font-size: 1.15rem; font-weight: 650; }
+.inspect__cards { display: grid; gap: 1.5rem; align-items: start; margin-top: 1rem; }
+.inspect__cards figure { max-width: 34rem; }
+.inspect__cards figure:last-child { max-width: 17rem; }
+.inspect__cards :where(img, .inspect__none) { display: grid; place-items: center; width: 100%; object-fit: cover; background: var(--muted); }
+.inspect__cards figcaption { display: grid; gap: 0.2rem; padding: 0.7rem 0.8rem; background: var(--muted); font-size: 0.9rem; }
+.inspect__cards figcaption span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.inspect__cards figure > p { margin-top: 0.4rem; color: var(--muted-foreground); font-size: 0.85rem; }
+.inspect__warnings { margin: 0.6rem 0 0 1.1rem; list-style: disc; }
+.inspect dl { margin-top: 1rem; }
+.inspect dl > div { display: grid; gap: 0.1rem 1rem; padding: 0.5rem 0; border-top: 1px solid var(--border); font-size: 0.92rem; }
+.inspect dt { font-weight: 600; } .inspect dd { overflow-wrap: anywhere; }
+.inspect__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+@media (min-width: 60rem) { .inspect dl > div { grid-template-columns: 9rem 1fr; } .inspect__cards { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+@media (min-width: 80rem) { .inspect__result { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+
+.story-social { display: grid; gap: 0.9rem; }
+.story-social__focus > button { position: relative; display: block; width: min(100%, 22rem); overflow: hidden; cursor: crosshair; }
+.story-social__focus img { display: block; width: 100%; height: auto; }
+.story-social__focus i { position: absolute; width: 1.6rem; height: 1.6rem; margin: -0.8rem 0 0 -0.8rem; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #000, inset 0 0 0 2px #000; pointer-events: none; }
