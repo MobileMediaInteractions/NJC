@@ -1,60 +1,53 @@
 import Image from "next/image";
 import Link from "next/link";
-import { CircleUserRound, Eye, Headphones, Radio, Search, Tv } from "lucide-react";
-import { getNjcPlusFlags } from "@/lib/feature-flags";
-import { getActiveBetaTesterGrant } from "@/lib/njc-plus-beta";
-import { njcPlusAssets } from "@/lib/njc-plus-assets";
-import { getSiteOrigin } from "@/lib/origin";
+import { Search } from "lucide-react";
+import { PlusNav, type PlusNavItem } from "@/components/njc-plus/nav";
 import { getAccountIdentity } from "@/lib/auth";
-import { listAccountPreviews } from "@/lib/njc-plus-preview";
 import { njcPlusOrigin } from "@/lib/courier-cut";
+import { getNjcPlusFlags } from "@/lib/feature-flags";
+import { njcPlusAssets } from "@/lib/njc-plus-assets";
+import { getActiveBetaTesterGrant } from "@/lib/njc-plus-beta";
+import { plusHref } from "@/lib/njc-plus-item";
+import { listAccountPreviews } from "@/lib/njc-plus-preview";
+import { getSiteOrigin } from "@/lib/origin";
 
-export function NjcPlusLogo({ compact = false }: { compact?: boolean }) {
-  return <Image src={compact ? njcPlusAssets.icon : njcPlusAssets.primaryDark} width={compact ? 44 : 176} height={compact ? 44 : 50} alt="NJC+" priority className={compact ? "size-11" : "h-10 w-auto sm:h-12"} />;
+export function NjcPlusLogo() {
+  return <Image src={njcPlusAssets.primaryDark} width={176} height={50} alt="NJC+" priority unoptimized />;
 }
 
-export async function NjcPlusHeader({
-  studioPreview = false,
-  surface = "njc-plus",
-}: {
-  studioPreview?: boolean;
-  surface?: "njc-plus" | "courier-cut";
-}) {
+export async function NjcPlusHeader({ studioPreview = false, surface = "njc-plus" }: { studioPreview?: boolean; surface?: "njc-plus" | "courier-cut" }) {
   const [storedFlags, betaGrant, account] = await Promise.all([
     getNjcPlusFlags(),
-    studioPreview ? Promise.resolve(null) : getActiveBetaTesterGrant(),
-    studioPreview ? Promise.resolve(null) : getAccountIdentity(),
+    studioPreview ? null : getActiveBetaTesterGrant(),
+    studioPreview ? null : getAccountIdentity(),
   ]);
-  const flags = new Map(storedFlags.map((flag) => [flag.key, flag.effective]));
-  const visible = (key: string) =>
-    studioPreview || flags.get(key as never) === true || betaGrant?.featureKeys.includes(key) === true;
-  const courierCutInvitations = account && visible("njc_plus_preview_club")
-    ? await listAccountPreviews(account.clerkId)
-    : [];
-  const hasCourierCutAccess = studioPreview || courierCutInvitations.length > 0;
-  const siteOrigin = getSiteOrigin();
-  const homeHref = surface === "courier-cut"
-    ? "/"
-    : studioPreview ? "/plus?preview=studio" : "/plus";
-  const accountHref = surface === "courier-cut"
-    ? `${njcPlusOrigin}/account`
-    : "/plus/account";
+  const flags = new Map<string, boolean>(storedFlags.map((flag) => [flag.key, flag.effective]));
+  const visible = (key: string) => studioPreview || flags.get(key) === true || betaGrant?.featureKeys.includes(key) === true;
+  const hasCourierCut = studioPreview || (account && visible("njc_plus_preview_club") ? (await listAccountPreviews(account.clerkId)).length > 0 : false);
+  const courierCut = surface === "courier-cut";
+  const accountHref = courierCut ? `${njcPlusOrigin}/account` : "/plus/account";
+  const link = (path: string) => plusHref(path, studioPreview);
+  const items: PlusNavItem[] = courierCut
+    ? [{ href: njcPlusOrigin, label: "NJC+" }]
+    : [
+        ...(visible("njc_plus_video") ? [{ href: link("/plus/watch"), label: "Watch" }] : []),
+        ...(visible("njc_plus_audio") || visible("njc_plus_podcasts") ? [{ href: link("/plus/listen"), label: "Listen" }] : []),
+        { href: link("/plus/reporting"), label: "Reporting" },
+        ...(visible("njc_plus_live") ? [{ href: link("/plus/live"), label: "Live" }] : []),
+        { href: link("/plus/discover"), label: "Discover" },
+        ...(hasCourierCut ? [{ href: "/plus/courier-cut", label: "Courier Cut" }] : []),
+      ];
   return (
     <>
-      {studioPreview ? <div className="plus-preview-bar">Studio preview · NJC+ is not public</div> : null}
+      {studioPreview ? <p className="plus-preview-bar">Staff preview. Unpublished titles are shown and nothing here is public.</p> : null}
+      <a className="plus-skip" href="#main-content">Skip to content</a>
       <header className="plus-header">
-        <div className="plus-shell plus-header-inner">
-          <Link href={homeHref} aria-label={surface === "courier-cut" ? "The Courier Cut home" : "NJC+ home"}><NjcPlusLogo /></Link>
-          <nav aria-label="NJC+ primary">
-            {surface === "courier-cut" ? <Link href={njcPlusOrigin}><Tv /> NJC+</Link> : <>
-              {visible("njc_plus_video") ? <Link href={studioPreview ? "/plus/watch?preview=studio" : "/plus/watch"}><Tv /> Watch</Link> : null}
-              {visible("njc_plus_audio") || visible("njc_plus_podcasts") ? <Link href={studioPreview ? "/plus/listen?preview=studio" : "/plus/listen"}><Headphones /> Listen</Link> : null}
-              {visible("njc_plus_live") ? <Link href={studioPreview ? "/plus/live?preview=studio" : "/plus/live"}><Radio /> Live</Link> : null}
-              {visible("njc_plus_search") ? <Link href={studioPreview ? "/plus/search?preview=studio" : "/plus/search"}><Search /> Search</Link> : null}
-              {hasCourierCutAccess ? <Link href="/plus/courier-cut"><Eye /> Courier Cut</Link> : null}
-            </>}
-          </nav>
-          <Link href={account ? accountHref : `${siteOrigin}/sign-in?redirect_url=${encodeURIComponent(accountHref)}`} className="plus-account"><CircleUserRound /><span>{account ? "Account" : "Sign in"}</span></Link>
+        <Link href={courierCut ? "/" : link("/plus")} className="plus-header__logo" aria-label={courierCut ? "The Courier Cut home" : "NJC+ home"}><NjcPlusLogo /></Link>
+        <PlusNav items={items} />
+        <div className="plus-header__own">
+          {!courierCut && visible("njc_plus_search") ? <Link href={link("/plus/search")} aria-label="Search NJC+"><Search aria-hidden="true" /></Link> : null}
+          {!courierCut && account ? <Link href="/plus/my-list">My List</Link> : null}
+          <Link href={account ? accountHref : `${getSiteOrigin()}/sign-in?redirect_url=${encodeURIComponent(accountHref)}`}>{account ? "Account" : "Sign in"}</Link>
         </div>
       </header>
     </>
@@ -62,6 +55,12 @@ export async function NjcPlusHeader({
 }
 
 export function NjcPlusFooter() {
-  const siteOrigin = getSiteOrigin();
-  return <footer className="plus-footer"><div className="plus-shell"><NjcPlusLogo /><p>Independent premium reporting, films, shows and sound from The New Jersey Courier.</p><div><Link href={`${siteOrigin}/terms`}>Terms</Link><Link href={`${siteOrigin}/privacy`}>Privacy</Link><Link href={`${siteOrigin}/accessibility`}>Accessibility</Link><Link href={siteOrigin}>The Courier</Link></div><small>© {new Date().getFullYear()} The New Jersey Courier. NJC+ is an original product.</small></div></footer>;
+  const origin = getSiteOrigin();
+  return (
+    <footer className="plus-footer">
+      <NjcPlusLogo />
+      <p>Films, shows, audio and reporting from The New Jersey Courier.</p>
+      <nav aria-label="Site"><Link href={origin}>The New Jersey Courier</Link><Link href={`${origin}/terms`}>Terms</Link><Link href={`${origin}/privacy`}>Privacy</Link><Link href={`${origin}/contact`}>Contact</Link></nav>
+    </footer>
+  );
 }

@@ -1,54 +1,28 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { CourierCutLibrary } from "@/components/njc-plus/courier-cut-library";
 import { NjcPlusHeader } from "@/components/njc-plus/brand";
+import { CourierCutLibrary } from "@/components/njc-plus/courier-cut-library";
 import { getAccountIdentity } from "@/lib/auth";
 import { isNjcPlusFeatureEnabled } from "@/lib/feature-flags";
-import { courierCutOrigin, njcPlusOrigin } from "@/lib/courier-cut";
 import { listAccountPreviews } from "@/lib/njc-plus-preview";
-import { getSiteOrigin } from "@/lib/origin";
+
+export const metadata: Metadata = { title: "The Courier Cut" };
 
 export default async function CourierCutInNjcPlusPage() {
   if (!(await isNjcPlusFeatureEnabled("njc_plus_preview_club"))) notFound();
   const account = await getAccountIdentity();
-  if (!account) {
-    const destination = encodeURIComponent(`${njcPlusOrigin}/courier-cut`);
-    redirect(`${getSiteOrigin()}/sign-in?redirect_url=${destination}`);
-  }
+  if (!account) redirect("/sign-in?redirect_url=/plus/courier-cut");
   const previews = await listAccountPreviews(account.clerkId);
-
   return (
     <>
       <NjcPlusHeader />
-      <main className="plus-section-page plus-cut-page">
-        <header className="plus-shell">
-          <p>Invitation-only early access</p>
-          <h1>The Courier Cut.</h1>
-          <span>
-            Unreleased NJC+ work shared with a small invited audience. Your
-            access, viewing window and feedback stay tied to your account.
-          </span>
-          <small>
-            The dedicated invite portal also lives at {courierCutOrigin.replace("https://", "")}.
-          </small>
-        </header>
+      <main id="main-content" className="plus-page">
+        <header className="plus-page__head"><h1>The Courier Cut</h1><p>Unreleased work, shared privately with a few viewers. What you watch and say here stays between you and the NJC+ team.</p></header>
         <CourierCutLibrary
-          items={previews.map(({ content, invitation, preview }) => ({
-            id: invitation.id,
-            href: `/plus/${content.slug}`,
-            title: content.title,
-            summary: content.summary,
-            eyebrow: content.eyebrow,
-            kind: content.kind,
-            imageUrl: content.imageUrl,
-            imageAlt: content.imageAlt,
-            status: invitation.status,
-            expiresAt: invitation.expiresAt ?? preview.expiresAt,
-          }))}
-          emptyTitle="There are no active cuts on this account."
-          emptyCopy="Courier Cut appears only after the NJC+ team sends an active, title-specific invitation."
+          items={previews.map(({ content, invitation, preview }) => ({ id: invitation.id, href: `/plus/${content.slug}`, title: content.title, summary: content.summary, kind: content.kind, imageUrl: content.imageUrl, imageAlt: content.imageAlt, status: invitation.status, expiresAt: invitation.expiresAt ?? preview.expiresAt }))}
+          empty="You have no private screenings right now. The NJC+ team invites viewers title by title."
         />
       </main>
     </>
   );
 }
-

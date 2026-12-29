@@ -30,7 +30,7 @@ import {
 import {
   njcPlusInvitedBetaFeatures,
   type NjcPlusInvitedBetaFeature,
-} from "@/lib/feature-flags";
+} from "@/lib/njc-plus-features";
 import { njcPlusBetaDisclosure } from "@/lib/njc-plus-beta-contract";
 import type { StudioAccountSummary } from "@/lib/studio-account-types";
 

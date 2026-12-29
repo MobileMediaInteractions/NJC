@@ -23,16 +23,7 @@ export const njcPlusChildFlags = [
 export type NjcPlusChildFlag = (typeof njcPlusChildFlags)[number];
 export type NjcPlusFlag = typeof njcPlusParentFlag | NjcPlusChildFlag;
 
-export const njcPlusInvitedBetaFeatures = [
-  "njc_plus_video",
-  "njc_plus_audio",
-  "njc_plus_podcasts",
-  "njc_plus_live",
-  "njc_plus_search",
-  "njc_plus_comments",
-] as const satisfies readonly NjcPlusChildFlag[];
-
-export type NjcPlusInvitedBetaFeature = (typeof njcPlusInvitedBetaFeatures)[number];
+export { njcPlusInvitedBetaFeatures, type NjcPlusInvitedBetaFeature } from "@/lib/njc-plus-features";
 
 export type FeatureFlagState = {
   key: NjcPlusFlag;

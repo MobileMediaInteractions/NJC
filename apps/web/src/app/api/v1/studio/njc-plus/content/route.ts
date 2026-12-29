@@ -5,13 +5,13 @@ import { z } from "zod";
 import { getDb, hasDatabase } from "@harborline/backend/db";
 import {
   mediaAssetUsages,
-  mediaAssets,
   premiumContent,
   premiumContentRevisions,
 } from "@harborline/backend/schema";
 import { getStudioUser } from "@/lib/auth";
 import { premiumContentInput, writePremiumAudit } from "@/lib/njc-plus";
 import { canPublishStory } from "@/lib/story-workflow";
+import { canMovePremiumContent, hasPrivateMedia } from "@/lib/njc-plus-publishing";
 
 const querySchema = z.object({
   status: z.string().max(30).optional(),
@@ -43,12 +43,14 @@ export async function POST(request: Request) {
   if (!hasDatabase()) return NextResponse.json({ error: { code: "service_not_configured", message: "Postgres is required to create NJC+ content" } }, { status: 503 });
   const parsed = premiumContentInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: { code: "invalid_request", message: "Check the NJC+ content fields", details: parsed.error.flatten() } }, { status: 400 });
-  if (["approved", "scheduled", "published"].includes(parsed.data.status) && !canPublishStory(viewer.role)) {
+  if (!canMovePremiumContent(viewer.role, null, parsed.data.status)) {
     return NextResponse.json({ error: { code: "forbidden", message: "A publishing role is required for that status" } }, { status: 403 });
   }
-  if (parsed.data.status === "published" && parsed.data.mediaAssetId) {
-    const [asset] = await getDb().select({ visibility: mediaAssets.visibility }).from(mediaAssets).where(eq(mediaAssets.id, parsed.data.mediaAssetId)).limit(1);
-    if (asset && asset.visibility !== "public") return NextResponse.json({ error: { code: "private_media", message: "Private Courier Cut media must be replaced with a public release asset before publishing" } }, { status: 409 });
+  if ((parsed.data.announced) && !canPublishStory(viewer.role)) {
+    return NextResponse.json({ error: { code: "forbidden", message: "A publishing role is required to change a title listed as coming soon" } }, { status: 403 });
+  }
+  if (["published", "scheduled"].includes(parsed.data.status) && await hasPrivateMedia(parsed.data.mediaAssetId)) {
+    return NextResponse.json({ error: { code: "private_media", message: "Private Courier Cut media must be replaced with a public release asset before publishing" } }, { status: 409 });
   }
   try {
     const record = await getDb().transaction(async (tx) => {
@@ -62,6 +64,8 @@ export async function POST(request: Request) {
         captionsUrl: parsed.data.captionsUrl || null,
         socialImageUrl: parsed.data.socialImageUrl || null,
         scheduledAt: parsed.data.scheduledAt ? new Date(parsed.data.scheduledAt) : null,
+        availableFrom: parsed.data.availableFrom ? new Date(parsed.data.availableFrom) : null,
+        availableUntil: parsed.data.availableUntil ? new Date(parsed.data.availableUntil) : null,
         publishedAt: parsed.data.status === "published" ? new Date() : null,
         createdByClerkId: viewer.id,
         updatedByClerkId: viewer.id,
@@ -103,7 +107,7 @@ export async function POST(request: Request) {
     revalidatePath("/plus");
     return NextResponse.json({ data: record, meta: { apiVersion: "1" } }, { status: 201 });
   } catch (error) {
-    const conflict = error instanceof Error && /unique|duplicate/i.test(error.message);
+    const conflict = error instanceof Error && /unique|duplicate/i.test(`${error.message} ${error.cause instanceof Error ? error.cause.message : ""}`);
     return NextResponse.json({ error: { code: conflict ? "slug_conflict" : "create_failed", message: conflict ? "That NJC+ URL slug is already in use" : "NJC+ content could not be created" } }, { status: conflict ? 409 : 500 });
   }
 }

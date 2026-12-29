@@ -92,6 +92,16 @@ export async function resolveNjcPlusSurface(options?: {
   };
 }
 
+/** Published, not archived, and inside its availability window. */
+export function visiblePremiumContent(now = new Date()) {
+  return and(
+    eq(premiumContent.status, "published"),
+    isNull(premiumContent.archivedAt),
+    or(isNull(premiumContent.availableFrom), lte(premiumContent.availableFrom, now)),
+    or(isNull(premiumContent.availableUntil), gt(premiumContent.availableUntil, now)),
+  );
+}
+
 export const getPublishedPremiumContent = cache(async function getPublishedPremiumContent(options?: {
   kind?: string;
   limit?: number;
@@ -100,20 +110,20 @@ export const getPublishedPremiumContent = cache(async function getPublishedPremi
   if (!hasDatabase()) return [];
   const conditions = options?.includeUnpublished
     ? [or(isNull(premiumContent.archivedAt), eq(premiumContent.status, "archived"))!]
-    : [eq(premiumContent.status, "published"), isNull(premiumContent.archivedAt)];
+    : [visiblePremiumContent()!];
   if (options?.kind) conditions.push(eq(premiumContent.kind, options.kind));
   return getDb()
     .select()
     .from(premiumContent)
     .where(and(...conditions))
     .orderBy(desc(premiumContent.isBreaking), desc(premiumContent.isFeatured), desc(premiumContent.publishedAt), desc(premiumContent.updatedAt))
-    .limit(Math.min(options?.limit ?? 100, 250));
+    .limit(Math.min(options?.limit ?? 100, 500));
 });
 
 export async function getPremiumContentBySlug(slug: string, includeUnpublished = false) {
   if (!hasDatabase()) return null;
   const conditions = [eq(premiumContent.slug, slug)];
-  if (!includeUnpublished) conditions.push(eq(premiumContent.status, "published"), isNull(premiumContent.archivedAt));
+  if (!includeUnpublished) conditions.push(visiblePremiumContent()!);
   const [record] = await getDb().select().from(premiumContent).where(and(...conditions)).limit(1);
   return record ?? null;
 }
@@ -126,7 +136,7 @@ export async function getPremiumContentConnections(
   if (!hasDatabase()) return { related: [], previous: null, next: null };
   const publication = includeUnpublished
     ? undefined
-    : and(eq(premiumContent.status, "published"), isNull(premiumContent.archivedAt));
+    : visiblePremiumContent();
   const [relatedRows, siblings] = await Promise.all([
     content.relatedIds.length
       ? getDb().select().from(premiumContent).where(and(
@@ -315,13 +325,15 @@ export async function writePremiumAudit(input: {
   targetId: string;
   reason?: string;
   metadata?: Record<string, unknown>;
+  /** Pass the surrounding transaction so a change is never recorded without its audit entry. */
+  tx?: Pick<ReturnType<typeof getDb>, "insert">;
 }) {
   if (!hasDatabase()) return;
   const forwarded = input.request?.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   const ipHash = forwarded
     ? createHash("sha256").update(`${process.env.API_KEY_PEPPER ?? "njc-plus"}:${forwarded}`).digest("hex")
     : null;
-  await getDb().insert(premiumAuditLogs).values({
+  await (input.tx ?? getDb()).insert(premiumAuditLogs).values({
     actorClerkId: input.actorClerkId,
     action: input.action,
     targetType: input.targetType,

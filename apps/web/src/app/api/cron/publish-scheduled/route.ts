@@ -1,10 +1,9 @@
-import { and, eq, lte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
-import { getDb, hasDatabase } from "@harborline/backend/db";
-import { premiumContent } from "@harborline/backend/schema";
+import { hasDatabase } from "@harborline/backend/db";
 import { expireAccessCredits } from "@/lib/access-credits";
 import { refreshAnalyticsArchives } from "@/lib/traffic-analytics";
+import { publishDuePremiumContent } from "@/lib/njc-plus-publishing";
 import { publishDueStories } from "@/lib/scheduled-publication";
 import { getSiteConfiguration } from "@/lib/site-settings";
 
@@ -17,9 +16,11 @@ export async function GET(request: Request) {
   const now = new Date();
   const configuration = await getSiteConfiguration();
   const published = await publishDueStories(now);
-  const premiumPublished = configuration.studio.automations.scheduledPublishing
-    ? await getDb().update(premiumContent).set({ status: "published", publishedAt: now, updatedAt: now }).where(and(eq(premiumContent.status, "scheduled"), lte(premiumContent.scheduledAt, now))).returning({ id: premiumContent.id, slug: premiumContent.slug })
-    : [];
+  const premium = configuration.studio.automations.scheduledPublishing
+    ? await publishDuePremiumContent(now)
+    : { published: [], held: [] };
+  const premiumPublished = premium.published;
+  if (premiumPublished.length) revalidatePath("/plus", "layout");
   const [archives, creditExpirations] = await Promise.all([
     configuration.studio.automations.analyticsArchives
       ? refreshAnalyticsArchives(now)
@@ -50,9 +51,10 @@ export async function GET(request: Request) {
     blocked: published.filter((story) => story.outcome === "blocked").length,
     failed: published.filter((story) => story.outcome === "failed").length,
     premiumPublished: premiumPublished.length,
+    premiumHeld: premium.held.length,
     accessCreditExpirations: creditExpirations.created,
     analyticsArchivesCreated: archives.created,
     duration_ms: Date.now() - startedAt,
   }));
-  return NextResponse.json({ ok: true, published: successfullyPublished.length, stories: published, premiumPublished: premiumPublished.length, premiumContent: premiumPublished, accessCreditExpirations: creditExpirations.created, analyticsArchives: archives.created });
+  return NextResponse.json({ ok: true, published: successfullyPublished.length, stories: published, premiumPublished: premiumPublished.length, premiumContent: premiumPublished, premiumHeld: premium.held, accessCreditExpirations: creditExpirations.created, analyticsArchives: archives.created });
 }

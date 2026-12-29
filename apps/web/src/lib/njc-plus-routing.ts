@@ -1,10 +1,8 @@
 import { redirect } from "next/navigation";
-import { siteConfig } from "@/lib/site";
 
-export function getNjcPlusFallbackUrl() {
-  return `https://${siteConfig.domain}`;
-}
+/** While NJC+ is not public, its one open door is the page where a beta key is used. */
+export const njcPlusEntryPath = "/plus/invite";
 
 export function redirectUnavailableNjcPlus(): never {
-  redirect(getNjcPlusFallbackUrl());
+  redirect(njcPlusEntryPath);
 }

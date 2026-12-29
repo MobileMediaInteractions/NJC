@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb, hasDatabase } from "@harborline/backend/db";
@@ -40,7 +40,9 @@ export async function PUT(request: Request) {
   const content = contentRows[0];
   if (!content) return NextResponse.json({ error: { code: "not_found", message: "Not found" } }, { status: 404 });
   if (!previewAccess) {
-    if (!surface.available || content.status !== "published" || content.archivedAt) return NextResponse.json({ error: { code: "not_found", message: "Not found" } }, { status: 404 });
+    const now = new Date();
+    const outsideWindow = (content.availableFrom && content.availableFrom > now) || (content.availableUntil && content.availableUntil <= now);
+    if (!surface.available || content.status !== "published" || content.archivedAt || outsideWindow) return NextResponse.json({ error: { code: "not_found", message: "Not found" } }, { status: 404 });
     if (!(await resolvePremiumAccess(content)).allowed) return NextResponse.json({ error: { code: "not_found", message: "Not found" } }, { status: 404 });
   }
   const [record] = await getDb().insert(premiumPlaybackProgress).values({ ...parsed.data, durationMs: parsed.data.durationMs ?? null, userClerkId: user.clerkId }).onConflictDoUpdate({
@@ -58,4 +60,18 @@ export async function PUT(request: Request) {
     }).where(eq(premiumPreviewInvitations.id, previewAccess.invitation.id));
   }
   return NextResponse.json({ data: record, meta: { apiVersion: "1" } });
+}
+
+/** Removes one title, or everything, from the viewer's own history. */
+export async function DELETE(request: Request) {
+  const user = await getAccountIdentity();
+  if (!user) return NextResponse.json({ error: { code: "unauthorized", message: "Sign in to change your history" } }, { status: 401 });
+  if (!hasDatabase()) return NextResponse.json({ error: { code: "service_not_configured", message: "History is unavailable right now" } }, { status: 503 });
+  const parsed = z.object({ contentId: z.uuid().optional(), all: z.literal(true).optional() }).refine((value) => Boolean(value.contentId) !== Boolean(value.all)).safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: { code: "invalid_request", message: "Choose what to remove" } }, { status: 400 });
+  await getDb().delete(premiumPlaybackProgress).where(and(
+    eq(premiumPlaybackProgress.userClerkId, user.clerkId),
+    parsed.data.contentId ? eq(premiumPlaybackProgress.contentId, parsed.data.contentId) : undefined,
+  ));
+  return NextResponse.json({ data: { removed: true }, meta: { apiVersion: "1" } });
 }

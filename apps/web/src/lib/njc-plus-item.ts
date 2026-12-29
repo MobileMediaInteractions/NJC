@@ -1,0 +1,85 @@
+import { premiumContainerKinds, premiumKindFormat, type PremiumContentRecord } from "@/lib/njc-plus-contract";
+
+/** The public face of a title. Never carries media addresses, body copy or transcripts. */
+export type PlusItem = {
+  id: string; slug: string; kind: string; title: string; summary: string; parentId: string | null;
+  format: "video" | "audio" | "article"; container: boolean;
+  image: string | null; imageAlt: string; backdrop: string | null; poster: string | null;
+  titleLogo: { url: string; alt: string } | null;
+  durationMs: number | null; season: number | null; episode: number | null;
+  publishedAt: string | null; arrivesAt: string | null; releaseNote: string | null; leavesAt: string | null;
+  isLive: boolean; isOriginal: boolean; isFeatured: boolean; isBreaking: boolean;
+  categories: string[]; tags: string[]; relatedIds: string[];
+  episodeCount: number; seasonCount: number; status: string;
+};
+export type PlusProgress = { positionMs: number; durationMs: number | null; completed: boolean; updatedAt: string };
+
+export function plusItem(record: PremiumContentRecord, children: PremiumContentRecord[] = [], upcoming = false): PlusItem {
+  const look = record.presentation ?? {};
+  const episodes = children.filter((child) => child.kind !== "clip");
+  const seasons = new Set(episodes.map((child) => child.seasonNumber).filter((value) => value !== null));
+  const arrives = record.availableFrom ?? record.scheduledAt;
+  return {
+    id: record.id, slug: record.slug, kind: record.kind, title: record.title, summary: record.summary, parentId: record.parentId,
+    format: premiumKindFormat(record.kind), container: (premiumContainerKinds as readonly string[]).includes(record.kind),
+    image: record.imageUrl, imageAlt: record.imageAlt ?? "", backdrop: look.backdropUrl ?? null, poster: look.posterUrl ?? null,
+    titleLogo: look.titleLogoUrl ? { url: look.titleLogoUrl, alt: look.titleLogoAlt || record.title } : null,
+    durationMs: record.durationMs, season: record.seasonNumber, episode: record.episodeNumber,
+    publishedAt: record.publishedAt?.toISOString() ?? null, arrivesAt: upcoming ? arrives?.toISOString() ?? null : null,
+    releaseNote: look.releaseNote ?? null, leavesAt: record.availableUntil?.toISOString() ?? null,
+    isLive: record.isLive, isOriginal: record.isOriginal, isFeatured: record.isFeatured, isBreaking: record.isBreaking,
+    categories: record.categories, tags: record.tags, relatedIds: record.relatedIds,
+    episodeCount: episodes.length, seasonCount: seasons.size, status: record.status,
+  };
+}
+
+const kindNames: Record<string, string> = {
+  film: "Film", documentary: "Documentary", show: "Show", series: "Series", miniseries: "Limited series", episode: "Episode",
+  clip: "Extra", video: "Video", investigation: "Investigation", story: "Story", article: "Article", breaking: "Breaking coverage",
+  live: "Live", audio: "Audio", podcast: "Podcast", podcast_episode: "Podcast episode", collection: "Collection", topic: "Topic",
+};
+export function plusKindName(kind: string) { return kindNames[kind] ?? "Title"; }
+
+export function plusDuration(ms: number | null) {
+  if (!ms) return null;
+  const minutes = Math.max(1, Math.round(ms / 60_000));
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return rest ? `${Math.floor(minutes / 60)} hr ${rest} min` : `${Math.floor(minutes / 60)} hr`;
+}
+
+/** "Series, 2 seasons" or "Documentary, 52 min". Only facts that are recorded. */
+export function plusFacts(item: PlusItem) {
+  if (item.isLive) return "Live now";
+  const parts = [plusKindName(item.kind)];
+  if (item.container && item.episodeCount) {
+    parts.push(item.seasonCount > 1 ? `${item.seasonCount} seasons` : `${item.episodeCount} ${item.episodeCount === 1 ? "episode" : "episodes"}`);
+  } else if (item.season !== null && item.episode !== null) parts.push(`season ${item.season}, episode ${item.episode}`);
+  const duration = plusDuration(item.durationMs);
+  if (duration && !item.container) parts.push(duration);
+  return parts.join(", ");
+}
+
+export function plusAction(item: PlusItem) {
+  if (item.isLive) return item.format === "audio" ? "Listen live" : "Watch live";
+  if (item.kind === "collection" || item.kind === "topic") return "Open collection";
+  if (item.container) return item.format === "audio" ? "Hear episodes" : "See episodes";
+  if (item.format === "article") return "Read";
+  return item.format === "audio" ? "Listen" : "Watch";
+}
+
+export const plusBands = [
+  { id: "live", title: "Live", kinds: ["live"], href: "/plus/live" },
+  { id: "documentaries", title: "Documentaries", kinds: ["documentary"], href: "/plus/documentaries" },
+  { id: "films", title: "Films", kinds: ["film"], href: "/plus/films" },
+  { id: "shows", title: "Shows", kinds: ["show", "series", "miniseries"], href: "/plus/shows" },
+  { id: "reporting", title: "Reporting", kinds: ["investigation", "story", "article", "breaking"], href: "/plus/reporting" },
+  { id: "podcasts", title: "Podcasts and audio", kinds: ["podcast", "podcast_episode", "audio"], href: "/plus/listen" },
+  { id: "video", title: "Video", kinds: ["video", "clip", "episode"], href: "/plus/watch" },
+  { id: "collections", title: "Collections", kinds: ["collection", "topic"], href: "/plus/collections" },
+] as const;
+
+/** Keeps a staff preview inside the preview. */
+export function plusHref(path: string, studioPreview = false) {
+  return studioPreview ? `${path}${path.includes("?") ? "&" : "?"}preview=studio` : path;
+}

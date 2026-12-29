@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb, hasDatabase } from "@harborline/backend/db";
 import {
@@ -13,9 +13,24 @@ import {
   njcPlusAccessActionInput,
   type NjcPlusEntitlementActionInput,
 } from "@/lib/njc-plus-access-input";
-import { getInvitedBetaTesterLimit, getNjcPlusIdentityState } from "@/lib/njc-plus-beta";
+import { getInvitedBetaTesterLimit } from "@/lib/njc-plus-beta";
+import type { BetaRedemptionProblem } from "@/lib/njc-plus-beta-keys";
+import { changeBetaGrant, countBetaPlaces, grantInvitedBeta } from "@/lib/njc-plus-beta-service";
 import { sumAccessCredits, writePremiumAudit } from "@/lib/njc-plus";
 import { getStudioAccount } from "@/lib/studio-accounts";
+
+const grantProblems: Partial<Record<BetaRedemptionProblem, { code: string; message: string }>> = {
+  already_member: { code: "ineligible", message: "NJC+ members, trial users, and complimentary NJC+ users are not eligible for the separate invited beta entitlement" },
+  already_testing: { code: "duplicate_beta", message: "This account already has active invited beta access" },
+  paused: { code: "duplicate_beta", message: "This account has paused beta access. Resume it instead." },
+  full: { code: "beta_capacity", message: "The invited beta tester capacity has been reached" },
+};
+
+function betaChangeResponse(result: Awaited<ReturnType<typeof changeBetaGrant>>) {
+  return result.ok
+    ? NextResponse.json({ data: result.grant, meta: { apiVersion: "1", entitlementType: "invited_beta_tester" } })
+    : NextResponse.json({ error: { code: result.code, message: result.message } }, { status: result.code === "not_found" ? 404 : 409 });
+}
 
 export async function GET(request: Request) {
   const viewer = await getStudioUser();
@@ -23,11 +38,7 @@ export async function GET(request: Request) {
   if (!hasDatabase()) return NextResponse.json({ data: { entitlements: [], betaGrants: [], ledger: [], balance: 0, betaCapacity: { used: 0, limit: getInvitedBetaTesterLimit() } }, meta: { apiVersion: "1", database: false } });
   const userClerkId = new URL(request.url).searchParams.get("userClerkId")?.trim();
   const now = new Date();
-  const [{ value: betaUsed }] = await getDb().select({ value: count() }).from(premiumBetaTesterGrants).where(and(
-    inArray(premiumBetaTesterGrants.status, ["active", "paused"]),
-    gt(premiumBetaTesterGrants.endsAt, now),
-  ));
-  const betaCapacity = { used: Number(betaUsed), limit: getInvitedBetaTesterLimit() };
+  const betaCapacity = { used: await countBetaPlaces(getDb(), now), limit: getInvitedBetaTesterLimit() };
   if (!userClerkId) return NextResponse.json({ data: { entitlements: [], betaGrants: [], ledger: [], balance: null, betaCapacity }, meta: { apiVersion: "1" } });
   const [entitlements, betaGrants, ledger] = await Promise.all([
     getDb().select().from(premiumEntitlements).where(eq(premiumEntitlements.userClerkId, userClerkId)).orderBy(desc(premiumEntitlements.createdAt)).limit(100),
@@ -70,61 +81,24 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: { code: "invalid_content", message: "One or more selected premium content records do not exist" } }, { status: 400 });
       }
     }
-    if (value.action === "grant_invited_beta") {
-      const identity = await getNjcPlusIdentityState(value.userClerkId);
-      if (identity.paidMember || identity.trial || identity.complimentary) {
-        return NextResponse.json({ error: { code: "ineligible", message: "NJC+ members, trial users, and complimentary NJC+ users are not eligible for the separate invited beta entitlement" } }, { status: 409 });
-      }
-      if (identity.betaGrant) {
-        return NextResponse.json({ error: { code: "duplicate_beta", message: "This account already has active invited beta access" } }, { status: 409 });
-      }
-      const now = new Date();
-      const [{ value: activeCount }] = await getDb().select({ value: count() }).from(premiumBetaTesterGrants).where(and(
-        inArray(premiumBetaTesterGrants.status, ["active", "paused"]),
-        gt(premiumBetaTesterGrants.endsAt, now),
-      ));
-      if (Number(activeCount) >= getInvitedBetaTesterLimit()) {
-        return NextResponse.json({ error: { code: "beta_capacity", message: "The invited beta tester capacity has been reached" } }, { status: 409 });
-      }
-      const [record] = await getDb().insert(premiumBetaTesterGrants).values({
-        userClerkId: value.userClerkId,
-        featureKeys: [...new Set(value.featureKeys)],
-        premiumContentIncluded: value.premiumContentIncluded,
-        contentIds: [...new Set(value.contentIds)],
-        showMemberBranding: value.showMemberBranding,
-        startsAt,
-        endsAt,
-        invitedByClerkId: viewer.id,
-        reason: value.reason,
-      }).returning();
-      await writePremiumAudit({ request, actorClerkId: viewer.id, action: "invited_beta.granted", targetType: "beta_tester_grant", targetId: record.id, reason: value.reason, metadata: { userClerkId: value.userClerkId, featureKeys: record.featureKeys, premiumContentIncluded: record.premiumContentIncluded, showMemberBranding: record.showMemberBranding, startsAt, endsAt } });
-      return NextResponse.json({ data: record, meta: { apiVersion: "1", entitlementType: "invited_beta_tester" } }, { status: 201 });
-    }
-    const [record] = await getDb().update(premiumBetaTesterGrants).set({
-      featureKeys: [...new Set(value.featureKeys)],
+    const terms = {
+      featureKeys: value.featureKeys,
       premiumContentIncluded: value.premiumContentIncluded,
-      contentIds: [...new Set(value.contentIds)],
+      contentIds: value.contentIds,
       showMemberBranding: value.showMemberBranding,
-      startsAt,
-      endsAt,
-      updatedAt: new Date(),
-      metadata: { lastAdjustmentReason: value.reason, lastAdjustedBy: viewer.id },
-    }).where(eq(premiumBetaTesterGrants.id, value.grantId)).returning();
-    if (!record) return NextResponse.json({ error: { code: "not_found", message: "Invited beta tester grant not found" } }, { status: 404 });
-    await writePremiumAudit({ request, actorClerkId: viewer.id, action: "invited_beta.updated", targetType: "beta_tester_grant", targetId: record.id, reason: value.reason, metadata: { featureKeys: record.featureKeys, premiumContentIncluded: record.premiumContentIncluded, showMemberBranding: record.showMemberBranding, startsAt, endsAt } });
-    return NextResponse.json({ data: record, meta: { apiVersion: "1", entitlementType: "invited_beta_tester" } });
+    };
+    if (value.action === "grant_invited_beta") {
+      const result = await getDb().transaction((tx) => grantInvitedBeta(tx, {
+        request, userClerkId: value.userClerkId, invitedByClerkId: viewer.id, actorClerkId: viewer.id, terms, startsAt, endsAt, reason: value.reason,
+      }));
+      if (!result.ok) return NextResponse.json({ error: grantProblems[result.problem] ?? grantProblems.full }, { status: 409 });
+      return NextResponse.json({ data: result.grant, meta: { apiVersion: "1", entitlementType: "invited_beta_tester" } }, { status: 201 });
+    }
+    return betaChangeResponse(await changeBetaGrant({ request, grantId: value.grantId, actorClerkId: viewer.id, reason: value.reason, change: { kind: "update", terms, startsAt, endsAt } }));
   }
   if (value.action === "pause_invited_beta" || value.action === "resume_invited_beta" || value.action === "revoke_invited_beta") {
-    const now = new Date();
-    const updates = value.action === "pause_invited_beta"
-      ? { status: "paused", pausedAt: now, updatedAt: now }
-      : value.action === "resume_invited_beta"
-        ? { status: "active", pausedAt: null, updatedAt: now }
-        : { status: "revoked", revokedAt: now, revokedByClerkId: viewer.id, updatedAt: now };
-    const [record] = await getDb().update(premiumBetaTesterGrants).set(updates).where(eq(premiumBetaTesterGrants.id, value.grantId)).returning();
-    if (!record) return NextResponse.json({ error: { code: "not_found", message: "Invited beta tester grant not found" } }, { status: 404 });
-    await writePremiumAudit({ request, actorClerkId: viewer.id, action: `invited_beta.${value.action.replace("_invited_beta", "")}`, targetType: "beta_tester_grant", targetId: record.id, reason: value.reason });
-    return NextResponse.json({ data: record, meta: { apiVersion: "1", entitlementType: "invited_beta_tester" } });
+    const kind = value.action === "pause_invited_beta" ? "pause" as const : value.action === "resume_invited_beta" ? "resume" as const : "revoke" as const;
+    return betaChangeResponse(await changeBetaGrant({ request, grantId: value.grantId, actorClerkId: viewer.id, reason: value.reason, change: { kind } }));
   }
   if (value.action === "grant_access") {
     if (value.scopeType === "product" && value.scopeId !== "njc_plus") {
@@ -171,7 +145,8 @@ export async function POST(request: Request) {
       idempotencyKey: value.idempotencyKey,
       expiresAt: value.expiresAt ? new Date(value.expiresAt) : null,
       createdByClerkId: viewer.id,
-    }).returning();
+    }).onConflictDoNothing().returning();
+    if (!record) return NextResponse.json({ error: { code: "already_recorded", message: "That credit transaction was already recorded" } }, { status: 409 });
     await writePremiumAudit({ request, actorClerkId: viewer.id, action: "credits.recorded", targetType: "credit_transaction", targetId: record.id, reason: value.reason, metadata: { userClerkId: value.userClerkId, amount: value.amount, type: value.transactionType } });
     return NextResponse.json({ data: record, meta: { apiVersion: "1" } }, { status: 201 });
   }
@@ -202,8 +177,9 @@ export async function POST(request: Request) {
     : entitlementValue.action === "pause_access"
       ? { status: "paused", pausedAt: now, updatedAt: now }
       : { status: "active", pausedAt: null, updatedAt: now };
-  const [record] = await getDb().update(premiumEntitlements).set(updates).where(eq(premiumEntitlements.id, entitlementValue.entitlementId)).returning();
-  if (!record) return NextResponse.json({ error: { code: "not_found", message: "Entitlement not found" } }, { status: 404 });
+  const allowedFrom = entitlementValue.action === "resume_access" ? ["paused"] : entitlementValue.action === "pause_access" ? ["active"] : ["active", "paused"];
+  const [record] = await getDb().update(premiumEntitlements).set(updates).where(and(eq(premiumEntitlements.id, entitlementValue.entitlementId), inArray(premiumEntitlements.status, allowedFrom))).returning();
+  if (!record) return NextResponse.json({ error: { code: "not_changed", message: "That access record is not in a state that allows this change. Reload and check its status." } }, { status: 409 });
   await writePremiumAudit({ request, actorClerkId: viewer.id, action: `access.${entitlementValue.action.replace("_access", "")}`, targetType: "entitlement", targetId: record.id, reason: entitlementValue.reason });
   return NextResponse.json({ data: record, meta: { apiVersion: "1" } });
 }

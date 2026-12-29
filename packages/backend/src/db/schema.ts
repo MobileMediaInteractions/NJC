@@ -1973,6 +1973,25 @@ export const featureFlags = pgTable(
   (table) => [index("feature_flags_parent_idx").on(table.parentKey)],
 );
 
+export type PremiumTitlePresentation = {
+  titleLogoUrl?: string | null;
+  titleLogoAlt?: string | null;
+  backdropUrl?: string | null;
+  backdropAlt?: string | null;
+  posterUrl?: string | null;
+  posterAlt?: string | null;
+  trailerUrl?: string | null;
+  trailerPosterUrl?: string | null;
+  trailerCaptionsUrl?: string | null;
+  credits?: Array<{ name: string; role: string }>;
+  contentNotes?: string | null;
+  language?: string | null;
+  audioDescription?: boolean;
+  signLanguage?: boolean;
+  releaseNote?: string | null;
+  storyIds?: string[];
+};
+
 export const premiumContent = pgTable(
   "premium_content",
   {
@@ -2015,6 +2034,14 @@ export const premiumContent = pgTable(
     seoDescription: text("seo_description"),
     socialImageUrl: text("social_image_url"),
     noIndex: boolean("no_index").notNull().default(false),
+    /** Title page artwork, trailer, credits and connected reporting. */
+    presentation: jsonb("presentation").$type<PremiumTitlePresentation>().notNull().default({}),
+    /** Listed as coming soon before it is published. Never exposes the programme itself. */
+    announced: boolean("announced").notNull().default(false),
+    availableFrom: timestamp("available_from", { withTimezone: true }),
+    availableUntil: timestamp("available_until", { withTimezone: true }),
+    /** Increments on every save so a stale editor cannot overwrite newer work. */
+    revision: integer("revision").notNull().default(1),
     scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
@@ -2052,7 +2079,7 @@ export const premiumTimelineSegments = pgTable(
   },
   (table) => [
     index("premium_timeline_content_order_idx").on(table.contentId, table.startMs, table.sortOrder),
-    check("premium_timeline_type_check", sql`${table.segmentType} in ('intro', 'recap', 'credits', 'custom')`),
+    check("premium_timeline_type_check", sql`${table.segmentType} in ('intro', 'recap', 'chapter', 'credits', 'custom')`),
     check("premium_timeline_range_check", sql`${table.startMs} >= 0 and ${table.endMs} > ${table.startMs}`),
     check("premium_timeline_label_check", sql`${table.segmentType} <> 'custom' or ${table.internalName} is not null`),
   ],
@@ -2547,6 +2574,71 @@ export const premiumBetaTesterGrants = pgTable(
     uniqueIndex("premium_beta_tester_one_current_idx")
       .on(table.userClerkId)
       .where(sql`${table.status} in ('active', 'paused')`),
+  ],
+);
+
+/** One named issue of beta keys. The terms live here so every key in it is identical. */
+export const premiumBetaKeyBatches = pgTable(
+  "premium_beta_key_batches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    featureKeys: jsonb("feature_keys").$type<string[]>().notNull().default([]),
+    premiumContentIncluded: boolean("premium_content_included").notNull().default(false),
+    contentIds: jsonb("content_ids").$type<string[]>().notNull().default([]),
+    showMemberBranding: boolean("show_member_branding").notNull().default(false),
+    /** How long access lasts once a key is redeemed. Separate from the redemption deadline. */
+    accessDays: integer("access_days").notNull(),
+    activatesAt: timestamp("activates_at", { withTimezone: true }).notNull().defaultNow(),
+    redeemBy: timestamp("redeem_by", { withTimezone: true }).notNull(),
+    reason: text("reason").notNull(),
+    createdByClerkId: text("created_by_clerk_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("premium_beta_key_batches_created_idx").on(table.createdAt),
+    check("premium_beta_key_batches_days_check", sql`${table.accessDays} between 1 and 365`),
+    check("premium_beta_key_batches_window_check", sql`${table.redeemBy} > ${table.activatesAt}`),
+  ],
+);
+
+/** Single-use keys. Only a one-way hash is stored; the key itself is shown once at creation. */
+export const premiumBetaKeys = pgTable(
+  "premium_beta_keys",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    batchId: uuid("batch_id").notNull().references(() => premiumBetaKeyBatches.id, { onDelete: "restrict" }),
+    keyHash: text("key_hash").notNull(),
+    /** Last four characters, so staff can match a key someone reads out. */
+    hint: text("hint").notNull(),
+    restrictedEmail: text("restricted_email"),
+    restrictedClerkId: text("restricted_clerk_id"),
+    redeemedByClerkId: text("redeemed_by_clerk_id"),
+    redeemedAt: timestamp("redeemed_at", { withTimezone: true }),
+    grantId: uuid("grant_id").references(() => premiumBetaTesterGrants.id, { onDelete: "set null" }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedByClerkId: text("revoked_by_clerk_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("premium_beta_keys_hash_idx").on(table.keyHash),
+    index("premium_beta_keys_batch_idx").on(table.batchId, table.createdAt),
+    index("premium_beta_keys_redeemer_idx").on(table.redeemedByClerkId),
+    check("premium_beta_keys_redemption_check", sql`(${table.redeemedAt} is null) = (${table.redeemedByClerkId} is null)`),
+  ],
+);
+
+export const premiumWatchlist = pgTable(
+  "premium_watchlist",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userClerkId: text("user_clerk_id").notNull(),
+    contentId: uuid("content_id").notNull().references(() => premiumContent.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("premium_watchlist_user_content_idx").on(table.userClerkId, table.contentId),
+    index("premium_watchlist_user_created_idx").on(table.userClerkId, table.createdAt),
   ],
 );
 

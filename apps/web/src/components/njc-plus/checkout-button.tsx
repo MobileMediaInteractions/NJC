@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { ArrowRight, LoaderCircle } from "lucide-react";
 
 export function CheckoutButton({ tierId, offerId }: { tierId: string; offerId?: string }) {
   const [busy, setBusy] = useState(false);
@@ -18,5 +17,5 @@ export function CheckoutButton({ tierId, offerId }: { tierId: string; offerId?: 
       setBusy(false);
     }
   }
-  return <><button className="plus-checkout-button" onClick={() => void start()} disabled={busy}>{busy ? <LoaderCircle className="animate-spin" /> : <>Choose access <ArrowRight /></>}</button>{message ? <p className="plus-checkout-error" role="alert">{message}</p> : null}</>;
+  return <><button className="plus-button" onClick={() => void start()} disabled={busy}>{busy ? "Opening checkout" : "Continue to checkout"}</button>{message ? <p className="plus-error" role="alert">{message}</p> : null}</>;
 }

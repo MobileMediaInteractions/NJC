@@ -1,6 +1,22 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
 import { NjcPlusHeader } from "@/components/njc-plus/brand";
-import { resolveNjcPlusSurface } from "@/lib/njc-plus";
+import { resolveNjcPlusSurface, resolvePremiumAccess } from "@/lib/njc-plus";
 import { redirectUnavailableNjcPlus } from "@/lib/njc-plus-routing";
-export default async function SuccessPage(){if(!(await resolveNjcPlusSurface({feature:"njc_plus_checkout"})).available)redirectUnavailableNjcPlus();return <><NjcPlusHeader/><main className="plus-empty-hero"><div className="plus-shell"><CheckCircle2/><p>Checkout received</p><h1>Your NJC+ signal is connecting.</h1><span>Payment confirmation is verified by a signed provider webhook. Access will appear automatically; never refresh a payment form or submit twice.</span><Link href="/plus">Return to NJC+</Link></div></main></>;}
+
+export const metadata: Metadata = { title: "Membership" };
+
+export default async function SuccessPage() {
+  if (!(await resolveNjcPlusSurface({ feature: "njc_plus_checkout" })).available) redirectUnavailableNjcPlus();
+  const active = (await resolvePremiumAccess()).allowed;
+  return (
+    <>
+      <NjcPlusHeader />
+      <main id="main-content" className="plus-form-page">
+        <h1>{active ? "Your membership is active" : "Your payment is being confirmed"}</h1>
+        <p>{active ? "Your account now opens NJC+ wherever you sign in." : "This usually takes less than a minute. Access starts by itself, so there’s no need to pay again. Reload this page to check."}</p>
+        <div className="dial__actions"><Link className="plus-button" href="/plus">Open NJC+</Link>{active ? null : <a className="plus-button is-quiet" href="/plus/join/success">Check again</a>}</div>
+      </main>
+    </>
+  );
+}

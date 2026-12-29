@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { njcPlusInvitedBetaFeatures } from "@/lib/feature-flags";
+import { njcPlusInvitedBetaFeatures } from "@/lib/njc-plus-features";
 
 const grantInput = z.object({
   action: z.literal("grant_access"),

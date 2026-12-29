@@ -4,7 +4,7 @@ import type { premiumContent } from "@harborline/backend/schema";
 export const premiumContentKinds = [
   "story", "article", "video", "show", "episode", "clip", "series",
   "miniseries", "podcast", "podcast_episode", "investigation",
-  "documentary", "live", "audio", "collection", "topic", "breaking",
+  "documentary", "live", "audio", "collection", "topic", "breaking", "film",
 ] as const;
 
 export const premiumContentStatuses = [
@@ -16,7 +16,7 @@ export const premiumPaywallPolicies = [
   "access_credits", "money_or_credits", "rental", "promotion",
 ] as const;
 
-export const premiumTimelineSegmentTypes = ["intro", "recap", "credits", "custom"] as const;
+export const premiumTimelineSegmentTypes = ["intro", "recap", "chapter", "credits", "custom"] as const;
 
 export const premiumTimelineSegmentInput = z.object({
   id: z.uuid().optional(),
@@ -33,6 +33,9 @@ export const premiumTimelineSegmentInput = z.object({
   }
   if (value.segmentType === "custom" && !value.internalName) {
     context.addIssue({ code: "custom", path: ["internalName"], message: "Custom segments require an internal name" });
+  }
+  if (value.segmentType === "chapter" && !value.viewerLabel) {
+    context.addIssue({ code: "custom", path: ["viewerLabel"], message: "Chapters need a name viewers can see" });
   }
   if (value.skippable && value.segmentType === "custom" && !value.viewerLabel) {
     context.addIssue({ code: "custom", path: ["viewerLabel"], message: "Skippable custom segments require a viewer label" });
@@ -63,6 +66,59 @@ export const premiumPreviewConfigurationInput = z.object({
     context.addIssue({ code: "custom", path: ["expiresAt"], message: "Preview expiration must be after its opening" });
   }
 });
+
+/** Kinds that hold other titles. They are published without media of their own. */
+export const premiumContainerKinds = ["show", "series", "miniseries", "podcast", "collection", "topic"] as const;
+
+/** Slugs that belong to NJC+ destinations, so a title can never hide one. */
+export const reservedPremiumSlugs = [
+  "account", "collections", "coming-soon", "courier-cut", "discover", "documentaries", "films", "history", "invite",
+  "join", "listen", "live", "my-list", "originals", "podcasts", "reporting", "search", "shows", "watch",
+] as const;
+
+const optionalUrl = z.url().or(z.literal("")).nullable().optional().transform((value) => value || null);
+const optionalText = (max: number) => z.string().trim().max(max).nullable().optional().transform((value) => value || null);
+
+export const premiumPresentationInput = z.object({
+  titleLogoUrl: optionalUrl,
+  titleLogoAlt: optionalText(160),
+  backdropUrl: optionalUrl,
+  backdropAlt: optionalText(240),
+  posterUrl: optionalUrl,
+  posterAlt: optionalText(240),
+  trailerUrl: optionalUrl,
+  trailerPosterUrl: optionalUrl,
+  trailerCaptionsUrl: optionalUrl,
+  credits: z.array(z.object({ name: z.string().trim().min(1).max(120), role: z.string().trim().min(1).max(120) })).max(120).default([]),
+  contentNotes: optionalText(300),
+  language: optionalText(80),
+  audioDescription: z.boolean().default(false),
+  signLanguage: z.boolean().default(false),
+  releaseNote: optionalText(120),
+  storyIds: z.array(z.uuid()).max(24).default([]),
+}).superRefine((value, context) => {
+  if (value.titleLogoUrl && !value.titleLogoAlt) context.addIssue({ code: "custom", path: ["titleLogoAlt"], message: "Write out the words in the title artwork" });
+});
+
+/** What still has to be finished before a title can go out. Used when saving and again when a schedule comes due. */
+export function premiumPublishProblems(value: {
+  kind: string; body: string[]; mediaUrl?: string | null; imageUrl?: string | null; imageAlt?: string | null; summary: string;
+}) {
+  const problems: Array<{ path: "body" | "mediaUrl" | "imageAlt" | "summary"; message: string }> = [];
+  const container = (premiumContainerKinds as readonly string[]).includes(value.kind);
+  const hasBody = value.body.some((paragraph) => paragraph.trim());
+  if (!container) {
+    if (["investigation", "breaking"].includes(value.kind)) {
+      if (!value.mediaUrl && !hasBody) problems.push({ path: "body", message: "Add article copy or a media source before publishing" });
+    } else if (premiumKindFormat(value.kind) === "article") {
+      if (!hasBody) problems.push({ path: "body", message: "Published written content requires article copy" });
+    } else if (!value.mediaUrl) {
+      problems.push({ path: "mediaUrl", message: "Published audio and video require a media source" });
+    }
+  }
+  if (value.imageUrl && !value.imageAlt?.trim()) problems.push({ path: "imageAlt", message: "Lead media requires accessible alternative text" });
+  return problems;
+}
 
 export const premiumContentInput = z.object({
   kind: z.enum(premiumContentKinds),
@@ -104,18 +160,21 @@ export const premiumContentInput = z.object({
   socialImageUrl: z.url().or(z.literal("")).nullable().optional(),
   noIndex: z.boolean().default(false),
   scheduledAt: z.iso.datetime().nullable().optional(),
+  presentation: premiumPresentationInput.optional(),
+  announced: z.boolean().optional(),
+  availableFrom: z.iso.datetime().nullable().optional(),
+  availableUntil: z.iso.datetime().nullable().optional(),
 }).superRefine((value, context) => {
-  if (value.status === "scheduled" && !value.scheduledAt) {
-    context.addIssue({ code: "custom", path: ["scheduledAt"], message: "Scheduled content requires a publish date and time" });
+  const issue = (path: string, message: string) => context.addIssue({ code: "custom", path: [path], message });
+  if ((reservedPremiumSlugs as readonly string[]).includes(value.slug)) issue("slug", "That address belongs to an NJC+ page. Choose another.");
+  if (value.status === "scheduled" && !value.scheduledAt) issue("scheduledAt", "Scheduled content requires a publish date and time");
+  if (value.availableFrom && value.availableUntil && new Date(value.availableUntil) <= new Date(value.availableFrom)) {
+    issue("availableUntil", "The last day available must be after the first");
   }
-  if (value.imageUrl && !value.imageAlt?.trim()) {
-    context.addIssue({ code: "custom", path: ["imageAlt"], message: "Lead media requires accessible alternative text" });
-  }
-  if (value.status === "published" && premiumKindFormat(value.kind) === "article" && value.body.length === 0) {
-    context.addIssue({ code: "custom", path: ["body"], message: "Published written content requires article copy" });
-  }
-  if (value.status === "published" && premiumKindFormat(value.kind) !== "article" && !value.mediaUrl) {
-    context.addIssue({ code: "custom", path: ["mediaUrl"], message: "Published audio and video require a media source" });
+  if (value.status === "published" || value.status === "scheduled") {
+    for (const problem of premiumPublishProblems(value)) issue(problem.path, problem.message);
+  } else if (value.imageUrl && !value.imageAlt?.trim()) {
+    issue("imageAlt", "Lead media requires accessible alternative text");
   }
 });
 
@@ -124,10 +183,11 @@ export type PremiumContentRecord = typeof premiumContent.$inferSelect;
 export type PremiumTimelineSegmentInput = z.infer<typeof premiumTimelineSegmentInput>;
 export type PremiumPreviewConfigurationInput = z.infer<typeof premiumPreviewConfigurationInput>;
 
-const visualKinds = new Set(["video", "show", "episode", "clip", "series", "miniseries", "investigation", "documentary", "live", "breaking"]);
+const visualKinds = new Set(["film", "video", "show", "episode", "clip", "series", "miniseries", "investigation", "documentary", "live", "breaking"]);
 const audioKinds = new Set(["audio", "podcast", "podcast_episode"]);
 
 export function premiumKindLabel(kind: string) {
+  if (kind === "podcast_episode") return "Podcast episode";
   return kind.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 

@@ -5,11 +5,16 @@ import { premiumSubscriptions, premiumTiers } from "@harborline/backend/schema";
 import { BillingPortalButton } from "@/components/njc-plus/billing-portal-button";
 import { NjcPlusHeader } from "@/components/njc-plus/brand";
 import { getAccountIdentity } from "@/lib/auth";
-import { resolveNjcPlusSurface } from "@/lib/njc-plus";
+import { resolveNjcPlusSurface, resolvePremiumAccess } from "@/lib/njc-plus";
+import { getActiveBetaTesterGrant } from "@/lib/njc-plus-beta";
+import { getSiteOrigin } from "@/lib/origin";
+import { siteConfig } from "@/lib/site";
 import { redirectUnavailableNjcPlus } from "@/lib/njc-plus-routing";
 import { listAccountPreviews } from "@/lib/njc-plus-preview";
 import Link from "next/link";
 import { isNjcPlusFeatureEnabled } from "@/lib/feature-flags";
+
+export const metadata = { title: "Account" };
 
 export default async function NjcPlusAccountPage() {
   if (!(await resolveNjcPlusSurface()).available) redirectUnavailableNjcPlus();
@@ -45,51 +50,38 @@ export default async function NjcPlusAccountPage() {
     ["active", "trialing", "past_due"].includes(subscription.status),
   );
 
+  const grant = await getActiveBetaTesterGrant(user.clerkId);
+  const access = await resolvePremiumAccess(null, user.clerkId);
   return (
     <>
       <NjcPlusHeader />
-      <main className="plus-join">
-        <header className="plus-shell">
-          <p>Account & billing</p>
-          <h1>Your NJC+ membership.</h1>
-          <span>
-            Review the recorded membership state, then use Stripe’s secure
-            customer portal for payment methods, invoices and cancellation.
-          </span>
-        </header>
-        <section className="plus-shell plus-tier-grid">
-          <article className="plus-tier">
-            <p>{active ? active.tierName : "No active paid membership"}</p>
-            <h2>
-              {active
-                ? `${formatMoney(active.priceCents, active.currency)}/${active.interval}`
-                : "NJC+"}
-            </h2>
-            <span>
-              {active
-                ? `Status: ${active.status.replaceAll("_", " ")}${
-                    active.currentPeriodEndsAt
-                      ? ` · Current period ends ${active.currentPeriodEndsAt.toLocaleDateString()}`
-                      : ""
-                  }`
-                : "No current Stripe subscription is connected to this account."}
-            </span>
-            {active?.cancelAtPeriodEnd ? (
-              <p className="plus-checkout-paused">
-                Cancellation is scheduled for the end of the current period.
-              </p>
-            ) : null}
-            {subscriptions.some((subscription) => subscription.providerCustomerId) ? (
-              <BillingPortalButton />
-            ) : null}
-          </article>
+      <main id="main-content" className="plus-form-page">
+        <h1>Account</h1>
+        <p>Signed in as {user.email}.</p>
+        <section>
+          <h2>{active ? active.tierName : grant ? "Beta access" : access.complimentary ? "Complimentary access" : "No membership"}</h2>
+          <p>{active
+            ? `${formatMoney(active.priceCents, active.currency)} a ${active.interval}. ${active.status === "past_due" ? "Your last payment did not go through. Update your payment method to keep access." : active.cancelAtPeriodEnd ? "Cancelled; access continues to the end of the period you have paid for" : "Renews automatically"}${active.currentPeriodEndsAt && active.status !== "past_due" ? `${active.cancelAtPeriodEnd ? ", " : " on "}${day.format(active.currentPeriodEndsAt)}.` : active.status === "past_due" ? "" : "."}`
+            : grant ? `You are testing NJC+ until ${day.format(grant.endsAt)}. ${grant.premiumContentIncluded ? "Your invitation covers the full catalog." : "Your invitation covers selected titles."} Nothing is charged, and access ends by itself.`
+              : access.complimentary ? `Provided by The New Jersey Courier${access.expiresAt ? ` until ${day.format(access.expiresAt)}` : ""}.`
+                : "Your account has no paid membership or beta access."}</p>
+          {subscriptions.some((subscription) => subscription.providerCustomerId) ? <BillingPortalButton /> : null}
+          {!active && !grant && !access.complimentary ? <Link className="plus-button" href="/plus/invite">Use a beta key</Link> : null}
         </section>
-        {previews.length ? <section id="courier-cut" className="plus-shell plus-account-previews"><p>Private early access</p><h2>The Courier Cut</h2><div>{previews.map(({ content, invitation, preview }) => <Link key={invitation.id} href={`/plus/${content.slug}`}><strong>{content.title}</strong><span>{invitation.status.replaceAll("_", " ")}{invitation.expiresAt ? ` · Expires ${invitation.expiresAt.toLocaleDateString()}` : preview.expiresAt ? ` · Expires ${preview.expiresAt.toLocaleDateString()}` : ""}</span></Link>)}</div><Link href="/plus/courier-cut">Open the Courier Cut screening room</Link></section> : null}
+        <section>
+          <h2>Viewing</h2>
+          <nav className="plus-links" aria-label="Your viewing"><Link href="/plus/my-list">My List</Link><Link href="/plus/history">History</Link>{previews.length ? <Link href="/plus/courier-cut">The Courier Cut</Link> : null}</nav>
+        </section>
+        <section>
+          <h2>Sign-in and devices</h2>
+          <nav className="plus-links" aria-label="Account settings"><Link href={`${getSiteOrigin()}/profile`}>Profile and security</Link><Link href={`${getSiteOrigin()}/login/tv`}>Connect a TV</Link></nav>
+        </section>
       </main>
     </>
   );
 }
 
+const day = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: siteConfig.timezone });
 function formatMoney(cents: number, currency: string) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
