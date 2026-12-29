@@ -50,10 +50,11 @@ access and credit changes require a reason and write to `premium_audit_logs`.
 
 ## Intros
 
-Originals can open with one of three short films: NJC Films for films and
-documentaries, NJC for investigations, live coverage and reporting, and NJC+ for
-everything else. NJC+ Studio, Intro, chooses the one that plays in each place.
-A place with none uses the NJC+ intro. A title can opt out on its own page, and
+Originals can open with one of four short films: NJC Films for films and
+documentaries, NJC for investigations, live coverage and reporting, NJC Special
+Report for breaking coverage and any title marked as a special report, and NJC+
+for everything else. NJC+ Studio, Intro, chooses the one that plays in each place.
+A place with none uses the NJC+ intro; special reports try the NJC one first. A title can opt out on its own page, and
 an intro that fails to load never holds up the title behind it. The films' source
 and rights are in `apps/web/design/idents`.
 

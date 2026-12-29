@@ -76,5 +76,25 @@ def films(): # the lighthouse: a horn over dark water, two turns of the lamp, th
     strings(m,[("vln","A5"),("vla","D4"),("vc","D3"),("cb","D2")],t+2.8,1.6,.32,[1,.7,.3],.4,.8)
     for i,(p,o) in enumerate((("A4",2.6),("E5",2.95),("D5",3.3),("D6",3.3))): m.note("harp",n(p),t+o,2.2,.38,.002,1,-.5,1.5)
     m.note("glock",n("D6"),t,2.5,.3,.002,1,.3); m.render("njc-films.wav",.36,3.2,fade=1.1,auto=[(0,0),(4.4,-1),(5.4,-6),(5.85,-7),(5.93,0),(12,0)])
-for f in (njc,plus,films):
+def special(): # the map: a wire-room pulse in D minor, the three notes, then two hard steps down to the title. 9 s
+    m=Mix(9.4); T=(2.4,3.0,3.6); L=4.8; step=.15; pat=["D3","D3","A3","D3","F3","D3","E3","D3"]
+    for i in range(int(4.65/step)):
+        t=.1+i*step; v=.34+.5*min(1,t/4.4); b=("A#" if T[0]<=t+.01<T[1] else "C" if T[1]<=t+.01<T[2] else "G" if 4.2<=t+.01<4.5 else "A" if t+.01>=4.5 else "D"); p=pat[i%8]
+        if b=="C": p={"D3":"C3","A3":"G3","F3":"E3"}.get(p,p)
+        if b=="G": p={"A3":"G3","F3":"G3","E3":"D3"}.get(p,p)
+        if b=="A": p={"D3":"A2","F3":"E3"}.get(p,p)
+        m.note("cspic",n(p),t,.11,v,.002,.12,.4); m.note("laspic",n(p)+12,t,.11,v*.7,.002,.12,.1)
+        if i%4==0: m.note("cspic",n(b+"2"),t,.2,v,.002,.2,.5); m.hit(BD+"bdrum_muted_mf_1.wav",t,.35+.3*t/4.6,0,.7)
+        if i%4 in(0,3) and t>.6: m.note("vspic",n("A5" if b!="C" else "G5"),t,.09,v*.5,.002,.1,-.55)
+    strings(m,[("cb","D2"),("vc","D3"),("vc","A3")],0,2.4,.55,SW); strings(m,[("trem","D5"),("trem","F5")],.9,1.5,.35,SW); m.note("hn",n("A3"),1.2,1.1,.4,.2,.2,-.3,1.5,[.3,.7,1])
+    swell(m,T[0],1.3,.45); m.hit(BD+"bdrum_roll-quietest.wav",0,.4,0,1,0,2.4,.4)
+    for t,d,mel,low,har,v in((T[0],.55,"A4","A#1",["A#2","F3","D4"],.74),(T[1],.55,"E5","C2",["C3","G3","E4"],.78),(T[2],.6,"D5","D2",["D3","A3","F4"],.86),(4.2,.27,"G4","G1",["G2","D3","A#3"],.78),(4.5,.27,"E5","A1",["A2","E3","C#4"],.88)):
+        brass(m,[("tpt",mel)],t,d,v*.75); brass(m,[("hn",mel[:-1]+str(int(mel[-1])-1)),("hn",har[2]),("tbn",har[1]),("tbn",har[0])],t,d,v*.82); brass(m,[("tuba",low[:-1]+"2" if low in("G1",) else low)],t,d,v*.7)
+        strings(m,[("vln",mel),("vln",mel[:-1]+str(int(mel[-1])+1)),("vla",har[2]),("vc",har[1]),("vc",har[0]),("cb",low[:-1]+"2" if low in("G1",) else low)],t,d+.05,v*.8,None,.03,.15); timp(m,{"A#1":"A#2","C2":"C3","D2":"D3","G1":"G2","A1":"A2"}[low],t,.75*v); m.hit(BD+"bdrum_f_1.wav",t,1.1*v,0,1)
+    strings(m,[("trem","D6"),("trem","A5")],T[2],1.2,.6,[.3,.6,1],.1,.08); troll(m,"A2",T[2]+.1,1.12,.9,[.1,.35,1]); swell(m,L,1.5,1.05)
+    H=[1,.93,.82,.62,.36]; d=2.9; brass(m,[("tpt","D5"),("tpt","A4"),("hn","A4"),("hn","F4"),("hn","D4"),("tbn","A3"),("tbn","D3"),("tuba","D2")],L,d,.92,H); strings(m,[("vln","D6"),("vln","D5"),("vln","A5"),("vla","A4"),("vla","F4"),("vc","A3"),("vc","D3"),("cb","D2")],L,d+.4,.92,H,.03,.9)
+    m.hit(CY+"clash/crash_hit_fff_loose_2.wav",L,1.05,-.2,1,0,4,3); m.hit(BD+"bdrum_fff_1.wav",L,1.95); timp(m,"D3",L,1.1); timp(m,"D3",L+.6,.55,3); timp(m,"A2",L+.9,.55,3); timp(m,"D3",L+1.2,.8,4,2); m.hit(BD+"bdrum_f_1.wav",L+1.2,.8)
+    for i in range(12): m.note("cspic",n(pat[i%8]),L+1.2+i*step,.11,.5*(1-i/13),.002,.12,.4)
+    m.dry*=[1.36,1.0]; m.wet*=[1.36,1.0]; m.render("njc-special.wav",.31,2.8,fade=1.0,auto=[(0,-5),(2.3,-5),(3.5,-4.5),(4.15,-5),(4.7,-5.5),(4.75,0),(10,0)])
+for f in (njc,plus,films,special):
     if len(sys.argv)<2 or f.__name__ in sys.argv: f()

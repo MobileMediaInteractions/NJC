@@ -140,6 +140,7 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
             <Check label="NJC+ original" checked={form.isOriginal} onChange={(isOriginal) => patch({ isOriginal })} />
             <Check label="Live now" checked={form.isLive} onChange={(isLive) => patch({ isLive })} />
             <Check label="Breaking coverage" checked={form.isBreaking} onChange={(isBreaking) => patch({ isBreaking })} />
+              {form.isOriginal ? <Check label="Special report" checked={form.presentation.specialReport} onChange={(specialReport) => look({ specialReport })} /> : null}
           </div>
           {!container ? (
             <>
@@ -166,7 +167,7 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
             <div className="desk-checks is-wide">
               <Check label="Has audio description" checked={form.presentation.audioDescription} onChange={(audioDescription) => look({ audioDescription })} />
               <Check label="Has sign language" checked={form.presentation.signLanguage} onChange={(signLanguage) => look({ signLanguage })} />
-              {form.isOriginal ? <Check label={`Open with the ${introSlotNames[introSlotForKind(form.kind)].name} intro${platformIntro ? "" : ", once one is active"}`} checked={form.globalIntroEnabled} onChange={(globalIntroEnabled) => patch({ globalIntroEnabled })} /> : null}
+              {form.isOriginal ? <Check label={`Open with the ${introSlotNames[introSlotForKind(form.kind, form.presentation.specialReport || form.isBreaking)].name} intro${platformIntro ? "" : ", once one is active"}`} checked={form.globalIntroEnabled} onChange={(globalIntroEnabled) => patch({ globalIntroEnabled })} /> : null}
             </div>
             {initial && format === "video" ? <div className="is-wide"><h3>Chapters and markers</h3><p className="composer__hint">Chapters appear in the player. Marking the intro, recap and credits lets viewers skip them.</p><NjcPlusTimelineEditor contentId={initial.id} mediaUrl={form.mediaUrl ?? null} durationMs={form.durationMs ?? null} inheritedIntro={form.isOriginal && form.globalIntroEnabled && platformIntro ? platformIntro : null} /></div> : null}
           </Part>
@@ -323,7 +324,7 @@ function PeopleRows({ label, rolePlaceholder, people, onChange }: { label: strin
 function when(value: string) { return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)); }
 function text(value: unknown) { return typeof value === "string" && value ? value : null; }
 function slugify(value: string) { return value.toLowerCase().trim().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 180).replace(/-$/, ""); }
-function emptyLook(): Look { return { titleLogoUrl: null, titleLogoAlt: null, backdropUrl: null, backdropAlt: null, posterUrl: null, posterAlt: null, trailerUrl: null, trailerPosterUrl: null, trailerCaptionsUrl: null, credits: [], contentNotes: null, language: null, audioDescription: false, signLanguage: false, releaseNote: null, storyIds: [] }; }
+function emptyLook(): Look { return { titleLogoUrl: null, titleLogoAlt: null, backdropUrl: null, backdropAlt: null, posterUrl: null, posterAlt: null, trailerUrl: null, trailerPosterUrl: null, trailerCaptionsUrl: null, credits: [], contentNotes: null, language: null, audioDescription: false, signLanguage: false, specialReport: false, releaseNote: null, storyIds: [] }; }
 /** Every stored field is carried through, including people's roles, so saving never drops what this screen does not show. */
 function fromRecord(record: PremiumContentRecord): Form {
   const known = Object.fromEntries(Object.keys(premiumContentInput.shape).map((key) => [key, (record as Record<string, unknown>)[key]])) as unknown as Form;

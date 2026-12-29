@@ -17,3 +17,10 @@ test("only our own openers have a still", () => {
   assert.equal(introStill("https://cdn.thejerseycourier.com/assets/idents/v1/njc-plus.mp4"), "https://cdn.thejerseycourier.com/assets/idents/v1/njc-plus.jpg");
   assert.equal(introStill("https://example.com/uploads/opener.mp4"), undefined);
 });
+test("a special report opens as one, whatever kind of title it is", () => {
+  const plus = { slot: "njc_plus" }, news = { slot: "news" }, special = { slot: "special" };
+  assert.equal(introSlotForKind("breaking"), "special"); assert.equal(introSlotForKind("documentary", true), "special"); assert.equal(introSlotForKind("investigation", false), "news");
+  assert.equal(chooseIntro([plus, news, special], "investigation", true), special);
+  assert.equal(chooseIntro([plus, news], "investigation", true), news); assert.equal(chooseIntro([plus], "breaking"), plus);
+  assert.equal(chooseIntro([plus, news, special], "investigation"), news);
+});
