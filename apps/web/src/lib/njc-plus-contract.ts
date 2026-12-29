@@ -98,6 +98,7 @@ export const premiumPresentationInput = z.object({
   language: optionalText(80),
   audioDescription: z.boolean().default(false),
   signLanguage: z.boolean().default(false),
+  specialReport: z.boolean().default(false),
   releaseNote: optionalText(120),
   storyIds: z.array(z.uuid()).max(24).default([]),
 }).superRefine((value, context) => {

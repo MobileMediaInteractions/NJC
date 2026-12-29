@@ -1,0 +1,2 @@
+ALTER TABLE "premium_platform_intros" DROP CONSTRAINT "premium_platform_intros_slot_check";--> statement-breakpoint
+ALTER TABLE "premium_platform_intros" ADD CONSTRAINT "premium_platform_intros_slot_check" CHECK ("premium_platform_intros"."slot" in ('njc_plus', 'films', 'news', 'special'));

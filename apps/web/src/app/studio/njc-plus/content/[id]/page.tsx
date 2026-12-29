@@ -29,7 +29,7 @@ export default async function EditTitlePage({ params }: { params: Promise<{ id: 
     db.select().from(premiumContentRevisions).where(eq(premiumContentRevisions.contentId, id.data)).orderBy(desc(premiumContentRevisions.version)).limit(12),
   ]);
   if (!record) notFound();
-  const platformIntro = await getActivePlatformIntro(record.kind);
+  const platformIntro = await getActivePlatformIntro(record.kind, record.presentation.specialReport || record.isBreaking);
   const storyIds = record.presentation.storyIds ?? [];
   const [names, connected] = await Promise.all([
     loadStaffNames(revisions.map((revision) => revision.editorClerkId)),

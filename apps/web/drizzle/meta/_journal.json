@@ -372,6 +372,20 @@
       "when": 1798527711350,
       "tag": "0052_idents_cinema",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798528244012,
+      "tag": "0053_intro_special_slot",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1798528245075,
+      "tag": "0054_ident_special",
+      "breakpoints": true
     }
   ]
 }

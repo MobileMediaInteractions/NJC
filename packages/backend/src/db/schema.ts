@@ -1992,6 +1992,7 @@ export type PremiumTitlePresentation = {
   language?: string | null;
   audioDescription?: boolean;
   signLanguage?: boolean;
+  specialReport?: boolean;
   releaseNote?: string | null;
   storyIds?: string[];
 };
@@ -2111,7 +2112,7 @@ export const premiumPlatformIntros = pgTable(
     index("premium_platform_intros_status_idx").on(table.status, table.updatedAt),
     uniqueIndex("premium_platform_intros_one_active_slot_idx").on(table.slot).where(sql`${table.status} = 'active'`),
     check("premium_platform_intros_status_check", sql`${table.status} in ('inactive', 'active', 'archived')`),
-    check("premium_platform_intros_slot_check", sql`${table.slot} in ('njc_plus', 'films', 'news')`),
+    check("premium_platform_intros_slot_check", sql`${table.slot} in ('njc_plus', 'films', 'news', 'special')`),
     check("premium_platform_intros_duration_check", sql`${table.durationMs} > 0 and ${table.blackGapMs} between 0 and 10000`),
   ],
 );

@@ -2,7 +2,7 @@
   "format": "njc-internal-boundary-register-v2",
   "source": "git tracked and pending repository files",
   "counts": {
-    "trackedFiles": 1775,
+    "trackedFiles": 1783,
     "routeSurfaces": 350,
     "databaseTables": 131,
     "workspaces": 22,
@@ -4460,6 +4460,24 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/cdn/public/assets/idents/v2/njc-special.jpg",
+      "owner": "brand-assets",
+      "classification": "public-static",
+      "disposition": "retain-public-no-private-assets",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/cdn/public/assets/idents/v2/njc-special.mp4",
+      "owner": "brand-assets",
+      "classification": "public-static",
+      "disposition": "retain-public-no-private-assets",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/cdn/public/assets/idents/v2/njc.jpg",
       "owner": "brand-assets",
       "classification": "public-static",
@@ -6593,6 +6611,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/design/idents/web/nj.json",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/design/idents/web/njc.js",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -6603,6 +6630,15 @@
     },
     {
       "file": "apps/web/design/idents/web/plus.js",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/idents/web/special.js",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -7097,6 +7133,24 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/drizzle/0053_intro_special_slot.sql",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/0054_ident_special.sql",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/drizzle/meta/_journal.json",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -7575,6 +7629,24 @@
     },
     {
       "file": "apps/web/drizzle/meta/0052_snapshot.json",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/meta/0053_snapshot.json",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/meta/0054_snapshot.json",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",

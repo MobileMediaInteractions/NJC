@@ -41,7 +41,7 @@ export function NjcPlusPlatformIntros({ media }: { media: GuidedOption[] }) {
           <section key={place} className="desk-section">
             <header><h2>{introSlotNames[place].name}</h2></header>
             <p className="composer__hint">{introSlotNames[place].plays}.</p>
-            {intros === null ? <p className="desk-none">Loading</p> : active ? null : <p className="desk-none">{place === "njc_plus" ? "Nothing is playing. These originals start straight away." : "Nothing is playing here, so the NJC+ intro is used if there is one."}</p>}
+            {intros === null ? <p className="desk-none">Loading</p> : active ? null : <p className="desk-none">{place === "njc_plus" ? "Nothing is playing. These originals start straight away." : `Nothing is playing here, so the ${place === "special" ? "NJC or NJC+" : "NJC+"} intro is used if there is one.`}</p>}
             {[...(active ? [active] : []), ...ready].map((intro) => (
               <div key={intro.id} className="desk-picked">
                 <video src={intro.media.blobUrl} poster={introStill(intro.media.blobUrl)} className="desk-media" controls playsInline preload="metadata" aria-label={intro.title} />

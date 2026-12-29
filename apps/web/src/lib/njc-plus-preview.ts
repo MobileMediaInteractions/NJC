@@ -25,7 +25,7 @@ export async function getContentTimeline(contentId: string) {
   return rows.map((row) => ({ id: row.id, ...premiumTimelineSegmentInput.parse(row) }));
 }
 
-export async function getActivePlatformIntro(kind: string): Promise<PlatformIntroPresentation | null> {
+export async function getActivePlatformIntro(kind: string, specialReport = false): Promise<PlatformIntroPresentation | null> {
   if (!hasDatabase()) return null;
   const rows = await getDb().select({
     id: premiumPlatformIntros.id,
@@ -37,7 +37,7 @@ export async function getActivePlatformIntro(kind: string): Promise<PlatformIntr
   }).from(premiumPlatformIntros)
     .innerJoin(mediaAssets, eq(mediaAssets.id, premiumPlatformIntros.mediaAssetId))
     .where(and(eq(premiumPlatformIntros.status, "active"), eq(mediaAssets.visibility, "public"), isNull(mediaAssets.deletedAt)));
-  const row = chooseIntro(rows, kind);
+  const row = chooseIntro(rows, kind, specialReport);
   return row ? { id: row.id, title: row.title, durationMs: row.durationMs, blackGapMs: row.blackGapMs, src: row.src } : null;
 }
 
@@ -46,11 +46,13 @@ export async function getPlaybackPresentation(content: {
   kind: string;
   isOriginal: boolean;
   globalIntroEnabled: boolean;
+  isBreaking?: boolean;
+  presentation?: { specialReport?: boolean } | null;
 }) {
   const [contentSegments, platformIntro] = await Promise.all([
     getContentTimeline(content.id),
     content.isOriginal && content.globalIntroEnabled
-      ? getActivePlatformIntro(content.kind)
+      ? getActivePlatformIntro(content.kind, content.presentation?.specialReport || content.isBreaking)
       : Promise.resolve(null),
   ]);
   return { contentSegments, platformIntro };
