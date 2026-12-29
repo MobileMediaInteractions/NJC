@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, ilike, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { getDb, hasDatabase } from "@harborline/backend/db";
 import { stories } from "@harborline/backend/schema";
 import type { Story } from "@/lib/types";
@@ -153,6 +153,21 @@ export async function getPublishedStories(options?: {
     return rows.map(normalizeStory);
   } catch (error) {
     console.error("Published stories lookup failed", error);
+    return [];
+  }
+}
+
+export async function getPublishedStoriesByIds(ids: string[]): Promise<Story[]> {
+  if (!ids.length || !hasDatabase()) return [];
+  try {
+    const rows = await getDb()
+      .select()
+      .from(stories)
+      .where(and(eq(stories.status, "published"), inArray(stories.id, ids)))
+      .limit(ids.length);
+    return rows.map(normalizeStory);
+  } catch (error) {
+    console.error("Requested published stories lookup failed", error);
     return [];
   }
 }

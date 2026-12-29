@@ -53,3 +53,44 @@ account.{name,platform,releaseChannel}`; mobile parses `session, code, nonce, ta
 
 - Every story read runs `publishDueStories()` first; if it throws, public pages render empty.
 - Database outage and missing story both look like a 404.
+
+## Studio: security and data integrity
+
+Static findings; reproduce each with a test before or while fixing it.
+
+- [ ] High: any staff role can unpublish or archive NJC+ titles (content PUT checks only the target status)
+- [ ] High: scheduled NJC+ titles skip publish checks; the cron publishes with no revision, audit or revalidation
+- [ ] NJC+ PUT compares `updatedAt` with a value read in the same request, so stale editors overwrite
+- [ ] Story PUT sends no version: a colleague's save is silently lost; revision restore has no guard
+- [ ] Any staff role can replace timelines and trash or change visibility of any media
+- [ ] Media visibility changes the row only, not access to the stored file
+- [ ] Several NJC+ and all finance pages authorize only in a layout; add page-level checks
+
+## Studio: beta access
+
+- [ ] Capacity is counted then inserted without a lock
+- [ ] Expired testers cannot be re-invited: grants stay `active`, and the unique index ignores dates
+- [ ] Resume and update skip status, capacity and eligibility checks, so a revoked grant can be revived
+- [ ] Audit is written after the change, outside a transaction
+- [ ] Repeated credit idempotency key throws instead of returning the original
+
+Plan: one transactional `grantInvitedBeta(tx, ...)` with an advisory lock, used by admin grants and key redemption.
+
+## Studio: NJC+ management gaps
+
+- [ ] No season or episode ordering, artwork variants, title logo, trailers or collection contents
+- [ ] Editing people drops credit roles and ids
+- [ ] No availability windows; revisions are stored but never shown
+- [ ] Shows, series and podcasts cannot publish without a `mediaUrl`
+- [ ] Homepage composer: no delete, date window or preview; automatic module types render nothing
+
+## Studio: newsroom gaps
+
+- [ ] Unlayered `studio-adminlte.css` beats utilities; portalled UI misses Studio tokens
+- [ ] Story lists stop at 200 with no paging; tags allow 20 in the UI but 12 in the schema
+- [ ] No library picker for the lead image; no controls for video, live, exclusive or developing
+- [ ] Media library cannot edit alt text, credit or license; native prompts throughout
+- [ ] "Today" uses the server time zone; exports shown to roles that cannot use them
+- [ ] Module switches are not enforced on the server by settings, NJC+ or story routes
+
+Keep: story approvals and integrity checks, settings revisions, navigation model, command palette.
