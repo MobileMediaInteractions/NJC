@@ -392,10 +392,7 @@ export function NotificationCampaignConsole({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">
-            Audience communications
-          </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">
+          <h1>
             Site notifications
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">

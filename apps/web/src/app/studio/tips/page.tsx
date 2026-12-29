@@ -53,8 +53,7 @@ export default async function StudioTipsPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-primary">Assignment desk</p>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight">News tips</h1>
+            <h1>News tips</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
               Review reader-submitted leads from the production database. Treat
               names, contact details and allegations as sensitive source material.
@@ -62,9 +61,7 @@ export default async function StudioTipsPage() {
           </div>
           <div className="flex gap-2">
             <Badge variant="destructive">{newCount} new</Badge>
-            <Badge variant={databaseConnected ? "secondary" : "outline"}>
-              {databaseConnected ? "Live database" : "Database not connected"}
-            </Badge>
+            {databaseConnected ? null : <Badge variant="outline">Database not connected</Badge>}
           </div>
         </div>
 

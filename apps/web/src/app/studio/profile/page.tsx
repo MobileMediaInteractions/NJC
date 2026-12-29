@@ -31,7 +31,7 @@ export default async function StudioProfilePage() {
   return (
     <StudioShell viewer={viewer}>
       <div className="max-w-5xl">
-        <h1 className="text-3xl font-bold tracking-tight">My profile</h1>
+        <h1>My profile</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Manage how you appear to Courier readers and on published bylines.
         </p>

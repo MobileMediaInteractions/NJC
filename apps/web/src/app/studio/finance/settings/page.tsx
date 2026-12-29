@@ -1,18 +1,17 @@
 import { FinanceSettingsForm } from "@/components/studio/finance-settings-form";
-import { getEmployeeViewer } from "@/lib/employee-auth";
+import { getFinanceViewer } from "@/lib/finance-access";
 import { getFinanceSettings } from "@/lib/finance";
 
 export default async function FinanceSettingsPage() {
-  const viewer = await getEmployeeViewer();
-  const settings = await getFinanceSettings(viewer?.id);
+  const viewer = await getFinanceViewer();
+  // The layout explains the restriction; no financial record is read without the capability.
+  if (!viewer) return null;
+  const settings = await getFinanceSettings(viewer.id);
   return (
     <div className="space-y-7">
       <header>
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">
-          Finance governance
-        </p>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight">
-          Reporting and reserve policy
+        <h1>
+          Finance settings
         </h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
           Set the business reporting context and adviser-approved cash targets

@@ -2,10 +2,21 @@ import type { Metadata } from "next";
 import { BellRing, CalendarDays, CloudLightning, MailOpen } from "lucide-react";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { SiteNotificationControl } from "@/components/site-notification-control";
+import { getResolvedSiteDesign } from "@/lib/site-design";
+import { getSiteConfiguration } from "@/lib/site-settings";
 
 export const metadata: Metadata = { title: "Newsletters & alerts" };
 
-export default function NewsletterPage() {
+export default async function NewsletterPage() {
+  if (await getResolvedSiteDesign(await getSiteConfiguration()) === "v3") return (
+    <div className="v3-page v3-info v3-alerts">
+      <header><h1>Newsletters and alerts</h1><p>Middlesex County news in your inbox or on this device.</p></header>
+      <div className="v3-info__body">
+        <section><h2>The Middlesex Morning</h2><p>Five essential stories, a sharp weather look and one thing worth knowing. You can unsubscribe from any email.</p><NewsletterForm /></section>
+        <SiteNotificationControl />
+      </div>
+    </div>
+  );
   return (
     <div className="container-news py-12">
       <div className="mx-auto max-w-4xl text-center"><p className="eyebrow text-brand-blue">Stay informed</p><h1 className="headline-balance mt-3 text-5xl font-black tracking-[-0.055em] text-brand-navy sm:text-6xl">Local news that meets you where you are.</h1><p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-muted-foreground">Choose a useful briefing—not another noisy inbox. Every Courier email is written and edited for Middlesex County.</p></div>

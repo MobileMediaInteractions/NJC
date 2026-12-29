@@ -1,0 +1,84 @@
+/* Pages that sit outside the news itself: information, forms, weather, notices. */
+.lost { max-width: 44rem; padding: clamp(2.5rem, 9vw, 7rem) clamp(1rem, 6vw, 6rem); }
+body:has(main.lost) { background: #fff; color: #0d1c16; }
+.dark body:has(main.lost) { background: #0b1712; color: #e9f0eb; }
+main.lost { min-height: 100dvh; }
+.lost__name { display: block; margin-bottom: 3rem; font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.045em; }
+.lost h1 { font-family: var(--font-newsreader), Georgia, serif; font-size: clamp(2.4rem, 6vw, 4.5rem); font-weight: 500; line-height: 1; letter-spacing: -0.03em; }
+.lost p { margin-top: 1rem; font-size: 1.1rem; line-height: 1.5; }
+.lost p :is(a, button) { display: inline-flex; min-height: 2.75rem; margin-right: 1.5rem; align-items: center; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.lost form { margin-top: 2rem; }
+.lost form label { font-weight: 600; }
+.lost form div { display: flex; margin-top: 0.4rem; }
+.lost form input { flex: 1; min-width: 0; min-height: 3rem; padding-inline: 0.8rem; border: 1px solid #7d9087; background: var(--background); color: var(--foreground); }
+.lost form button { min-height: 3rem; padding-inline: 1.25rem; background: #173e32; color: #f3f7f4; font-weight: 600; cursor: pointer; }
+
+.site-v3 :is(.v3-info, .v3-weather, .v3-bulletin) { padding-block: clamp(1.5rem, 3vw, 2.5rem) 4rem; }
+.site-v3 :is(.v3-info, .v3-weather, .v3-bulletin, .v3-empty) h1 { max-width: 20ch; font-family: var(--v3-serif); font-size: clamp(2.6rem, 5vw, 4.75rem); font-weight: 500; line-height: 1; letter-spacing: -0.032em; text-wrap: balance; }
+.site-v3 :is(.v3-info, .v3-weather, .v3-bulletin) > header p { max-width: 42rem; margin-top: 0.9rem; font-size: 1.15rem; line-height: 1.5; color: var(--v3-ink-2); }
+.site-v3 :is(.v3-info, .v3-weather, .v3-bulletin) p a { color: var(--v3-link); text-decoration: underline; text-underline-offset: 0.18em; }
+.v3-info__body { max-width: 46rem; margin-top: 2.25rem; font-size: 1.05rem; line-height: 1.65; }
+.v3-info__body > * + * { margin-top: 2.25rem; }
+.v3-info__body h2 { font-family: var(--v3-serif); font-size: 1.75rem !important; font-weight: 550 !important; line-height: 1.15; letter-spacing: -0.02em; color: var(--v3-ink) !important; }
+.v3-info__body h2 + p { margin-top: 0.5rem; }
+.v3-info__body > .grid:has(> a) { display: grid; gap: 0 2rem; }
+.v3-info__body > .grid > a { display: flex; align-items: center; min-height: 3rem; padding: 0; border: 0; border-bottom: 1px solid var(--v3-rule); border-radius: 0; background: none; color: var(--v3-link) !important; font-weight: 550; }
+.v3-info__body > .grid > a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.v3-alerts form { margin-top: 1rem; }
+@media (min-width: 64rem) { .v3-info { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4rem; } .site-v3 .v3-info h1 { font-size: clamp(2.6rem, 4vw, 4.25rem); } .v3-info__body { margin-top: 0.4rem; } }
+
+.v3-weather__alert { margin-top: 1.5rem; padding: 0.9rem 1rem; background: var(--v3-urgent); color: #fff; }
+.dark .v3-weather__alert { background: #8d2f27; }
+.v3-weather__now { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem clamp(1.5rem, 5vw, 5rem); margin-top: 1.75rem; }
+.v3-weather__temp { font-family: var(--v3-serif); font-size: clamp(7rem, 17vw, 15rem); font-weight: 400; line-height: 0.82; letter-spacing: -0.055em; }
+.v3-weather__condition { font-family: var(--v3-serif); font-size: clamp(1.7rem, 3vw, 2.6rem); line-height: 1.1; }
+.v3-weather__now dl { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; margin-top: 1rem; }
+.v3-weather__now dt { color: var(--v3-ink-2); font-size: 0.92rem; }
+.v3-weather__now dd { font-size: 1.15rem; font-weight: 600; }
+.v3-weather section { margin-top: 2.75rem; }
+.v3-weather h2 { padding-top: 0.9rem; border-top: 1px solid var(--v3-ink); font-size: 1.35rem; font-weight: 650; letter-spacing: -0.02em; }
+.v3-weather__hours { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(6.5rem, 1fr); overflow-x: auto; margin-top: 1rem; }
+.v3-weather__hours li { display: flex; flex-direction: column; justify-content: flex-end; min-height: 11rem; padding-right: 0.75rem; }
+.v3-weather__hours li > span { width: 100%; margin-bottom: 0.6rem; border-top: 3px solid var(--v3-link); background: var(--v3-ground-2); }
+.v3-weather__hours strong { font-size: 1.35rem; font-weight: 600; line-height: 1.1; }
+.v3-weather__hours :is(time, small) { color: var(--v3-ink-2); font-size: 0.9rem; line-height: 1.35; }
+.v3-weather__hours small { min-height: 2.7em; }
+.v3-weather__days li { display: grid; grid-template-columns: minmax(7rem, 14rem) minmax(0, 1fr) auto; gap: 0.25rem 1.5rem; padding-block: 0.8rem; border-bottom: 1px solid var(--v3-rule); }
+.v3-weather__days span { color: var(--v3-ink-2); }
+
+.v3-bulletin__list { margin-top: 2rem; border-top: 1px solid var(--v3-ink); }
+.v3-bulletin__list > li { display: grid; gap: 0.4rem 2.5rem; padding-block: 1.4rem; border-bottom: 1px solid var(--v3-rule); }
+.v3-bulletin h2 { font-family: var(--v3-serif); font-size: clamp(1.5rem, 2.3vw, 2.1rem); font-weight: 550; line-height: 1.1; letter-spacing: -0.02em; }
+.v3-bulletin h2 a:hover { text-decoration: underline; text-underline-offset: 0.12em; }
+.v3-bulletin__list div p { display: -webkit-box; max-width: 44rem; margin-top: 0.4rem; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; color: var(--v3-ink-2); line-height: 1.5; }
+.v3-bulletin__when { font-weight: 600; }
+.v3-bulletin__where, .v3-bulletin__where span { color: var(--v3-ink-2); font-size: 0.95rem; }
+.v3-bulletin__where span { display: block; }
+.v3-bulletin__send { display: grid; gap: 1.5rem 4rem; margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--v3-ink); scroll-margin-top: 5rem; }
+.v3-bulletin__send p { max-width: 34rem; margin-top: 0.8rem; color: var(--v3-ink-2); line-height: 1.55; }
+@media (min-width: 60rem) { .v3-bulletin__list > li { grid-template-columns: 12rem minmax(0, 1fr) 14rem; } .v3-bulletin__send { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+
+/* Forms and older sections inside V3. Legacy and V2 keep their own look. */
+.site-v3 main .eyebrow { display: none; }
+.site-v3 main form :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) { min-height: 2.9rem; border: 1px solid var(--input); border-radius: 0; background: var(--v3-ground); color: var(--v3-ink); font-size: 1rem; box-shadow: none; }
+.site-v3 main form label { font-weight: 600; }
+.site-v3 main form :is([class*="rounded-"], [class*="shadow"]):not([type="radio"]) { border-radius: 0; box-shadow: none; }
+.site-v3 main .container-news:not(.v2-saved-page) :is([class*="rounded-"], [class*="shadow"]) { border-radius: 0; box-shadow: none; }
+.site-v3 main .container-news :is(h1, h2) { font-family: var(--v3-serif); font-weight: 500; letter-spacing: -0.028em; line-height: 1.05; }
+.site-v3 main .container-news h1 { font-size: clamp(2.6rem, 5vw, 4.75rem); }
+.site-v3 main .container-news h2 { font-size: clamp(1.7rem, 2.6vw, 2.5rem); }
+.site-v3 main .container-news { max-width: 104rem; padding-inline: var(--v3-gutter); }
+.site-v3 main :is(section, div, p, span)[class*="uppercase"] { text-transform: none; letter-spacing: 0; font-size: 1rem; }
+.site-v3 main section.bg-brand-navy { background: var(--v3-stage); color: var(--v3-stage-ink); }
+.site-v3 main .rounded-full.bg-brand-sky { display: none; }
+.site-v3 main .text-brand-navy { color: var(--v3-ink); }
+.site-v3 main .bg-brand-navy .text-brand-navy { color: #0d1c16; }
+.site-v3 .v2-saved-page { padding-block: clamp(1.5rem, 3vw, 2.5rem) 4rem; }
+.site-v3 .v2-saved-page > header > p { display: none; }
+.site-v3 .v3-alerts .v3-info__body > .bg-brand-navy, .site-v3 .v3-alerts .v3-info__body > section { padding: 0; border: 0; background: none; color: var(--v3-ink); }
+.site-v3 .v3-alerts .v3-info__body > section:last-child { padding-top: 1.25rem; border-top: 1px solid var(--v3-rule); }
+.site-v3 .v3-alerts .v3-info__body > section:last-child :is(p, span) { color: var(--v3-ink-2); font-size: 1.05rem; }
+.site-v3 .v3-alerts .v3-info__body > section:last-child div.rounded-full { display: none; }
+.site-v3 .v3-alerts .v3-info__body > section:last-child button { border-color: var(--v3-ink); background: var(--v3-stage); color: var(--v3-stage-ink); }
+.site-v3 main .container-news > .pointer-events-none.rounded-full { display: none; }
+.site-v3 main h1.text-7xl { font-size: clamp(5rem, 13vw, 12rem); line-height: 0.82; letter-spacing: -0.05em; }

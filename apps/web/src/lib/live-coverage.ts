@@ -48,7 +48,8 @@ export const liveEventUpdateInput = z.object({
   transition: z
     .enum(["schedule", "start", "pause", "resume", "end", "archive"])
     .optional(),
-  confirmation: z.string().trim().max(80).optional(),
+  // Ending a desk repeats its title, so this must allow a full-length title.
+  confirmation: z.string().trim().max(180).optional(),
 });
 
 export const liveTimelineUpdateInput = z.object({

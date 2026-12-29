@@ -1,237 +1,189 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Archive,
-  CalendarClock,
-  CheckCircle2,
-  CirclePause,
-  Edit3,
-  Eye,
-  FileClock,
-  LoaderCircle,
-  Megaphone,
-  Pin,
-  Play,
-  Plus,
-  Radio,
-  RotateCcw,
-  Save,
-  Square,
-  Trash2,
-} from "lucide-react";
-import type {
-  LiveCoverageEvent,
-  LiveCoverageUpdate,
-  LiveUpdateKind,
-} from "@harborline/contracts";
-import { Badge } from "@/components/ui/badge";
+import type { LiveCoverageEvent, LiveCoverageUpdate, LiveUpdateKind } from "@harborline/contracts";
+import { Check, DateInput, Field, NoticeLine, type Notice } from "@/components/studio/desk-form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 
-type StudioUpdate = LiveCoverageUpdate & {
-  status: "draft" | "published" | "retracted";
-  retractedAt: string | null;
-};
-
+type StudioUpdate = LiveCoverageUpdate & { status: "draft" | "published" | "retracted"; retractedAt: string | null };
 type Bundle = { event: LiveCoverageEvent; updates: StudioUpdate[] };
 type Transition = "schedule" | "start" | "pause" | "resume" | "end" | "archive";
+type Send = (key: string, path: string, method: string, body: unknown, done: string, open?: string) => Promise<unknown>;
 
-const updateKinds: Array<{ value: LiveUpdateKind; label: string }> = [
-  { value: "update", label: "Standard update" },
-  { value: "breaking", label: "Breaking development" },
-  { value: "result", label: "Result or decision" },
-  { value: "quote", label: "On-the-record quote" },
-  { value: "context", label: "Context and background" },
-  { value: "media", label: "Photo or video update" },
-  { value: "correction", label: "Correction" },
-];
+const kindNames: Record<LiveUpdateKind, string> = { update: "Update", breaking: "Breaking", result: "Result or decision", quote: "Quote", context: "Background", media: "Photo or video", correction: "Correction" };
+const stateNames: Record<LiveCoverageEvent["status"], string> = { draft: "Draft", scheduled: "Scheduled", live: "Live", paused: "Paused", ended: "Ended", archived: "Archived" };
+const moves: Record<LiveCoverageEvent["status"], Transition[]> = { draft: ["start", "schedule", "archive"], scheduled: ["start", "archive"], live: ["pause", "end"], paused: ["resume", "end"], ended: ["archive"], archived: [] };
+const moveNames: Record<Transition, string> = { schedule: "Schedule", start: "Go live", pause: "Pause", resume: "Resume", end: "End coverage", archive: "Archive" };
+const moveDone: Record<Transition, string> = { schedule: "Scheduled. Readers can see it’s coming.", start: "This desk is live.", pause: "Paused. Readers can still see every update.", resume: "This desk is live again.", end: "Coverage has ended. The timeline stays public.", archive: "Archived." };
+const time = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
 
 export function LiveDeskManager({ initialBundles, canPublish }: { initialBundles: Bundle[]; canPublish: boolean }) {
   const [bundles, setBundles] = useState(initialBundles);
-  const [selectedId, setSelectedId] = useState(initialBundles[0]?.event.id ?? "");
-  const [busy, setBusy] = useState("");
-  const [message, setMessage] = useState("");
+  const [selectedId, setSelectedId] = useState((initialBundles.find((bundle) => bundle.event.status === "live") ?? initialBundles[0])?.event.id ?? "");
   const [creating, setCreating] = useState(false);
-  const [pendingTransition, setPendingTransition] = useState<Transition | null>(null);
-  const [confirmation, setConfirmation] = useState("");
+  const [busy, setBusy] = useState("");
+  const [notice, setNotice] = useState<Notice>(null);
   const selected = bundles.find((bundle) => bundle.event.id === selectedId) ?? null;
 
-  async function refresh(preferredId = selectedId) {
-    const response = await fetch("/api/v1/studio/live", { cache: "no-store" });
-    const payload = (await response.json()) as { data?: Bundle[]; error?: { message?: string } };
-    if (!response.ok || !payload.data) throw new Error(payload.error?.message ?? "Live desks could not be refreshed");
-    setBundles(payload.data);
-    if (payload.data.some((bundle) => bundle.event.id === preferredId)) setSelectedId(preferredId);
-    else setSelectedId(payload.data[0]?.event.id ?? "");
-  }
-
-  async function run(label: string, request: () => Promise<Response>, preferredId = selectedId) {
-    setBusy(label);
-    setMessage("");
+  const send: Send = async (key, path, method, body, done, open) => {
+    setBusy(key); setNotice(null);
     try {
-      const response = await request();
-      const payload = (await response.json()) as { data?: unknown; error?: { message?: string } };
-      if (!response.ok) throw new Error(payload.error?.message ?? "The live-desk action failed");
-      await refresh(preferredId);
-      setMessage("Saved to the live desk.");
+      const response = await fetch(`/api/v1/studio/live${path}`, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const payload = await response.json().catch(() => null) as { data?: { id?: string }; error?: { message?: string } } | null;
+      if (!response.ok || !payload?.data) { setNotice({ tone: "error", text: payload?.error?.message ?? "That wasn’t saved. Nothing changed for readers." }); return null; }
+      setNotice({ tone: "ok", text: done });
+      const fresh = await fetch("/api/v1/studio/live", { cache: "no-store" }).then((next) => next.ok ? next.json() as Promise<{ data: Bundle[] }> : null).catch(() => null);
+      if (fresh) { setBundles(fresh.data); if (open === "new" && payload.data.id) setSelectedId(payload.data.id); }
+      else setNotice({ tone: "error", text: `${done} This page couldn’t refresh, so reload it before making another change.` });
       return payload.data;
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "The live-desk action failed");
-      return null;
-    } finally {
-      setBusy("");
-    }
-  }
+    } catch { setNotice({ tone: "error", text: "Studio could not be reached. Check your connection before posting again." }); return null; }
+    finally { setBusy(""); }
+  };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-primary">Continuous coverage</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">Live Desk</h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Build a verified, minute-by-minute public record without turning a story draft into a stream of silent edits.</p>
+    <>
+      <header className="desk-head"><div><h1>Live desk</h1><p>Minute-by-minute coverage. Every update keeps its time, author and history.</p></div><div className="desk-actions"><Button variant={creating ? "outline" : "default"} onClick={() => setCreating(!creating)}>{creating ? "Cancel" : "New live desk"}</Button></div></header>
+      <NoticeLine notice={notice} />
+      {creating ? <CreateDesk busy={Boolean(busy)} onCreate={async (input) => { if (await send("create", "", "POST", input, "Draft created. Only the newsroom can see it.", "new")) setCreating(false); }} /> : null}
+      {bundles.length ? (
+        <div className="live-desk">
+          <nav className="live-desk__list" aria-label="Live desks">
+            {bundles.map(({ event }) => <button key={event.id} type="button" aria-current={event.id === selectedId || undefined} onClick={() => { setSelectedId(event.id); setNotice(null); }}><strong>{event.title}</strong><span><span className={event.status === "live" ? "is-live" : undefined}>{stateNames[event.status]}</span>, {event.updateCount} {event.updateCount === 1 ? "update" : "updates"}</span></button>)}
+          </nav>
+          {selected ? <Desk key={selected.event.id} bundle={selected} canPublish={canPublish} busy={busy} send={send} /> : null}
         </div>
-        <Button onClick={() => setCreating((value) => !value)}><Plus /> New live desk</Button>
+      ) : creating ? null : <p className="desk-none">There are no live desks. Open one when a story needs updates as it happens.</p>}
+    </>
+  );
+}
+
+function CreateDesk({ busy, onCreate }: { busy: boolean; onCreate: (input: { title: string; description: string; location: string }) => Promise<void> }) {
+  const [form, setForm] = useState({ title: "", description: "", location: "" });
+  const short = form.title.trim().length < 8 || form.description.trim().length < 20;
+  return (
+    <form className="desk-section desk-form mb-8" onSubmit={(event) => { event.preventDefault(); void onCreate(form); }}>
+      <header><h2>New live desk</h2></header>
+      <div className="desk-form__grid">
+        <Field label="Title" hint="At least 8 characters."><input value={form.title} maxLength={180} onChange={(event) => setForm({ ...form, title: event.target.value })} /></Field>
+        <Field label="Place"><input value={form.location} maxLength={120} onChange={(event) => setForm({ ...form, location: event.target.value })} /></Field>
+        <Field wide label="What it covers" hint="At least 20 characters. Readers see this at the top."><textarea rows={3} value={form.description} maxLength={1200} onChange={(event) => setForm({ ...form, description: event.target.value })} /></Field>
       </div>
+      <div className="desk-actions"><Button disabled={busy || short}>{busy ? "Creating" : "Create draft"}</Button></div>
+    </form>
+  );
+}
 
-      {message ? <p role="status" className={`rounded-lg border p-3 text-sm ${/failed|could not|required|cannot|invalid/i.test(message) ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-primary/30 bg-primary/10"}`}>{message}</p> : null}
-      {creating ? <CreateDesk busy={Boolean(busy)} onCancel={() => setCreating(false)} onCreate={async (input) => {
-        const result = await run("create", () => fetch("/api/v1/studio/live", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) }), "");
-        if (result && typeof result === "object" && "id" in result) {
-          setCreating(false);
-          await refresh(String((result as { id: unknown }).id));
-        }
-      }} /> : null}
-
-      <div className="grid min-h-[44rem] gap-5 xl:grid-cols-[17rem_minmax(0,1fr)]">
-        <Card className="self-start xl:sticky xl:top-4">
-          <CardHeader><CardTitle>Coverage desks</CardTitle><CardDescription>{bundles.length} newsroom desk{bundles.length === 1 ? "" : "s"}</CardDescription></CardHeader>
-          <CardContent className="space-y-2">
-            {bundles.map((bundle) => (
-              <button key={bundle.event.id} type="button" onClick={() => { setSelectedId(bundle.event.id); setPendingTransition(null); setConfirmation(""); }} className={`w-full rounded-lg border p-3 text-left transition ${selectedId === bundle.event.id ? "border-primary bg-primary/10 ring-1 ring-primary/30" : "bg-muted/15 hover:bg-muted/35"}`}>
-                <div className="flex items-center justify-between gap-2"><StatusBadge status={bundle.event.status} /><span className="text-xs text-muted-foreground">{bundle.event.updateCount}</span></div>
-                <p className="mt-2 line-clamp-2 text-sm font-bold leading-5">{bundle.event.title}</p>
-                <p className="mt-1 truncate text-xs text-muted-foreground">{formatDate(bundle.event.updatedAt)}</p>
-              </button>
-            ))}
-            {!bundles.length ? <div className="py-10 text-center text-sm text-muted-foreground"><Radio className="mx-auto size-7" /><p className="mt-2">No live desks yet.</p></div> : null}
-          </CardContent>
-        </Card>
-
-        {selected ? (
-          <div className="min-w-0 space-y-5">
-            <DeskHeader bundle={selected} canPublish={canPublish} busy={busy} pendingTransition={pendingTransition} confirmation={confirmation} onConfirmation={setConfirmation} onChooseTransition={setPendingTransition} onTransition={async (transition) => {
-              await run(transition, () => fetch(`/api/v1/studio/live/${selected.event.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ transition, confirmation }) }));
-              setPendingTransition(null);
-              setConfirmation("");
-            }} />
-            <DeskSettings key={`settings-${selected.event.id}`} bundle={selected} canPublish={canPublish} busy={busy} onSave={(values) => run("settings", () => fetch(`/api/v1/studio/live/${selected.event.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values) }))} />
-            <UpdateComposer key={`composer-${selected.event.id}`} event={selected.event} canPublish={canPublish} busy={busy} onSubmit={(values) => run(values.publish ? "publish-update" : "draft-update", () => fetch(`/api/v1/studio/live/${selected.event.id}/updates`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values) }))} />
-            <UpdateQueue key={`queue-${selected.event.id}`} bundle={selected} canPublish={canPublish} busy={busy} onAction={(update, action, extra) => run(`${action}-${update.id}`, () => fetch(`/api/v1/studio/live/${selected.event.id}/updates/${update.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...extra }) }))} />
-          </div>
-        ) : <Card><CardContent className="grid min-h-[32rem] place-items-center text-center text-sm text-muted-foreground"><div><Radio className="mx-auto size-9" /><p className="mt-3">Create or choose a live desk.</p></div></CardContent></Card>}
+function Desk({ bundle, canPublish, busy, send }: { bundle: Bundle; canPublish: boolean; busy: string; send: Send }) {
+  const { event } = bundle;
+  const [confirming, setConfirming] = useState<Transition | null>(null);
+  const [typed, setTyped] = useState("");
+  const open = ["live", "paused"].includes(event.status);
+  const move = async (transition: Transition) => { if (await send(transition, `/${event.id}`, "PATCH", { transition, confirmation: typed }, moveDone[transition])) { setConfirming(null); setTyped(""); } };
+  return (
+    <div className="min-w-0">
+      <h2 className="live-desk__name">{event.title}</h2>
+      <div className="live-desk__state">
+        <p><span className={event.status === "live" ? "is-live" : undefined}>{stateNames[event.status]}</span>{event.scheduledAt && event.status === "scheduled" ? ` for ${time.format(new Date(event.scheduledAt))}` : ""}. <a className="underline underline-offset-4" href={`/live/${event.slug}`} target="_blank" rel="noopener noreferrer">Open the public page</a></p>
+        {canPublish ? <div className="desk-actions">{moves[event.status].map((transition, index) => <Button key={transition} variant={index === 0 && transition !== "archive" && transition !== "pause" ? "default" : "outline"} disabled={Boolean(busy)} onClick={() => { if (transition === "end" || transition === "archive") { setConfirming(transition); setTyped(""); } else void move(transition); }}>{busy === transition ? "One moment" : moveNames[transition]}</Button>)}</div> : null}
       </div>
+      {canPublish ? null : <p className="desk-none">You can write drafts and corrections. A producer or editor puts them live.</p>}
+      {confirming ? (
+        <form className="desk-notice mt-4" data-tone="error" onSubmit={(submit) => { submit.preventDefault(); void move(confirming); }}>
+          <Field label={`Type the title to ${confirming === "end" ? "end this coverage" : "archive this desk"}`} hint={event.title}><input value={typed} onChange={(change) => setTyped(change.target.value)} autoFocus autoComplete="off" /></Field>
+          <div className="desk-actions mt-3"><Button variant="destructive" disabled={typed.trim() !== event.title.trim() || Boolean(busy)}>{moveNames[confirming]}</Button><Button type="button" variant="outline" onClick={() => setConfirming(null)}>Keep it as it is</Button></div>
+        </form>
+      ) : null}
+      {event.status === "archived" || event.status === "ended" ? null : <Composer event={event} open={open} canPublish={canPublish} busy={busy} send={send} />}
+      <Timeline bundle={bundle} open={open} canPublish={canPublish} busy={busy} send={send} />
+      <Settings event={event} canPublish={canPublish} busy={busy} send={send} />
     </div>
   );
 }
 
-function CreateDesk({ busy, onCancel, onCreate }: { busy: boolean; onCancel: () => void; onCreate: (input: { title: string; description: string; location: string }) => Promise<void> }) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [location, setLocation] = useState("");
-  return <Card className="border-primary/35"><CardHeader><CardTitle>Open a new live desk</CardTitle><CardDescription>It begins as a private draft. A producer, editor or administrator must start public coverage.</CardDescription></CardHeader><CardContent className="grid gap-4 lg:grid-cols-2">
-    <Field label="Coverage title"><Input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={180} placeholder="What readers are following" /></Field>
-    <Field label="Location"><Input value={location} onChange={(event) => setLocation(event.target.value)} maxLength={120} placeholder="New Brunswick, NJ" /></Field>
-    <Field label="What this desk covers" className="lg:col-span-2"><Textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={1200} rows={4} placeholder="A concise, public explanation of the event and why it matters." /></Field>
-    <div className="flex gap-2 lg:col-span-2"><Button disabled={busy || title.trim().length < 8 || description.trim().length < 20} onClick={() => void onCreate({ title, description, location })}>{busy ? <LoaderCircle className="animate-spin" /> : <Plus />} Create private draft</Button><Button variant="outline" onClick={onCancel}>Cancel</Button></div>
-  </CardContent></Card>;
+const blank = { kind: "update" as LiveUpdateKind, headline: "", body: "", sourceUrl: "", sourceLabel: "", mediaUrl: "", mediaAlt: "", isPinned: false };
+function Composer({ event, open, canPublish, busy, send }: { event: LiveCoverageEvent; open: boolean; canPublish: boolean; busy: string; send: Send }) {
+  const [form, setForm] = useState(blank);
+  const set = (change: Partial<typeof blank>) => setForm((current) => ({ ...current, ...change }));
+  const ready = form.body.trim().length >= 2 && (!form.mediaUrl.trim() || form.mediaAlt.trim());
+  const post = async (publish: boolean) => {
+    const trimmed = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, typeof value === "string" ? value.trim() || null : value]));
+    if (await send(publish ? "post" : "draft", `/${event.id}/updates`, "POST", { ...trimmed, publish }, publish ? "Posted. Readers can see it now." : "Saved as a draft.")) setForm(blank);
+  };
+  return (
+    <form className="desk-section desk-form mt-6" onSubmit={(submit) => { submit.preventDefault(); void post(open && canPublish); }}>
+      <header><h2>Write an update</h2></header>
+      <div className="desk-form__grid">
+        <Field label="Headline" hint="Optional."><input value={form.headline} maxLength={180} onChange={(change) => set({ headline: change.target.value })} /></Field>
+        <Field label="Kind"><select value={form.kind} onChange={(change) => set({ kind: change.target.value as LiveUpdateKind })}>{Object.entries(kindNames).map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></Field>
+        <Field wide label="What happened"><textarea rows={5} value={form.body} maxLength={8000} onChange={(change) => set({ body: change.target.value })} /></Field>
+      </div>
+      <details className="desk-more"><summary><strong>Source and picture</strong><span>{form.sourceUrl || form.mediaUrl ? "Added" : "Optional"}</span></summary>
+        <div className="desk-form__grid">
+          <Field label="Source address"><input type="url" value={form.sourceUrl} placeholder="https://" onChange={(change) => set({ sourceUrl: change.target.value })} /></Field>
+          <Field label="Name of the source"><input value={form.sourceLabel} maxLength={120} onChange={(change) => set({ sourceLabel: change.target.value })} /></Field>
+          <Field label="Picture or video address"><input type="url" value={form.mediaUrl} placeholder="https://" onChange={(change) => set({ mediaUrl: change.target.value })} /></Field>
+          <Field label="Describe it" hint={form.mediaUrl && !form.mediaAlt.trim() ? "Needed before this can be saved." : undefined}><input value={form.mediaAlt} maxLength={240} onChange={(change) => set({ mediaAlt: change.target.value })} /></Field>
+        </div>
+      </details>
+      <div className="mt-3"><Check label="Pin above the timeline" checked={form.isPinned} onChange={(isPinned) => set({ isPinned })} /></div>
+      <div className="desk-actions">
+        {canPublish && open ? <Button disabled={!ready || Boolean(busy)}>{busy === "post" ? "Posting" : "Post now"}</Button> : null}
+        <Button type="button" variant="outline" disabled={!ready || Boolean(busy)} onClick={() => void post(false)}>{busy === "draft" ? "Saving" : "Save as draft"}</Button>
+      </div>
+      {canPublish && !open ? <p className="desk-none">Go live to post. Drafts saved now will be ready.</p> : null}
+    </form>
+  );
 }
 
-function DeskHeader({ bundle, canPublish, busy, pendingTransition, confirmation, onConfirmation, onChooseTransition, onTransition }: { bundle: Bundle; canPublish: boolean; busy: string; pendingTransition: Transition | null; confirmation: string; onConfirmation: (value: string) => void; onChooseTransition: (value: Transition | null) => void; onTransition: (transition: Transition) => Promise<void> }) {
-  const transitions = availableTransitions(bundle.event.status);
-  return <Card className="overflow-hidden"><div className="border-b-4 border-brand-yellow bg-brand-navy p-5 text-white sm:p-6"><div className="flex flex-wrap items-start justify-between gap-4"><div className="min-w-0"><StatusBadge status={bundle.event.status} inverse /><h2 className="mt-3 text-2xl font-black tracking-[-0.04em] sm:text-3xl">{bundle.event.title}</h2><p className="mt-2 text-sm text-white/65">/{bundle.event.slug} · {bundle.event.updateCount} published updates</p></div><Button asChild variant="outline" className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"><a href={`/live/${bundle.event.slug}`} target="_blank" rel="noopener noreferrer"><Eye /> Public preview</a></Button></div></div><CardContent className="space-y-4 pt-5">
-    <div className="flex flex-wrap gap-2">{transitions.map((transition) => <Button key={transition} variant={transition === "end" || transition === "archive" ? "destructive" : "outline"} disabled={!canPublish || Boolean(busy)} onClick={() => {
-      if (["end", "archive"].includes(transition)) onChooseTransition(transition);
-      else void onTransition(transition);
-    }}>{transitionIcon(transition)}{transitionLabel(transition)}</Button>)}</div>
-    {!canPublish ? <p className="text-xs text-muted-foreground">You can report and prepare drafts. A producer, editor or administrator controls public lifecycle actions.</p> : null}
-    {pendingTransition ? <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4"><p className="text-sm font-bold">Confirm {pendingTransitionLabel(pendingTransition)}</p><p className="mt-1 text-xs text-muted-foreground">Type the exact desk title: <strong>{bundle.event.title}</strong></p><div className="mt-3 flex flex-col gap-2 sm:flex-row"><Input value={confirmation} onChange={(event) => onConfirmation(event.target.value)} aria-label="Exact live desk title confirmation" /><Button variant="destructive" disabled={confirmation !== bundle.event.title || Boolean(busy)} onClick={() => void onTransition(pendingTransition)}>{busy ? <LoaderCircle className="animate-spin" /> : pendingTransition === "end" ? <Square /> : <Archive />} Confirm</Button><Button variant="outline" onClick={() => onChooseTransition(null)}>Cancel</Button></div></div> : null}
-  </CardContent></Card>;
+function Timeline({ bundle, open, canPublish, busy, send }: { bundle: Bundle; open: boolean; canPublish: boolean; busy: string; send: Send }) {
+  const updates = useMemo(() => [...bundle.updates].sort((a, b) => Number(b.status === "draft") - Number(a.status === "draft") || Date.parse(b.publishedAt) - Date.parse(a.publishedAt)), [bundle.updates]);
+  const [editing, setEditing] = useState<{ id: string; mode: "edit" | "retract"; headline: string; body: string; reason: string } | null>(null);
+  const act = (update: StudioUpdate, action: string, body: Record<string, unknown>, done: string) => send(`${action}-${update.id}`, `/${bundle.event.id}/updates/${update.id}`, "PATCH", { action, ...body }, done);
+  return (
+    <section className="desk-section mt-8">
+      <header><h2>Timeline</h2></header>
+      {updates.length ? updates.map((update) => (
+        <article key={update.id} className="live-update" data-state={update.status}>
+          <header><strong>{update.status === "draft" ? "Draft" : update.status === "retracted" ? "Retracted" : "Posted"}</strong><span>{kindNames[update.kind]}</span><time dateTime={update.publishedAt}>{time.format(new Date(update.publishedAt))}</time>{update.revision > 1 ? <span>Revised {update.revision - 1} {update.revision === 2 ? "time" : "times"}</span> : null}{update.isPinned ? <span>Pinned</span> : null}</header>
+          {update.headline ? <h3>{update.headline}</h3> : null}
+          <p>{update.body}</p>
+          {editing?.id === update.id ? (
+            <form onSubmit={(submit) => { submit.preventDefault(); void act(update, editing.mode, editing.mode === "edit" ? { headline: editing.headline.trim() || null, body: editing.body, reason: editing.reason } : { confirmation: "RETRACT", reason: editing.reason }, editing.mode === "edit" ? "Revision saved. The earlier wording is kept." : "Retracted. Readers see that it was withdrawn.").then((done) => { if (done) setEditing(null); }); }}>
+              {editing.mode === "edit" ? <><Field label="Headline"><input value={editing.headline} maxLength={180} onChange={(change) => setEditing({ ...editing, headline: change.target.value })} /></Field><Field label="What happened"><textarea rows={5} value={editing.body} onChange={(change) => setEditing({ ...editing, body: change.target.value })} /></Field></> : null}
+              <Field label={editing.mode === "edit" ? "What changed and why" : "Why it’s being withdrawn"} hint="At least 8 characters. Kept with the update’s history."><input value={editing.reason} maxLength={500} onChange={(change) => setEditing({ ...editing, reason: change.target.value })} /></Field>
+              <div className="desk-actions"><Button size="sm" variant={editing.mode === "retract" ? "destructive" : "default"} disabled={Boolean(busy) || editing.reason.trim().length < 8 || editing.body.trim().length < 2}>{editing.mode === "edit" ? "Save revision" : "Retract it"}</Button><Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}>Cancel</Button></div>
+            </form>
+          ) : update.status === "retracted" ? null : (
+            <div className="media-act">
+              {update.status === "draft" && canPublish && open ? <button type="button" disabled={Boolean(busy)} onClick={() => void act(update, "publish", { reason: "Draft reviewed and approved for the public live timeline" }, "Posted. Readers can see it now.")}>Post now</button> : null}
+              <button type="button" disabled={Boolean(busy)} onClick={() => setEditing({ id: update.id, mode: "edit", headline: update.headline ?? "", body: update.body, reason: "" })}>Edit</button>
+              {update.status === "published" && canPublish ? <><button type="button" disabled={Boolean(busy)} onClick={() => void act(update, update.isPinned ? "unpin" : "pin", { reason: update.isPinned ? "Removed from essential updates" : "Marked as an essential update" }, update.isPinned ? "Unpinned." : "Pinned above the timeline.")}>{update.isPinned ? "Unpin" : "Pin"}</button><button type="button" className="is-final" disabled={Boolean(busy)} onClick={() => setEditing({ id: update.id, mode: "retract", headline: "", body: update.body, reason: "" })}>Retract</button></> : null}
+            </div>
+          )}
+        </article>
+      )) : <p className="desk-none">Nothing has been posted yet.</p>}
+    </section>
+  );
 }
 
-function DeskSettings({ bundle, canPublish, busy, onSave }: { bundle: Bundle; canPublish: boolean; busy: string; onSave: (values: Record<string, unknown>) => Promise<unknown> }) {
-  const event = bundle.event;
-  const [title, setTitle] = useState(event.title);
-  const [description, setDescription] = useState(event.description ?? "");
-  const [location, setLocation] = useState(event.location ?? "");
-  const [streamUrl, setStreamUrl] = useState(event.streamUrl ?? "");
-  const [heroImageUrl, setHeroImageUrl] = useState(event.heroImageUrl ?? "");
-  const [heroImageAlt, setHeroImageAlt] = useState(event.heroImageAlt ?? "");
-  const [scheduledAt, setScheduledAt] = useState(event.scheduledAt ? toLocalDateTime(event.scheduledAt) : "");
-  const [isFeatured, setIsFeatured] = useState(event.isFeatured);
-  return <Card><CardHeader><CardTitle>Desk presentation</CardTitle><CardDescription>Public identity, schedule, verified stream and homepage treatment.</CardDescription></CardHeader><CardContent className="grid gap-4 lg:grid-cols-2">
-    <Field label="Title"><Input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={180} /></Field>
-    <Field label="Location"><Input value={location} onChange={(event) => setLocation(event.target.value)} maxLength={120} /></Field>
-    <Field label="Description" className="lg:col-span-2"><Textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={4} maxLength={1200} /></Field>
-    <Field label="Scheduled start"><Input type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} /></Field>
-    <Field label="HTTPS live stream"><Input type="url" value={streamUrl} onChange={(event) => setStreamUrl(event.target.value)} placeholder="https://" /></Field>
-    <Field label="Hero image URL"><Input type="url" value={heroImageUrl} onChange={(event) => setHeroImageUrl(event.target.value)} placeholder="https://" /></Field>
-    <Field label="Hero image description"><Input value={heroImageAlt} onChange={(event) => setHeroImageAlt(event.target.value)} maxLength={240} /></Field>
-    <label className="flex items-center justify-between gap-4 rounded-lg border bg-muted/20 p-4 lg:col-span-2"><span><span className="block text-sm font-bold">Feature this desk</span><span className="mt-1 block text-xs text-muted-foreground">Makes this the single live-coverage priority on public surfaces.</span></span><Switch checked={isFeatured} onCheckedChange={setIsFeatured} disabled={!canPublish} /></label>
-    <div className="lg:col-span-2"><Button disabled={Boolean(busy) || title.trim().length < 8 || description.trim().length < 20} onClick={() => void onSave({ title, description, location, streamUrl, heroImageUrl, heroImageAlt, scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null, isFeatured })}>{busy === "settings" ? <LoaderCircle className="animate-spin" /> : <Save />} Save presentation</Button></div>
-  </CardContent></Card>;
+function Settings({ event, canPublish, busy, send }: { event: LiveCoverageEvent; canPublish: boolean; busy: string; send: Send }) {
+  const [form, setForm] = useState({ title: event.title, description: event.description ?? "", location: event.location ?? "", streamUrl: event.streamUrl ?? "", heroImageUrl: event.heroImageUrl ?? "", heroImageAlt: event.heroImageAlt ?? "", scheduledAt: event.scheduledAt ?? null as string | null, isFeatured: event.isFeatured });
+  const set = (change: Partial<typeof form>) => setForm((current) => ({ ...current, ...change }));
+  const short = form.title.trim().length < 8 || form.description.trim().length < 20;
+  return (
+    <form className="desk-section desk-form mt-8" onSubmit={(submit) => { submit.preventDefault(); void send("settings", `/${event.id}`, "PATCH", { ...form, streamUrl: form.streamUrl.trim() || null, heroImageUrl: form.heroImageUrl.trim() || null, heroImageAlt: form.heroImageAlt.trim() || null, location: form.location.trim() || null }, "Desk details saved."); }}>
+      <header><h2>Desk details</h2></header>
+      <div className="desk-form__grid">
+        <Field label="Title"><input value={form.title} maxLength={180} onChange={(change) => set({ title: change.target.value })} /></Field>
+        <Field label="Place"><input value={form.location} maxLength={120} onChange={(change) => set({ location: change.target.value })} /></Field>
+        <Field wide label="What it covers"><textarea rows={3} value={form.description} maxLength={1200} onChange={(change) => set({ description: change.target.value })} /></Field>
+        <Field label="Starts" hint="Your local time."><DateInput value={form.scheduledAt} onChange={(scheduledAt) => set({ scheduledAt })} /></Field>
+        <Field label="Video stream address"><input type="url" placeholder="https://" value={form.streamUrl} onChange={(change) => set({ streamUrl: change.target.value })} /></Field>
+        <Field label="Main picture address"><input type="url" placeholder="https://" value={form.heroImageUrl} onChange={(change) => set({ heroImageUrl: change.target.value })} /></Field>
+        <Field label="Describe the picture"><input value={form.heroImageAlt} maxLength={240} onChange={(change) => set({ heroImageAlt: change.target.value })} /></Field>
+      </div>
+      <div className="mt-3"><Check label="Make this the lead live desk on the front page" checked={form.isFeatured} disabled={!canPublish} onChange={(isFeatured) => set({ isFeatured })} /></div>
+      <div className="desk-actions"><Button variant="outline" disabled={short || Boolean(busy)}>{busy === "settings" ? "Saving" : "Save details"}</Button></div>
+    </form>
+  );
 }
-
-function UpdateComposer({ event, canPublish, busy, onSubmit }: { event: LiveCoverageEvent; canPublish: boolean; busy: string; onSubmit: (values: Record<string, unknown>) => Promise<unknown> }) {
-  const [kind, setKind] = useState<LiveUpdateKind>("update");
-  const [headline, setHeadline] = useState("");
-  const [body, setBody] = useState("");
-  const [sourceUrl, setSourceUrl] = useState("");
-  const [sourceLabel, setSourceLabel] = useState("");
-  const [mediaUrl, setMediaUrl] = useState("");
-  const [mediaAlt, setMediaAlt] = useState("");
-  const [isPinned, setIsPinned] = useState(false);
-  const canPublishNow = canPublish && ["live", "paused"].includes(event.status);
-  async function submit(publish: boolean) {
-    const result = await onSubmit({ kind, headline, body, sourceUrl, sourceLabel, mediaUrl, mediaAlt, isPinned, publish });
-    if (result) { setHeadline(""); setBody(""); setSourceUrl(""); setSourceLabel(""); setMediaUrl(""); setMediaAlt(""); setIsPinned(false); }
-  }
-  return <Card className="border-primary/30"><CardHeader><CardTitle className="flex items-center gap-2"><Megaphone className="size-5 text-primary" /> Post to the timeline</CardTitle><CardDescription>Every public update is timestamped, attributed and revision-tracked. Save uncertain copy as a draft.</CardDescription></CardHeader><CardContent className="grid gap-4 lg:grid-cols-2">
-    <Field label="Update type"><select value={kind} onChange={(event) => setKind(event.target.value as LiveUpdateKind)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">{updateKinds.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></Field>
-    <Field label="Headline (optional)"><Input value={headline} onChange={(event) => setHeadline(event.target.value)} maxLength={180} placeholder="The development in one line" /></Field>
-    <Field label="Verified update" className="lg:col-span-2"><Textarea value={body} onChange={(event) => setBody(event.target.value)} rows={7} maxLength={8000} placeholder="Write what changed, what is confirmed, and what readers need to know next." /></Field>
-    <Field label="Source URL"><Input type="url" value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} placeholder="https://" /></Field>
-    <Field label="Source label"><Input value={sourceLabel} onChange={(event) => setSourceLabel(event.target.value)} maxLength={120} placeholder="Official results" /></Field>
-    <Field label="Media URL"><Input type="url" value={mediaUrl} onChange={(event) => setMediaUrl(event.target.value)} placeholder="https://" /></Field>
-    <Field label="Media description"><Input value={mediaAlt} onChange={(event) => setMediaAlt(event.target.value)} maxLength={240} /></Field>
-    <label className="flex items-center justify-between gap-4 rounded-lg border bg-muted/20 p-4 lg:col-span-2"><span><span className="block text-sm font-bold">Pin as essential</span><span className="mt-1 block text-xs text-muted-foreground">Keeps this development above the chronological stream.</span></span><Switch checked={isPinned} onCheckedChange={setIsPinned} /></label>
-    <div className="flex flex-wrap gap-2 lg:col-span-2"><Button variant="outline" disabled={Boolean(busy) || body.trim().length < 2} onClick={() => void submit(false)}>{busy === "draft-update" ? <LoaderCircle className="animate-spin" /> : <FileClock />} Save draft</Button><Button disabled={Boolean(busy) || body.trim().length < 2 || !canPublishNow} onClick={() => void submit(true)}>{busy === "publish-update" ? <LoaderCircle className="animate-spin" /> : <Radio />} Publish to live desk</Button>{!canPublishNow ? <p className="basis-full text-xs text-muted-foreground">Publishing becomes available to producers, editors and administrators after the desk starts. Drafting remains available.</p> : null}</div>
-  </CardContent></Card>;
-}
-
-function UpdateQueue({ bundle, canPublish, busy, onAction }: { bundle: Bundle; canPublish: boolean; busy: string; onAction: (update: StudioUpdate, action: "publish" | "edit" | "pin" | "unpin" | "retract", extra: Record<string, unknown>) => Promise<unknown> }) {
-  const updates = useMemo(() => [...bundle.updates].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)), [bundle.updates]);
-  const [editId, setEditId] = useState<string | null>(null);
-  const [editBody, setEditBody] = useState("");
-  const [reason, setReason] = useState("");
-  const [retractId, setRetractId] = useState<string | null>(null);
-  const [retractConfirmation, setRetractConfirmation] = useState("");
-  return <Card><CardHeader><CardTitle>Update queue</CardTitle><CardDescription>Draft, published and retracted material with correction-safe controls.</CardDescription></CardHeader><CardContent className="space-y-3">
-    {updates.map((update) => <article key={update.id} className={`rounded-lg border p-4 ${update.status === "retracted" ? "opacity-55" : update.isPinned ? "border-brand-yellow bg-brand-yellow/5" : "bg-muted/10"}`}><div className="flex flex-wrap items-center gap-2"><Badge variant={update.status === "published" ? "default" : update.status === "draft" ? "secondary" : "destructive"}>{update.status}</Badge><Badge variant="outline">{update.kind}</Badge>{update.isPinned ? <Pin className="size-3.5 text-brand-yellow" /> : null}<span className="ml-auto text-xs text-muted-foreground">v{update.revision} · {formatDate(update.publishedAt)}</span></div>{update.headline ? <h3 className="mt-3 font-bold">{update.headline}</h3> : null}<p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{update.body}</p>{editId === update.id ? <div className="mt-4 space-y-3 rounded-lg border bg-background p-3"><Textarea value={editBody} onChange={(event) => setEditBody(event.target.value)} rows={5} /><Input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Required reason for the revision" /><div className="flex gap-2"><Button size="sm" disabled={editBody.trim().length < 2 || reason.trim().length < 8 || Boolean(busy)} onClick={async () => { const result = await onAction(update, "edit", { body: editBody, reason }); if (result) { setEditId(null); setReason(""); } }}><Save /> Save revision</Button><Button size="sm" variant="outline" onClick={() => setEditId(null)}>Cancel</Button></div></div> : null}{retractId === update.id ? <div className="mt-4 space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3"><Input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Required public-record reason" /><Input value={retractConfirmation} onChange={(event) => setRetractConfirmation(event.target.value)} placeholder="Type RETRACT" /><div className="flex gap-2"><Button size="sm" variant="destructive" disabled={retractConfirmation !== "RETRACT" || reason.trim().length < 8 || Boolean(busy)} onClick={async () => { const result = await onAction(update, "retract", { confirmation: retractConfirmation, reason }); if (result) { setRetractId(null); setReason(""); setRetractConfirmation(""); } }}><Trash2 /> Retract update</Button><Button size="sm" variant="outline" onClick={() => setRetractId(null)}>Cancel</Button></div></div> : null}<div className="mt-4 flex flex-wrap gap-2">{update.status === "draft" && canPublish && ["live", "paused"].includes(bundle.event.status) ? <Button size="sm" onClick={() => void onAction(update, "publish", { reason: "Draft reviewed and approved for the public live timeline" })}><CheckCircle2 /> Publish</Button> : null}{update.status !== "retracted" ? <Button size="sm" variant="outline" onClick={() => { setEditId(update.id); setEditBody(update.body); setReason(""); }}><Edit3 /> Edit</Button> : null}{update.status === "published" && canPublish ? <Button size="sm" variant="outline" onClick={() => void onAction(update, update.isPinned ? "unpin" : "pin", { reason: update.isPinned ? "Removed from essential updates" : "Marked as an essential update" })}><Pin /> {update.isPinned ? "Unpin" : "Pin"}</Button> : null}{update.status === "published" && canPublish ? <Button size="sm" variant="destructive" onClick={() => { setRetractId(update.id); setReason(""); setRetractConfirmation(""); }}><Trash2 /> Retract</Button> : null}</div></article>)}
-    {!updates.length ? <div className="py-12 text-center text-sm text-muted-foreground"><Megaphone className="mx-auto size-7" /><p className="mt-2">No timeline updates yet.</p></div> : null}
-  </CardContent></Card>;
-}
-
-function Field({ label, className = "", children }: { label: string; className?: string; children: React.ReactNode }) { return <Label className={`space-y-2 ${className}`}><span>{label}</span>{children}</Label>; }
-function StatusBadge({ status, inverse = false }: { status: LiveCoverageEvent["status"]; inverse?: boolean }) { return <Badge variant={status === "live" ? "destructive" : status === "paused" ? "secondary" : "outline"} className={`capitalize ${inverse && status !== "live" ? "border-white/30 bg-white/10 text-white" : ""}`}>{status === "live" ? <Radio className="animate-pulse" /> : null}{status}</Badge>; }
-function availableTransitions(status: LiveCoverageEvent["status"]): Transition[] { return status === "draft" ? ["schedule", "start", "archive"] : status === "scheduled" ? ["start", "archive"] : status === "live" ? ["pause", "end"] : status === "paused" ? ["resume", "end"] : status === "ended" ? ["archive"] : []; }
-function transitionLabel(value: Transition) { return ({ schedule: "Schedule", start: "Start live", pause: "Pause", resume: "Resume", end: "End coverage", archive: "Archive" } as const)[value]; }
-function pendingTransitionLabel(value: Transition) { return value === "end" ? "ending public coverage" : "archiving this desk"; }
-function transitionIcon(value: Transition) { return value === "schedule" ? <CalendarClock /> : value === "start" || value === "resume" ? value === "resume" ? <RotateCcw /> : <Play /> : value === "pause" ? <CirclePause /> : value === "end" ? <Square /> : <Archive />; }
-function formatDate(value: string) { return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(value)); }
-function toLocalDateTime(value: string) { const date = new Date(value); const offset = date.getTimezoneOffset() * 60_000; return new Date(date.getTime() - offset).toISOString().slice(0, 16); }

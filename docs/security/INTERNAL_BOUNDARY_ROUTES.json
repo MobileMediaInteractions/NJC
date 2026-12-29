@@ -2,12 +2,12 @@
   "format": "njc-internal-boundary-register-v2",
   "source": "git tracked and pending repository files",
   "counts": {
-    "trackedFiles": 1583,
+    "trackedFiles": 1590,
     "routeSurfaces": 329,
     "databaseTables": 120,
     "workspaces": 22,
     "todoMarkerFiles": 9,
-    "testFixtureFiles": 121,
+    "testFixtureFiles": 122,
     "generatedFiles": 38
   },
   "workspaces": [
@@ -6948,6 +6948,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/(site)/error.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/(site)/latest/page.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -7003,6 +7012,15 @@
     },
     {
       "file": "apps/web/src/app/(site)/newsletter/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/(site)/not-found.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -9360,6 +9378,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/site-v3-pages.css",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/site-v3.css",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -10557,6 +10584,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/components/site-v3/community-v3.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/components/site-v3/home-v3.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -10612,6 +10648,15 @@
     },
     {
       "file": "apps/web/src/components/site-v3/watch-v3.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/site-v3/weather-v3.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -11890,6 +11935,15 @@
     },
     {
       "file": "apps/web/src/lib/feature-flags.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/finance-access.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -13654,6 +13708,15 @@
     },
     {
       "file": "apps/web/tests/studio-auth-routing.test.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": true,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/tests/studio-desks.test.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",

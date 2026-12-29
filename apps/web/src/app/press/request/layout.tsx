@@ -17,14 +17,14 @@ export const metadata: Metadata = {
 
 export default function PressPortalLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#f4f0e7] text-[#11281f]">
+    <div className="min-h-screen bg-[#edf2ee] text-[#11281f]">
       <header className="border-b border-[#173e32]/15 bg-[#102e25] text-white">
         <div className="mx-auto flex max-w-[1480px] items-center justify-between gap-6 px-5 py-4 sm:px-8 lg:px-12">
           <Link href="/" className="flex items-center gap-3" aria-label="NJ Courier Press and Media home">
             <Image src={brandAssets.mark} width={42} height={42} alt="" className="size-10" />
-            <span><strong className="block text-sm tracking-tight">THE NEW JERSEY COURIER</strong><span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-white/55">Press &amp; Media</span></span>
+            <span><strong className="block text-sm tracking-tight">The New Jersey Courier</strong><span className="block text-xs font-semibold text-white/55">Press &amp; Media</span></span>
           </Link>
-          <nav className="flex items-center gap-5 text-xs font-semibold uppercase tracking-[0.12em] text-white/70">
+          <nav className="flex items-center gap-5 text-xs font-semibold text-white/70">
             <Link href="/press" className="hover:text-white">Press kit</Link>
             <Link href="/" className="hidden hover:text-white sm:block">Courier home</Link>
           </nav>

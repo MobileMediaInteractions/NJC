@@ -20,11 +20,7 @@ export default async function StudioCommandsPage() {
     <StudioShell viewer={viewer}>
       <div className="mx-auto max-w-6xl space-y-7">
         <header>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">Studio help</Badge>
-            <Badge variant="outline">Role-aware</Badge>
-          </div>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight">
+          <h1>
             Commands and guarded actions
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">

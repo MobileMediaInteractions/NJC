@@ -25,7 +25,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getEmployeeViewer } from "@/lib/employee-auth";
+import { getFinanceViewer } from "@/lib/finance-access";
 import { loadFinanceDashboard } from "@/lib/finance";
 import { calculateRevenueOpportunity } from "@/lib/finance-model";
 import { getTrafficAnalyticsSummary } from "@/lib/traffic-analytics";
@@ -35,13 +35,15 @@ export default async function FinancePage({
 }: {
   searchParams: Promise<{ range?: string }>;
 }) {
-  const viewer = await getEmployeeViewer();
+  const viewer = await getFinanceViewer();
+  // The layout explains the restriction; no financial record is read without the capability.
+  if (!viewer) return null;
   const { range } = await searchParams;
   const period = financeRange(range);
   const [data, traffic] = await Promise.all([
     loadFinanceDashboard({
       ...period,
-      actorClerkId: viewer?.id,
+      actorClerkId: viewer.id,
     }),
     getTrafficAnalyticsSummary(),
   ]);
@@ -70,11 +72,8 @@ export default async function FinancePage({
     <div className="space-y-7">
       <header className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">
-            Finance & revenue operations
-          </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">
-            Financial control room
+          <h1>
+            Finance
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
             Provider-settled revenue, fees, refunds, disputes, expenses,
@@ -169,10 +168,10 @@ export default async function FinancePage({
 
       <section className="grid gap-6 xl:grid-cols-[1.15fr_.85fr]">
         <Card className="overflow-hidden">
-          <CardHeader className="bg-[#102f25] text-white">
+          <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Target className="size-5 text-brand-yellow" />
-              Current revenue versus configured opportunity
+              Revenue against your targets
             </CardTitle>
             <CardDescription className="text-white/60">
               Actual ledger receipts are compared with editable advertising,

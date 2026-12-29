@@ -339,7 +339,7 @@ export function StudioShellClient({
               <div className="mx-auto grid min-h-[60vh] max-w-2xl place-items-center text-center">
                 <div className="p-8">
                   <SlidersHorizontal className="mx-auto size-9 text-primary" />
-                  <h1 className="mt-4 text-2xl font-bold">
+                  <h1>
                     This workspace is paused
                   </h1>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">

@@ -30,7 +30,7 @@ export async function GET(request: Request) {
   const parsed = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!parsed.success) return NextResponse.json({ error: { code: "invalid_query", message: "Check the media filters" } }, { status: 400 });
   const query = parsed.data;
-  const usage = getDb().select({ assetId: mediaAssetUsages.assetId, value: count() }).from(mediaAssetUsages).groupBy(mediaAssetUsages.assetId).as("media_usage");
+  const usage = getDb().select({ assetId: mediaAssetUsages.assetId, value: count().as("value") }).from(mediaAssetUsages).groupBy(mediaAssetUsages.assetId).as("media_usage");
   const conditions = [];
   if (query.q) conditions.push(ilike(mediaAssets.filename, `%${query.q}%`));
   if (query.type !== "all") conditions.push(ilike(mediaAssets.mimeType, `${query.type === "document" ? "application" : query.type}/%`));

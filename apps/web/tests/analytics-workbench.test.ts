@@ -11,7 +11,8 @@ test("the analytics workspace renders at every supported viewport", async () => 
   const source = await readFile(workbenchPath, "utf8");
 
   assert.match(source, /min-h-\[42rem\]/);
-  assert.match(source, /sm:grid-cols-4/);
+  // The view tabs scroll sideways on a phone instead of wrapping into a grid.
+  assert.match(source, /className="desk-tabs/);
   assert.doesNotMatch(source, /Analytics needs a larger workspace/);
   assert.doesNotMatch(source, /lg:hidden/);
 });

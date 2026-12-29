@@ -138,12 +138,8 @@ export function LegalCenterManager({
   return (
     <div className="mx-auto w-full max-w-6xl space-y-7">
       <div>
-        <div className="flex items-center gap-2">
-          <Badge variant="secondary">Administrator only</Badge>
-          <Badge variant="outline">Audited revisions</Badge>
-        </div>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight">
-          Legal center publishing
+        <h1>
+          Legal notices
         </h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
           Add notices to the public Legal and Trust Center without rewriting

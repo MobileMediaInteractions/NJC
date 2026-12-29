@@ -169,7 +169,7 @@ export function LinkInBioManager({
       <header className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-bold tracking-tight">Link in Bio</h1>
+            <h1>Link in Bio</h1>
             <Badge variant={enabled ? "secondary" : "outline"}>{enabled ? "Public" : "Disabled in configuration"}</Badge>
           </div>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Choose published reporting, control its public order, and copy a source-aware profile URL for each social platform. Article links and slugs are populated automatically.</p>
