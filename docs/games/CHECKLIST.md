@@ -30,7 +30,7 @@ A living list. Ticked means built and checked locally, with the evidence named.
 - [x] Rewards catalog, conversion, simulator
 - [x] Consent-aware measurement
 - [x] Verification matrix and human playtest script
-- [ ] Release
+- [x] Release (2026-12-29, `6c0fa2a`)
 
 ## Overprint in 3D: decision
 
