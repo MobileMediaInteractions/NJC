@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { PublicLink } from "@/components/studio/public-link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { TipDraft } from "@/lib/tip-text";
@@ -20,7 +20,7 @@ export function TipPublisher({ id, draft, removed, live }: { id: string; draft: 
   }
   return (
     <div className="tip-publish">
-      <div className="tip-publish__row">{open ? null : <button type="button" className={isPublic ? "" : "is-main"} onClick={() => setOpen(true)}>{isPublic ? "Edit public tip" : "Publish tip"}</button>}{isPublic ? <><Link href={`/tips/${live!.slug}`} target="_blank">See it on the site</Link><button type="button" disabled={busy} onClick={() => void send("DELETE")}>Take it down</button></> : null}<span role="status">{said}</span></div>
+      <div className="tip-publish__row">{open ? null : <button type="button" className={isPublic ? "" : "is-main"} onClick={() => setOpen(true)}>{isPublic ? "Edit public tip" : "Publish tip"}</button>}{isPublic ? <><PublicLink href={`/tips/${live!.slug}`} target="_blank">See it on the site</PublicLink><button type="button" disabled={busy} onClick={() => void send("DELETE")}>Take it down</button></> : null}<span role="status">{said}</span></div>
       {open ? <form onSubmit={(event) => { event.preventDefault(); void send("POST"); }}>
         <p>The sender’s name and email are never published.{removed.length ? ` We also took ${removed.join(" and ")} out of the text.` : ""} Read it through for anything else that could identify them.</p>
         <label>Headline<input value={value.headline} required minLength={4} maxLength={180} onChange={(event) => setValue({ ...value, headline: event.target.value })} /></label>

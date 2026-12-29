@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicLink } from "@/components/studio/public-link";
 import { useMemo, useState } from "react";
 import type { LiveCoverageEvent, LiveCoverageUpdate, LiveUpdateKind } from "@harborline/contracts";
 import { Check, DateInput, Field, NoticeLine, type Notice } from "@/components/studio/desk-form";
@@ -82,7 +83,7 @@ function Desk({ bundle, canPublish, busy, send }: { bundle: Bundle; canPublish: 
     <div className="min-w-0">
       <h2 className="live-desk__name">{event.title}</h2>
       <div className="live-desk__state">
-        <p><span className={event.status === "live" ? "is-live" : undefined}>{stateNames[event.status]}</span>{event.scheduledAt && event.status === "scheduled" ? ` for ${time.format(new Date(event.scheduledAt))}` : ""}. <a className="underline underline-offset-4" href={`/live/${event.slug}`} target="_blank" rel="noopener noreferrer">Open the public page</a></p>
+        <p><span className={event.status === "live" ? "is-live" : undefined}>{stateNames[event.status]}</span>{event.scheduledAt && event.status === "scheduled" ? ` for ${time.format(new Date(event.scheduledAt))}` : ""}. <PublicLink className="underline underline-offset-4" href={`/live/${event.slug}`} target="_blank" rel="noopener noreferrer">Open the public page</PublicLink></p>
         {canPublish ? <div className="desk-actions">{moves[event.status].map((transition, index) => <Button key={transition} variant={index === 0 && transition !== "archive" && transition !== "pause" ? "default" : "outline"} disabled={Boolean(busy)} onClick={() => { if (transition === "end" || transition === "archive") { setConfirming(transition); setTyped(""); } else void move(transition); }}>{busy === transition ? "One moment" : moveNames[transition]}</Button>)}</div> : null}
       </div>
       {canPublish ? null : <p className="desk-none">You can write drafts and corrections. A producer or editor puts them live.</p>}

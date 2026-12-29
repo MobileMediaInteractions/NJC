@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicLink } from "@/components/studio/public-link";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -91,7 +92,7 @@ function QueueRow({ story, canDelete, canReview }: { story: StudioStoryRow; canD
       <td><time dateTime={story.updatedAt}>{story.updatedLabel}</time></td>
       <td><div>
         <Link href={href}>{review ? "Review" : edit ? "Edit" : "Open"}<span className="sr-only"> {story.headline}</span></Link>
-        {story.status === "published" ? <a href={`/story/${story.slug}`} target="_blank" rel="noopener noreferrer">View<span className="sr-only"> {story.headline} on the site</span></a> : null}
+        {story.status === "published" ? <PublicLink href={`/story/${story.slug}`} target="_blank" rel="noopener noreferrer">View<span className="sr-only"> {story.headline} on the site</span></PublicLink> : null}
         {canDelete ? <StoryDeleteButton id={story.id} headline={story.headline} published={story.status === "published"} /> : null}
       </div></td>
     </tr>

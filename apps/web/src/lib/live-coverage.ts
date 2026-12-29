@@ -206,7 +206,8 @@ export async function getPublicLiveEvent(
     .limit(1);
   if (!event) return null;
 
-  const publishedRows = await getDb()
+  // The newest 500, oldest first, so a long event never stops showing new updates.
+  const publishedRows = (await getDb()
     .select()
     .from(liveEventUpdates)
     .where(
@@ -215,8 +216,8 @@ export async function getPublicLiveEvent(
         eq(liveEventUpdates.status, "published"),
       ),
     )
-    .orderBy(asc(liveEventUpdates.publishedAt), asc(liveEventUpdates.createdAt))
-    .limit(500);
+    .orderBy(desc(liveEventUpdates.publishedAt), desc(liveEventUpdates.createdAt))
+    .limit(500)).reverse();
   const changedRows = options?.after
     ? await getDb()
         .select()

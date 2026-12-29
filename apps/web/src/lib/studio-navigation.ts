@@ -446,3 +446,8 @@ export function resolveStudioNavigation(
     activeItem: active.item,
   };
 }
+
+/** Studio has its own address in production, where `/games` or `/tips` mean Studio sections. Public links there need the full address. */
+export function publicHref(path: string, cleanStudioPaths: boolean) {
+  return cleanStudioPaths ? new URL(path, process.env.NEXT_PUBLIC_SITE_URL || "https://www.thejerseycourier.com").toString() : path;
+}

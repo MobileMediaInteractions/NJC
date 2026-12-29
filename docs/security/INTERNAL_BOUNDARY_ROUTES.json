@@ -2,12 +2,12 @@
   "format": "njc-internal-boundary-register-v2",
   "source": "git tracked and pending repository files",
   "counts": {
-    "trackedFiles": 1590,
-    "routeSurfaces": 329,
-    "databaseTables": 120,
+    "trackedFiles": 1742,
+    "routeSurfaces": 350,
+    "databaseTables": 131,
     "workspaces": 22,
     "todoMarkerFiles": 9,
-    "testFixtureFiles": 122,
+    "testFixtureFiles": 126,
     "generatedFiles": 38
   },
   "workspaces": [
@@ -785,6 +785,51 @@
       "disposition": "retain-versioned-client-api"
     },
     {
+      "path": "/api/v1/games/[game]/[edition]",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/games/[game]/[edition]/route.ts",
+      "classification": "public-or-account-api",
+      "auth": "endpoint-specific validation, consent, account, or abuse control",
+      "disposition": "retain-and-regression-test"
+    },
+    {
+      "path": "/api/v1/games/[game]/[edition]/picture",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/games/[game]/[edition]/picture/route.ts",
+      "classification": "public-or-account-api",
+      "auth": "endpoint-specific validation, consent, account, or abuse control",
+      "disposition": "retain-and-regression-test"
+    },
+    {
+      "path": "/api/v1/games/[game]/[edition]/result",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/games/[game]/[edition]/result/route.ts",
+      "classification": "public-or-account-api",
+      "auth": "endpoint-specific validation, consent, account, or abuse control",
+      "disposition": "retain-and-regression-test"
+    },
+    {
+      "path": "/api/v1/games/claim",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/games/claim/route.ts",
+      "classification": "public-or-account-api",
+      "auth": "endpoint-specific validation, consent, account, or abuse control",
+      "disposition": "retain-and-regression-test"
+    },
+    {
+      "path": "/api/v1/games/count",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/games/count/route.ts",
+      "classification": "public-or-account-api",
+      "auth": "endpoint-specific validation, consent, account, or abuse control",
+      "disposition": "retain-and-regression-test"
+    },
+    {
       "path": "/api/v1/live",
       "kind": "route",
       "workspace": "apps/web",
@@ -1172,6 +1217,15 @@
       "disposition": "retain-and-regression-test"
     },
     {
+      "path": "/api/v1/rewards",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/rewards/route.ts",
+      "classification": "public-or-account-api",
+      "auth": "endpoint-specific validation, consent, account, or abuse control",
+      "disposition": "retain-and-regression-test"
+    },
+    {
       "path": "/api/v1/search/suggestions",
       "kind": "route",
       "workspace": "apps/web",
@@ -1410,6 +1464,15 @@
       "kind": "route",
       "workspace": "apps/web",
       "file": "apps/web/src/app/api/v1/studio/finance/settings/route.ts",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
+      "path": "/api/v1/studio/games",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/studio/games/route.ts",
       "classification": "internal",
       "auth": "Clerk staff identity plus role/action policy",
       "disposition": "migrate-after-parity"
@@ -1766,6 +1829,15 @@
       "disposition": "migrate-after-parity"
     },
     {
+      "path": "/api/v1/studio/previews",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/studio/previews/route.ts",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
       "path": "/api/v1/studio/profile",
       "kind": "route",
       "workspace": "apps/web",
@@ -1887,6 +1959,15 @@
       "kind": "route",
       "workspace": "apps/web",
       "file": "apps/web/src/app/api/v1/studio/tips/[id]/route.ts",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
+      "path": "/api/v1/studio/tips/[id]/publish",
+      "kind": "route",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/api/v1/studio/tips/[id]/publish/route.ts",
       "classification": "internal",
       "auth": "Clerk staff identity plus role/action policy",
       "disposition": "migrate-after-parity"
@@ -2122,6 +2203,69 @@
       "workspace": "apps/web",
       "file": "apps/web/src/app/feed.xml/route.ts",
       "classification": "public-feed-or-metadata",
+      "auth": "none unless page performs its own account check",
+      "disposition": "retain-public"
+    },
+    {
+      "path": "/games",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/(site)/games/page.tsx",
+      "classification": "public-page",
+      "auth": "none unless page performs its own account check",
+      "disposition": "retain-public"
+    },
+    {
+      "path": "/games/[game]",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/(site)/games/[game]/page.tsx",
+      "classification": "public-page",
+      "auth": "none unless page performs its own account check",
+      "disposition": "retain-public"
+    },
+    {
+      "path": "/games/[game]/[edition]",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/(site)/games/[game]/[edition]/page.tsx",
+      "classification": "public-page",
+      "auth": "none unless page performs its own account check",
+      "disposition": "retain-public"
+    },
+    {
+      "path": "/games/[game]/archive",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/(site)/games/[game]/archive/page.tsx",
+      "classification": "public-page",
+      "auth": "none unless page performs its own account check",
+      "disposition": "retain-public"
+    },
+    {
+      "path": "/games/[game]/practice",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/(site)/games/[game]/practice/page.tsx",
+      "classification": "public-page",
+      "auth": "none unless page performs its own account check",
+      "disposition": "retain-public"
+    },
+    {
+      "path": "/games/r/[token]",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/(site)/games/r/[token]/page.tsx",
+      "classification": "public-page",
+      "auth": "none unless page performs its own account check",
+      "disposition": "retain-public"
+    },
+    {
+      "path": "/games/you",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/(site)/games/you/page.tsx",
+      "classification": "public-page",
       "auth": "none unless page performs its own account check",
       "disposition": "retain-public"
     },
@@ -2531,6 +2675,24 @@
       "disposition": "retain-public-entry"
     },
     {
+      "path": "/social/card/[version]/[format]/[kind]/[key]",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/social/card/[version]/[format]/[kind]/[key]/route.tsx",
+      "classification": "public-page",
+      "auth": "none unless page performs its own account check",
+      "disposition": "retain-public"
+    },
+    {
+      "path": "/social/games/[...path]",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/social/games/[...path]/route.tsx",
+      "classification": "public-page",
+      "auth": "none unless page performs its own account check",
+      "disposition": "retain-public"
+    },
+    {
       "path": "/social/story/[slug]/image",
       "kind": "page",
       "workspace": "apps/web",
@@ -2679,6 +2841,15 @@
       "kind": "page",
       "workspace": "apps/web",
       "file": "apps/web/src/app/studio/finance/settings/page.tsx",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
+      "path": "/studio/games/[[...section]]",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/studio/games/[[...section]]/page.tsx",
       "classification": "internal",
       "auth": "Clerk staff identity plus role/action policy",
       "disposition": "migrate-after-parity"
@@ -2963,6 +3134,15 @@
       "disposition": "migrate-after-parity"
     },
     {
+      "path": "/studio/previews",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/studio/previews/page.tsx",
+      "classification": "internal",
+      "auth": "Clerk staff identity plus role/action policy",
+      "disposition": "migrate-after-parity"
+    },
+    {
       "path": "/studio/profile",
       "kind": "page",
       "workspace": "apps/web",
@@ -3075,6 +3255,15 @@
       "kind": "page",
       "workspace": "apps/web",
       "file": "apps/web/src/app/(site)/tips/page.tsx",
+      "classification": "public-page",
+      "auth": "none unless page performs its own account check",
+      "disposition": "retain-public"
+    },
+    {
+      "path": "/tips/[slug]",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/(site)/tips/[slug]/page.tsx",
       "classification": "public-page",
       "auth": "none unless page performs its own account check",
       "disposition": "retain-public"
@@ -3417,6 +3606,48 @@
       "disposition": "shared-authorized-data"
     },
     {
+      "export": "gameCounts",
+      "table": "game_counts",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
+    },
+    {
+      "export": "gameEditionRevisions",
+      "table": "game_edition_revisions",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
+    },
+    {
+      "export": "gameEditions",
+      "table": "game_editions",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
+    },
+    {
+      "export": "gamePlays",
+      "table": "game_plays",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
+    },
+    {
+      "export": "gameResultLinks",
+      "table": "game_result_links",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
+    },
+    {
+      "export": "gameSettings",
+      "table": "game_settings",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
+    },
+    {
       "export": "legalCenterEntries",
       "table": "legal_center_entries",
       "file": "packages/backend/src/db/schema.ts",
@@ -3622,6 +3853,13 @@
     {
       "export": "platformWebhooks",
       "table": "platform_webhooks",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
+    },
+    {
+      "export": "playerAchievements",
+      "table": "player_achievements",
       "file": "packages/backend/src/db/schema.ts",
       "classification": "operational-private",
       "disposition": "shared-authorized-data"
@@ -3844,8 +4082,36 @@
       "disposition": "shared-authorized-data"
     },
     {
+      "export": "publishedTips",
+      "table": "published_tips",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
+    },
+    {
       "export": "pushDevices",
       "table": "push_devices",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
+    },
+    {
+      "export": "rewardCatalog",
+      "table": "reward_catalog",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
+    },
+    {
+      "export": "rewardLedger",
+      "table": "reward_ledger",
+      "file": "packages/backend/src/db/schema.ts",
+      "classification": "operational-private",
+      "disposition": "shared-authorized-data"
+    },
+    {
+      "export": "rewardRedemptions",
+      "table": "reward_redemptions",
       "file": "packages/backend/src/db/schema.ts",
       "classification": "operational-private",
       "disposition": "shared-authorized-data"
@@ -5796,6 +6062,330 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/design/games/v1/badge-first-alibi.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/badge-first-misprint.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/badge-first-overprint.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/badge-full-edition.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/badge-perfect-alibi.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/badge-perfect-misprint.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/badge-perfect-overprint.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/badge-week-alibi.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/badge-week-misprint.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/badge-week-overprint.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/cover-alibi-square.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/cover-alibi-tall.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/cover-alibi-wide.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/cover-misprint-square.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/cover-misprint-tall.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/cover-misprint-wide.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/cover-overprint-square.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/cover-overprint-tall.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/cover-overprint-wide.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/hero.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/manifest.json",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/result-alibi-second-try.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/result-misprint.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/result-overprint-perfect.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/symbol-alibi.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/symbol-games.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/symbol-misprint.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/symbol-overprint.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/wordmark-alibi-on-dark.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/wordmark-alibi-on-light.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/wordmark-games-on-dark.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/wordmark-games-on-light.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/wordmark-misprint-on-dark.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/wordmark-misprint-on-light.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/wordmark-overprint-on-dark.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/design/games/v1/wordmark-overprint-on-light.svg",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/drizzle.config.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -6211,6 +6801,42 @@
     },
     {
       "file": "apps/web/drizzle/0045_device_places.sql",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/0046_courier_games.sql",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/0047_game_counts.sql",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/0048_reward_starter_items.sql",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/0049_published_tips.sql",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -6642,6 +7268,42 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/drizzle/meta/0046_snapshot.json",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/meta/0047_snapshot.json",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/meta/0048_snapshot.json",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/meta/0049_snapshot.json",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/eslint.config.mjs",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -6733,6 +7395,15 @@
     },
     {
       "file": "apps/web/scripts/audit-analytics.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/scripts/export-games-art.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -6957,6 +7628,78 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/(site)/games/[game]/[edition]/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/(site)/games/[game]/archive/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/(site)/games/[game]/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/(site)/games/[game]/practice/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/(site)/games/layout.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/(site)/games/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/(site)/games/r/[token]/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/(site)/games/you/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/(site)/latest/page.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -7129,6 +7872,15 @@
     },
     {
       "file": "apps/web/src/app/(site)/terms/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/(site)/tips/[slug]/page.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -7704,6 +8456,51 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/api/v1/games/[game]/[edition]/picture/route.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/api/v1/games/[game]/[edition]/result/route.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/api/v1/games/[game]/[edition]/route.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/api/v1/games/claim/route.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/api/v1/games/count/route.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/api/v1/live/coverage/[slug]/route.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -8091,6 +8888,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/api/v1/rewards/route.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/api/v1/search/suggestions/route.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -8326,6 +9132,15 @@
     },
     {
       "file": "apps/web/src/app/api/v1/studio/finance/settings/route.ts",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/api/v1/studio/games/route.ts",
       "owner": "newsroom-operations",
       "classification": "internal-browser-workflow",
       "disposition": "migrate-after-parity",
@@ -8685,6 +9500,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/api/v1/studio/previews/route.ts",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/api/v1/studio/profile/route.ts",
       "owner": "newsroom-operations",
       "classification": "internal-browser-workflow",
@@ -8785,6 +9609,15 @@
     },
     {
       "file": "apps/web/src/app/api/v1/studio/stories/route.ts",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/api/v1/studio/tips/[id]/publish/route.ts",
       "owner": "newsroom-operations",
       "classification": "internal-browser-workflow",
       "disposition": "migrate-after-parity",
@@ -8992,6 +9825,15 @@
     },
     {
       "file": "apps/web/src/app/feed.xml/route.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/games.css",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -9405,6 +10247,24 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/social/card/[version]/[format]/[kind]/[key]/route.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/social/games/[...path]/route.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/studio/20-under-20/page.tsx",
       "owner": "newsroom-operations",
       "classification": "internal-browser-workflow",
@@ -9514,6 +10374,33 @@
     },
     {
       "file": "apps/web/src/app/studio/finance/settings/page.tsx",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/studio/games/[[...section]]/page.tsx",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/studio/games/games-studio.css",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/app/studio/games/layout.tsx",
       "owner": "newsroom-operations",
       "classification": "internal-browser-workflow",
       "disposition": "migrate-after-parity",
@@ -9828,6 +10715,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/studio/previews/page.tsx",
+      "owner": "newsroom-operations",
+      "classification": "internal-browser-workflow",
+      "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/studio/profile/page.tsx",
       "owner": "newsroom-operations",
       "classification": "internal-browser-workflow",
@@ -9931,6 +10827,51 @@
       "owner": "newsroom-operations",
       "classification": "internal-browser-workflow",
       "disposition": "migrate-after-parity",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/assets/fonts/Geist-500.ttf",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/assets/fonts/Geist-700.ttf",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/assets/fonts/Newsreader-500.ttf",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/assets/fonts/OFL-Geist.txt",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/assets/fonts/OFL-Newsreader.txt",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
       "testFixture": false,
       "generated": false,
       "hasTodoMarker": false
@@ -10180,6 +11121,141 @@
     },
     {
       "file": "apps/web/src/components/distribution/distribution-player.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/games/alibi-board.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/games/art-image.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/games/claim-plays.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/games/edition-page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/games/game-player.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/games/games-band.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/games/measure.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/games/misprint-board.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/games/overprint-board.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/games/overprint-stage.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/games/practice-player.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/games/share-game.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/games/use-play.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/games/wallet-panel.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/games/withdrawn.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -10476,6 +11552,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/components/share/share-options.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/components/site-footer.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -10701,6 +11786,87 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/components/studio-games/calendar-panel.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/studio-games/economy-panels.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/studio-games/edition-panel.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/studio-games/frame.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/studio-games/notice.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/studio-games/puzzle-editor.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/studio-games/sections.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/studio-games/spatial-home.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/studio-games/use-studio.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/components/studio/analytics-workbench.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -10837,6 +12003,15 @@
     },
     {
       "file": "apps/web/src/components/studio/link-in-bio-manager.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/studio/link-inspector.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -11043,6 +12218,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/components/studio/public-link.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/components/studio/site-settings-form.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -11241,6 +12425,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/components/studio/tip-publisher.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/components/studio/tip-status-control.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -11296,6 +12489,15 @@
     },
     {
       "file": "apps/web/src/components/tip-form.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/tips/tip-parts.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -11494,6 +12696,186 @@
     },
     {
       "file": "apps/web/src/components/ui/tooltip.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/alibi/engine.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/alibi/generate.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/alibi/stories.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/alibi/words.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/art/art.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/art/lettering.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/art/shapes.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/calendar.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/inks.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/misprint/engine.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/misprint/generate.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/misprint/vocabulary.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/overprint/engine.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/overprint/generate.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/overprint/solve.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/puzzles.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/random.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/registry.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/score.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/games/share-text.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -11980,6 +13362,114 @@
     },
     {
       "file": "apps/web/src/lib/format.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/games/bots.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/games/cards.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/games/editions.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/games/pages.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/games/plays.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/games/previews.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/games/request.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/games/reward-rules.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/games/rewards.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/games/settings.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/games/studio.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/games/wallet.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -12546,6 +14036,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/lib/published-tips.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/lib/reader-api-access.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -12601,6 +14100,15 @@
     },
     {
       "file": "apps/web/src/lib/seo.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/share/targets.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -12682,6 +14190,51 @@
     },
     {
       "file": "apps/web/src/lib/site.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/social/card.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/social/inspect.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/social/metadata.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/social/pages.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/social/photo.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -12943,6 +14496,15 @@
     },
     {
       "file": "apps/web/src/lib/theme.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/tip-text.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -13266,6 +14828,24 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/tests/games-engines.test.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": true,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/tests/games-rules.test.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": true,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/tests/home-composition.test.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -13285,6 +14865,15 @@
     },
     {
       "file": "apps/web/tests/link-in-bio.test.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": true,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/tests/link-previews.test.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -13770,6 +15359,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/tests/tip-publishing.test.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": true,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/tests/traffic-analytics.test.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -14023,6 +15621,42 @@
     },
     {
       "file": "docs/FINANCE_AND_PAYMENTS.md",
+      "owner": "project-operations",
+      "classification": "documentation",
+      "disposition": "retain-no-secrets",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "docs/games/CHECKLIST.md",
+      "owner": "project-operations",
+      "classification": "documentation",
+      "disposition": "retain-no-secrets",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "docs/games/PLAYTEST.md",
+      "owner": "project-operations",
+      "classification": "documentation",
+      "disposition": "retain-no-secrets",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "docs/games/RESEARCH.md",
+      "owner": "project-operations",
+      "classification": "documentation",
+      "disposition": "retain-no-secrets",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "docs/games/SHARING.md",
       "owner": "project-operations",
       "classification": "documentation",
       "disposition": "retain-no-secrets",

@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicLink } from "@/components/studio/public-link";
 import { useMemo, useState } from "react";
 import {
   Activity,
@@ -849,13 +850,13 @@ function StoryRow({
         gridTemplateColumns: "minmax(0,1fr) 6rem 5rem",
       }}
     >
-      <a
+      <PublicLink
         href={`/story/${story.slug}`}
         className="truncate font-semibold hover:text-primary"
         title={story.headline}
       >
         {story.headline}
-      </a>
+      </PublicLink>
       <Cell value={views} />
       <span className="text-right font-mono">
         {total ? `${((views / total) * 100).toFixed(1)}%` : "0%"}

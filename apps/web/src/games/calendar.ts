@@ -1,7 +1,7 @@
 /* Editions change at midnight in New Jersey, whatever the server or the player's clock says. */
 export const GAMES_TIMEZONE = "America/New_York";
 /** Edition 1 of every game. Never change this after launch: numbers are counted from it. */
-export const FIRST_EDITION_DATE = "2026-12-28";
+export const FIRST_EDITION_DATE = "2026-12-29";
 const format = new Intl.DateTimeFormat("en-CA", { timeZone: GAMES_TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" });
 export const editionDay = (now = new Date()) => format.format(now);
 const dayNumber = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
@@ -17,5 +17,5 @@ export const longDay = (day: string) => new Intl.DateTimeFormat("en-US", { weekd
 export function nextEditionAt(now = new Date()): Date {
   const today = editionDay(now); let low = now.getTime(), high = low + 26 * 3_600_000;
   while (high - low > 500) { const middle = Math.floor((low + high) / 2); if (editionDay(new Date(middle)) === today) low = middle; else high = middle; }
-  return new Date(Math.ceil(high / 1_000) * 1_000);
+  return new Date(Math.floor(high / 1_000) * 1_000);
 }

@@ -70,7 +70,7 @@ export function InviteFlow({ account, unverified, hasAccess, timeZone }: { accou
   }
 
   if (step.name === "done") return (
-    <section aria-live="polite"><h1 ref={heading} tabIndex={-1}>You’re in</h1><p>{account?.name}, your beta access runs until {date(step.endsAt)}. Your account now opens NJC+ wherever you sign in.</p><a className="plus-button" href="/plus">Open NJC+</a></section>
+    <section aria-live="polite"><h1 ref={heading} tabIndex={-1}>You’re in</h1><p>{account?.name}, your beta access runs until {date(step.endsAt)}. Your account now opens NJC+ wherever you sign in.</p><Link className="plus-button" href="/plus">Open NJC+</Link></section>
   );
   if (step.name === "offer" || step.name === "joining") {
     const { offer } = step;
@@ -89,7 +89,7 @@ export function InviteFlow({ account, unverified, hasAccess, timeZone }: { accou
       </section>
     );
   }
-  if (hasAccess) return <section><h1>You already have access</h1><p>{account ? `${account.email} can open NJC+ now.` : "NJC+ is open."}{key ? " The key you followed has not been used." : ""}</p><a className="plus-button" href="/plus">Open NJC+</a></section>;
+  if (hasAccess) return <section><h1>You already have access</h1><p>{account ? `${account.email} can open NJC+ now.` : "NJC+ is open."}{key ? " The key you followed has not been used." : ""}</p><Link className="plus-button" href="/plus">Open NJC+</Link></section>;
   return (
     <section>
       <h1>NJC+ is open by invitation</h1>

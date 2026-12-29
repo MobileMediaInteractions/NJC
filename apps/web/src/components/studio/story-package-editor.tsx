@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicLink } from "@/components/studio/public-link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -65,7 +66,7 @@ export function StoryPackageEditor({ id, revision: initialRevision, initial, bas
             {id && value.status !== "archived" ? <Button variant="outline" disabled={status.tone === "saving"} onClick={() => void save("archived")}>Archive</Button> : null}
           </div>
           <p role="status" className={status.tone === "error" ? "composer__error" : "composer__hint"}>{status.text}</p>
-          {id && value.status === "published" ? <a className="font-semibold underline" href={`/topics/${value.slug}`} target="_blank" rel="noopener noreferrer">Open the public page</a> : null}
+          {id && value.status === "published" ? <PublicLink className="font-semibold underline" href={`/topics/${value.slug}`} target="_blank" rel="noopener noreferrer">Open the public page</PublicLink> : null}
         </section>
       </aside>
     </div>

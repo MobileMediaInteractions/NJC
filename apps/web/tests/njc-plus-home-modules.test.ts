@@ -18,11 +18,11 @@ test("a part cannot end before it starts", () => {
 });
 
 test("only parts that are on and in their time window run", () => {
-  const module = { enabled: true, startsAt: "2030-01-01T00:00:00Z", endsAt: "2030-01-02T00:00:00Z" };
-  assert.equal(plusHomeRunning([module], new Date("2029-12-31T00:00:00Z")).length, 0);
-  assert.equal(plusHomeRunning([module], new Date("2030-01-01T12:00:00Z")).length, 1);
-  assert.equal(plusHomeRunning([module], new Date("2030-01-02T00:00:00Z")).length, 0);
-  assert.equal(plusHomeRunning([{ ...module, enabled: false }], new Date("2030-01-01T12:00:00Z")).length, 0);
+  const part = { enabled: true, startsAt: "2030-01-01T00:00:00Z", endsAt: "2030-01-02T00:00:00Z" };
+  assert.equal(plusHomeRunning([part], new Date("2029-12-31T00:00:00Z")).length, 0);
+  assert.equal(plusHomeRunning([part], new Date("2030-01-01T12:00:00Z")).length, 1);
+  assert.equal(plusHomeRunning([part], new Date("2030-01-02T00:00:00Z")).length, 0);
+  assert.equal(plusHomeRunning([{ ...part, enabled: false }], new Date("2030-01-01T12:00:00Z")).length, 0);
 });
 
 test("the fingerprint changes when a part is saved or removed", () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicLink } from "@/components/studio/public-link";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -431,9 +432,9 @@ function AccountMenu({ viewer }: { viewer: StudioUser }) {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild className="px-2 py-2">
-          <Link href="/">
+          <PublicLink href="/">
             <ExternalLink /> View publication
-          </Link>
+          </PublicLink>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

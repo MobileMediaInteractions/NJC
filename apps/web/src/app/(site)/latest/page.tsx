@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { pageMetadata } from "@/lib/social/pages";
 import { SectionHeading } from "@/components/section-heading";
 import { StoryCard } from "@/components/story-card";
@@ -14,7 +15,7 @@ export default async function LatestPage() {
   const design = await getResolvedSiteDesign(configuration);
   if (design === "v3") return <LatestV3 stories={stories} timeZone={configuration.publication.timezone} />;
   if (design === "v2") {
-    return <div className="v2-latest-page v2-page-width"><header><p>Updated throughout the day</p><h1>Latest</h1><span>The newest verified reporting from the Courier newsroom.</span></header><div>{stories.length ? stories.map((story) => <StoryCardV2 key={story.id} story={story} variant="horizontal" />) : <p className="v2-empty-message">No verified stories have been published yet.</p>}</div><aside><p>News tip?</p><h2>Tell the local desk what’s happening.</h2><span>Send photos, video or a confidential note to our editors.</span><a href="/tips">Submit a tip →</a></aside></div>;
+    return <div className="v2-latest-page v2-page-width"><header><p>Updated throughout the day</p><h1>Latest</h1><span>The newest verified reporting from the Courier newsroom.</span></header><div>{stories.length ? stories.map((story) => <StoryCardV2 key={story.id} story={story} variant="horizontal" />) : <p className="v2-empty-message">No verified stories have been published yet.</p>}</div><aside><p>News tip?</p><h2>Tell the local desk what’s happening.</h2><span>Send photos, video or a confidential note to our editors.</span><Link href="/tips">Submit a tip →</Link></aside></div>;
   }
   return (
     <div className="container-news py-10">
@@ -25,7 +26,7 @@ export default async function LatestPage() {
           <p className="eyebrow text-brand-yellow">News tip?</p>
           <h2 className="mt-2 text-2xl font-bold">Tell the local desk what’s happening.</h2>
           <p className="mt-3 text-sm leading-6 text-white/65">Send photos, video or a confidential note to our editors.</p>
-          <a href="/tips" className="mt-5 inline-block text-sm font-bold underline decoration-brand-yellow decoration-2 underline-offset-4">Submit a tip</a>
+          <Link href="/tips" className="mt-5 inline-block text-sm font-bold underline decoration-brand-yellow decoration-2 underline-offset-4">Submit a tip</Link>
         </aside>
       </div>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicLink } from "@/components/studio/public-link";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -92,7 +93,7 @@ export function StudioWorkspaceNavigation({
           </Link>
         ) : null}
         {environment === "newsroom" && gamesHome ? <Link href={studioNavigationHref(gamesHome.href, cleanStudioPaths)} onClick={onNavigate} className="studio-nav__games"><span className="studio-nav__games-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: symbol("games") }} /><span>Open Games Studio</span></Link> : null}
-        {environment === "plus" ? <a href="/plus?preview=studio" target="_blank" rel="noopener noreferrer">Preview as a member</a> : <Link href="/" onClick={onNavigate}>View the public site</Link>}
+        {environment === "plus" ? <a href="/plus?preview=studio" target="_blank" rel="noopener noreferrer">Preview as a member</a> : <PublicLink href="/" onClick={onNavigate}>View the public site</PublicLink>}
       </div>
     </div>
   );

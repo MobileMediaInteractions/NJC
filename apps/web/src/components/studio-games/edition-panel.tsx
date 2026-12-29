@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicLink } from "@/components/studio/public-link";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { longDay } from "@/games/calendar";
@@ -26,7 +27,7 @@ export function EditionPanel({ edition, draft: original, open, plays, revisions,
         {!open && daily && !withdrawn ? <><label>Difficulty<select value={level} onChange={(event) => setLevel(event.target.value as GameDifficulty)}>{difficulties.map((value) => <option key={value} value={value}>{difficultyNames[value]}</option>)}</select></label><button type="button" disabled={busy} onClick={async () => { if (await send({ action: "regenerate", id: edition.id, revision: edition.revision, difficulty: level }, "A new puzzle has replaced this one.")) window.location.reload(); }}>Generate another</button>
           <label>Trade days with<input type="date" min={today} value={day} onChange={(event) => setDay(event.target.value)} /></label><button type="button" disabled={busy || day === edition.date || day <= today} onClick={async () => { if (await send({ action: "schedule", id: edition.id, day }, "The two puzzles traded days.")) window.location.reload(); }}>Trade</button></> : null}
         {edition.status === "draft" ? <button type="button" className="is-main" disabled={busy || changed} onClick={() => void send({ action: "publish-special", id: edition.id }, "Published. Anyone can play it now.")}>Publish</button> : null}
-        {open ? <a className="gs-button" href={editionPath(game, edition.slug ?? edition.number!)} target="_blank" rel="noopener">See it live</a> : null}
+        {open ? <PublicLink className="gs-button" href={editionPath(game, edition.slug ?? edition.number!)} target="_blank" rel="noopener">See it live</PublicLink> : null}
         {withdrawn ? <button type="button" disabled={busy} onClick={() => void send({ action: "restore", id: edition.id }, "Restored.")}>Restore</button> : null}
       </div><Notice said={said} />
       <Tabs value={tab} onChange={setTab} names={[["play", "Playtest"], ["edit", "Edit"], ["versions", `Versions (${revisions.length + 1})`], ...(withdrawn ? [] : [["withdraw", "Withdraw"] as [string, string]])]} />

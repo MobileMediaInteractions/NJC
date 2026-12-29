@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import nextConfig from "../next.config";
-import { studioNavigationHubs } from "../src/lib/studio-navigation";
+import { studioNavigationHubs, publicHref } from "../src/lib/studio-navigation";
 
 test("production subdomains have explicit host-aware routes", async () => {
   const redirects = await nextConfig.redirects?.();
@@ -227,4 +227,9 @@ test("a remembered redirect from an earlier release cannot loop", async () => {
   assert.equal(url.search, "?moved=1");
   const redirects = (await nextConfig.redirects?.())!;
   for (const rule of redirects.filter((entry) => entry.destination.includes("moved=1"))) assert.equal("permanent" in rule && rule.permanent, false);
+});
+
+test("links from the Studio address to public pages carry the full address", () => {
+  assert.equal(publicHref("/games", false), "/games");
+  assert.match(publicHref("/games", true), /^https?:\/\/[^/]+\/games$/);
 });
