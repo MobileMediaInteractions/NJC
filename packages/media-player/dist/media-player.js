@@ -77,8 +77,21 @@ export function MediaPlayer({ contentId, kind, src, title, poster, captionsUrl, 
         emitProgress("unmount");
     }, []);
     function changePhase(next) { phaseRef.current = next; setPhase(next); callbackRef.current.onEvent?.({ type: "phase_change", phase: next }); }
+    /** Moves within a source that has already loaded. It will not announce its metadata again, so nothing else would act on the move. */
+    function moveWithinLoaded(positionMs, autoplay) {
+        const media = mediaRef.current;
+        if (!media || media.readyState < 1)
+            return false;
+        media.currentTime = positionMs / 1_000;
+        setTime(positionMs / 1_000);
+        if (autoplay)
+            void media.play().catch(() => setPlaying(false));
+        return true;
+    }
     function startProgram(positionMs = 0, autoplay = true) { if (gapTimer.current)
-        clearTimeout(gapTimer.current); pendingSeekMs.current = positionMs; resumePlayback.current = autoplay; changePhase("program"); setReady(false); setTime(positionMs / 1_000); }
+        clearTimeout(gapTimer.current); const attached = phaseRef.current !== "intro"; if (phaseRef.current !== "program")
+        changePhase("program"); if (attached && moveWithinLoaded(positionMs, autoplay))
+        return; pendingSeekMs.current = positionMs; resumePlayback.current = autoplay; setReady(false); setTime(positionMs / 1_000); }
     function finishIntro() { if (!effectiveIntro || effectiveIntro.blackGapMs === 0)
         return startProgram(0, true); changePhase("gap"); setPlaying(false); gapTimer.current = setTimeout(() => startProgram(0, true), effectiveIntro.blackGapMs); }
     function scheduleProgress() { if (progressTimer.current || !features.progressPersistence || !progressCallback)
@@ -93,6 +106,10 @@ export function MediaPlayer({ contentId, kind, src, title, poster, captionsUrl, 
     function seek(delta) { const media = mediaRef.current; if (!media)
         return; media.currentTime = Math.max(0, Math.min(media.duration || 0, media.currentTime + delta)); }
     function seekPresentation(nextMs) { if (effectiveIntro && nextMs < effectiveIntro.durationMs) {
+        if (gapTimer.current)
+            clearTimeout(gapTimer.current);
+        if (phaseRef.current === "intro" && moveWithinLoaded(nextMs, playing))
+            return;
         pendingSeekMs.current = nextMs;
         resumePlayback.current = playing;
         changePhase("intro");
@@ -273,7 +290,7 @@ export function MediaPlayer({ contentId, kind, src, title, poster, captionsUrl, 
     }, [features.mediaSession, playing, title, artist, artwork, poster, isLive, next?.title]);
     const mediaProps = {
         src: attachSource ? undefined : mediaSrc, preload, crossOrigin,
-        onLoadedMetadata: (event) => { const media = event.currentTarget; if (phase === "program")
+        onLoadedMetadata: (event) => { const media = event.currentTarget; if (phase !== "intro")
             setDuration(media.duration); const requested = pendingSeekMs.current ?? (phase === "program" ? initialPositionMs : 0); if (requested > 0 && requested / 1_000 < media.duration)
             media.currentTime = requested / 1_000; media.playbackRate = speed; pendingSeekMs.current = null; setReady(true); setFailure(null); if (resumePlayback.current) {
             resumePlayback.current = false;

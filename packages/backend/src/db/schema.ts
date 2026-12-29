@@ -2098,6 +2098,7 @@ export const premiumPlatformIntros = pgTable(
     mediaAssetId: uuid("media_asset_id").notNull().references(() => mediaAssets.id, { onDelete: "restrict" }),
     durationMs: integer("duration_ms").notNull(),
     blackGapMs: integer("black_gap_ms").notNull().default(2500),
+    slot: text("slot").notNull().default("njc_plus"),
     status: text("status").notNull().default("inactive"),
     createdByClerkId: text("created_by_clerk_id").notNull(),
     activatedByClerkId: text("activated_by_clerk_id"),
@@ -2108,8 +2109,9 @@ export const premiumPlatformIntros = pgTable(
   },
   (table) => [
     index("premium_platform_intros_status_idx").on(table.status, table.updatedAt),
-    uniqueIndex("premium_platform_intros_one_active_idx").on(table.status).where(sql`${table.status} = 'active'`),
+    uniqueIndex("premium_platform_intros_one_active_slot_idx").on(table.slot).where(sql`${table.status} = 'active'`),
     check("premium_platform_intros_status_check", sql`${table.status} in ('inactive', 'active', 'archived')`),
+    check("premium_platform_intros_slot_check", sql`${table.slot} in ('njc_plus', 'films', 'news')`),
     check("premium_platform_intros_duration_check", sql`${table.durationMs} > 0 and ${table.blackGapMs} between 0 and 10000`),
   ],
 );

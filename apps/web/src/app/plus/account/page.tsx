@@ -51,7 +51,7 @@ export default async function NjcPlusAccountPage() {
   );
 
   const grant = await getActiveBetaTesterGrant(user.clerkId);
-  const access = await resolvePremiumAccess(null, user.clerkId);
+  const access = await resolvePremiumAccess(null, user.clerkId), administrator = access.reason === "administrator";
   return (
     <>
       <NjcPlusHeader />
@@ -59,14 +59,15 @@ export default async function NjcPlusAccountPage() {
         <h1>Account</h1>
         <p>Signed in as {user.email}.</p>
         <section>
-          <h2>{active ? active.tierName : grant ? "Beta access" : access.complimentary ? "Complimentary access" : "No membership"}</h2>
+          <h2>{active ? active.tierName : administrator ? "Administrator access" : grant ? "Beta access" : access.complimentary ? "Complimentary access" : "No membership"}</h2>
           <p>{active
             ? `${formatMoney(active.priceCents, active.currency)} a ${active.interval}. ${active.status === "past_due" ? "Your last payment did not go through. Update your payment method to keep access." : active.cancelAtPeriodEnd ? "Cancelled; access continues to the end of the period you have paid for" : "Renews automatically"}${active.currentPeriodEndsAt && active.status !== "past_due" ? `${active.cancelAtPeriodEnd ? ", " : " on "}${day.format(active.currentPeriodEndsAt)}.` : active.status === "past_due" ? "" : "."}`
+            : administrator ? "Your role opens everything published on NJC+. You don’t need a beta key, and nothing is charged."
             : grant ? `You are testing NJC+ until ${day.format(grant.endsAt)}. ${grant.premiumContentIncluded ? "Your invitation covers the full catalog." : "Your invitation covers selected titles."} Nothing is charged, and access ends by itself.`
               : access.complimentary ? `Provided by The New Jersey Courier${access.expiresAt ? ` until ${day.format(access.expiresAt)}` : ""}.`
                 : "Your account has no paid membership or beta access."}</p>
           {subscriptions.some((subscription) => subscription.providerCustomerId) ? <BillingPortalButton /> : null}
-          {!active && !grant && !access.complimentary ? <Link className="plus-button" href="/plus/invite">Use a beta key</Link> : null}
+          {!active && !grant && !administrator && !access.complimentary ? <Link className="plus-button" href="/plus/invite">Use a beta key</Link> : null}
         </section>
         <section>
           <h2>Viewing</h2>

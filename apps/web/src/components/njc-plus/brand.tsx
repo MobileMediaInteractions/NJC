@@ -2,8 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { PlusNav, type PlusNavItem } from "@/components/njc-plus/nav";
-import { getAccountIdentity } from "@/lib/auth";
-import { getNjcPlusFlags } from "@/lib/feature-flags";
+import { getAccountIdentity, getAdministratorId } from "@/lib/auth";
+import { getNjcPlusFlags, njcPlusInvitedBetaFeatures } from "@/lib/feature-flags";
 import { njcPlusAssets } from "@/lib/njc-plus-assets";
 import { getActiveBetaTesterGrant } from "@/lib/njc-plus-beta";
 import { plusHref } from "@/lib/njc-plus-item";
@@ -15,13 +15,14 @@ export function NjcPlusLogo() {
 }
 
 export async function NjcPlusHeader({ studioPreview = false, surface = "njc-plus", as }: { studioPreview?: boolean; surface?: "njc-plus" | "courier-cut"; /** Shows the navigation someone with these features would see. */ as?: readonly string[] }) {
-  const [storedFlags, betaGrant, account] = await Promise.all([
+  const [storedFlags, betaGrant, account, administrator] = await Promise.all([
     getNjcPlusFlags(),
     studioPreview ? null : getActiveBetaTesterGrant(),
     studioPreview ? null : getAccountIdentity(),
+    studioPreview || as ? null : getAdministratorId(),
   ]);
   const flags = new Map<string, boolean>(storedFlags.map((flag) => [flag.key, flag.effective]));
-  const visible = (key: string) => studioPreview || as?.includes(key) || flags.get(key) === true || betaGrant?.featureKeys.includes(key) === true;
+  const visible = (key: string) => studioPreview || as?.includes(key) || flags.get(key) === true || betaGrant?.featureKeys.includes(key) === true || Boolean(administrator && (njcPlusInvitedBetaFeatures as readonly string[]).includes(key));
   const hasCourierCut = as ? false : studioPreview || (account && visible("njc_plus_preview_club") ? (await listAccountPreviews(account.clerkId)).length > 0 : false);
   const courierCut = surface === "courier-cut";
   const accountHref = "/plus/account";

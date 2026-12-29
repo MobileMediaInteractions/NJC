@@ -21,15 +21,15 @@ export default async function EditTitlePage({ params }: { params: Promise<{ id: 
   const id = z.uuid().safeParse((await params).id);
   if (!hasDatabase() || !id.success) notFound();
   const db = getDb();
-  const [[record], options, platformIntro, children, revisions] = await Promise.all([
+  const [[record], options, children, revisions] = await Promise.all([
     db.select().from(premiumContent).where(eq(premiumContent.id, id.data)).limit(1),
     getNjcPlusEditorOptions(id.data),
-    getActivePlatformIntro(),
     db.select({ id: premiumContent.id, title: premiumContent.title, kind: premiumContent.kind, season: premiumContent.seasonNumber, episode: premiumContent.episodeNumber, status: premiumContent.status })
       .from(premiumContent).where(eq(premiumContent.parentId, id.data)).orderBy(asc(premiumContent.seasonNumber), asc(premiumContent.episodeNumber), asc(premiumContent.createdAt)),
     db.select().from(premiumContentRevisions).where(eq(premiumContentRevisions.contentId, id.data)).orderBy(desc(premiumContentRevisions.version)).limit(12),
   ]);
   if (!record) notFound();
+  const platformIntro = await getActivePlatformIntro(record.kind);
   const storyIds = record.presentation.storyIds ?? [];
   const [names, connected] = await Promise.all([
     loadStaffNames(revisions.map((revision) => revision.editorClerkId)),

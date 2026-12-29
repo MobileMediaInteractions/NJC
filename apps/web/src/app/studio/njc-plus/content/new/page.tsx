@@ -19,7 +19,7 @@ export default async function NewTitlePage({ searchParams }: { searchParams: Pro
   const from = query.safeParse(await searchParams);
   const [options, platformIntro, [parent]] = await Promise.all([
     getNjcPlusEditorOptions(),
-    getActivePlatformIntro(),
+    getActivePlatformIntro(from.success ? from.data.kind : "video"),
     from.success && hasDatabase() ? getDb().select({ id: premiumContent.id, title: premiumContent.title }).from(premiumContent).where(eq(premiumContent.id, from.data.parent)).limit(1) : [],
   ]);
   const start: TitleStart | undefined = from.success && parent ? { parentId: parent.id, kind: from.data.kind, seasonNumber: from.data.season ?? null, episodeNumber: from.data.episode ?? null } : undefined;

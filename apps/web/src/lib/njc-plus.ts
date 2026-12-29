@@ -11,10 +11,11 @@ import {
   premiumSubscriptions,
   premiumTiers,
 } from "@harborline/backend/schema";
-import { getOptionalAccountId, getStudioUser } from "@/lib/auth";
+import { getAdministratorId, getOptionalAccountId, getStudioUser } from "@/lib/auth";
 import {
   isNjcPlusFeatureEnabled,
   isNjcPlusPublicEnabled,
+  njcPlusInvitedBetaFeatures,
   type NjcPlusChildFlag,
 } from "@/lib/feature-flags";
 import { getActiveBetaTesterGrant } from "@/lib/njc-plus-beta";
@@ -75,20 +76,24 @@ export async function resolveNjcPlusSurface(options?: {
   if (studioPreview) {
     return { available: true, studioPreview: true, invitedBetaTester: false, betaFeatureKeys: [] as string[] };
   }
-  const [parent, featureEnabled, betaGrant] = await Promise.all([
+  const [parent, featureEnabled, betaGrant, administrator] = await Promise.all([
     isNjcPlusPublicEnabled(),
     options?.feature ? isNjcPlusFeatureEnabled(options.feature) : Promise.resolve(true),
     getActiveBetaTesterGrant(),
+    getAdministratorId(),
   ]);
   const publicAvailable = parent && featureEnabled;
   const betaAvailable = Boolean(
     betaGrant && (!options?.feature || betaTesterHasFeature(betaGrant, options.feature)),
   );
+  // Administrators need no beta key. They get what a full invitation opens, so checkout and membership sales stay closed.
+  const staffFeatures: readonly string[] = administrator ? njcPlusInvitedBetaFeatures : [];
+  const administratorAvailable = Boolean(administrator) && (!options?.feature || staffFeatures.includes(options.feature));
   return {
-    available: publicAvailable || betaAvailable,
+    available: publicAvailable || betaAvailable || administratorAvailable,
     studioPreview: false,
     invitedBetaTester: betaAvailable,
-    betaFeatureKeys: betaGrant?.featureKeys ?? [],
+    betaFeatureKeys: [...new Set([...(betaGrant?.featureKeys ?? []), ...staffFeatures])],
   };
 }
 
@@ -181,7 +186,7 @@ export type PremiumAccessDecision = {
   complimentary: boolean;
   invitedBetaTester: boolean;
   allowed: boolean;
-  reason: "free" | "registration_required" | "member" | "trial" | "complimentary" | "invited_beta_tester" | "tier_required" | "locked";
+  reason: "free" | "registration_required" | "member" | "trial" | "complimentary" | "invited_beta_tester" | "administrator" | "tier_required" | "locked";
   tierIds: string[];
   expiresAt: Date | null;
 };
@@ -211,6 +216,9 @@ export async function resolvePremiumAccess(
   }
   if (content?.paywallPolicy === "registration") {
     return { signedIn: true, member: false, memberBranding: false, entitlementType: "none", trial: false, complimentary: false, invitedBetaTester: false, allowed: true, reason: "member", tierIds: [], expiresAt: null };
+  }
+  if ((await getAdministratorId()) === userId) {
+    return { signedIn: true, member: false, memberBranding: false, entitlementType: "none", trial: false, complimentary: false, invitedBetaTester: false, allowed: true, reason: "administrator", tierIds: [], expiresAt: null };
   }
   if (!hasDatabase()) {
     return { signedIn: true, member: false, memberBranding: false, entitlementType: "none", trial: false, complimentary: false, invitedBetaTester: false, allowed: false, reason: "locked", tierIds: [], expiresAt: null };

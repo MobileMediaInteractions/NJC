@@ -351,6 +351,20 @@
       "when": 1798520197337,
       "tag": "0049_published_tips",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798523633650,
+      "tag": "0050_intro_slots",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798523810027,
+      "tag": "0051_idents",
+      "breakpoints": true
     }
   ]
 }
