@@ -1,5 +1,5 @@
 import { desc, eq } from "drizzle-orm";
-import { ShieldAlert } from "lucide-react";
+import { Award, ShieldAlert } from "lucide-react";
 import { getDb, hasDatabase } from "@harborline/backend/db";
 import {
   twentyUnderTwentyPrograms,

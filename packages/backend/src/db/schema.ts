@@ -3036,3 +3036,193 @@ export const platformLicenseAudit = pgTable("platform_license_audit", { id: uuid
 export const platformWebhooks = pgTable("platform_webhooks", { id: uuid("id").primaryKey().defaultRandom(), organizationId: uuid("organization_id").notNull().references(() => platformOrganizations.id, { onDelete: "cascade" }), url: text("url").notNull(), secretReference: text("secret_reference").notNull(), events: jsonb("events").$type<string[]>().notNull().default([]), isActive: boolean("is_active").notNull().default(true), createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow() });
 export const platformIdempotencyRecords = pgTable("platform_idempotency_records", { id: uuid("id").primaryKey().defaultRandom(), scope: text("scope").notNull(), key: text("key").notNull(), requestHash: text("request_hash").notNull(), response: jsonb("response").notNull(), expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(), createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow() }, (table) => [uniqueIndex("platform_idempotency_scope_key_idx").on(table.scope, table.key), index("platform_idempotency_expiry_idx").on(table.expiresAt)]);
 export const platformUsageReports = pgTable("platform_usage_reports", { id: uuid("id").primaryKey().defaultRandom(), installationId: uuid("installation_id").notNull().references(() => platformInstallations.id, { onDelete: "restrict" }), periodStart: timestamp("period_start", { withTimezone: true }).notNull(), periodEnd: timestamp("period_end", { withTimezone: true }).notNull(), counters: jsonb("counters").$type<Record<string, number>>().notNull(), signature: text("signature").notNull(), createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow() }, (table) => [uniqueIndex("platform_usage_reports_period_idx").on(table.installationId, table.periodStart, table.periodEnd)]);
+
+/*
+ * Courier Games. An edition keeps its own copy of the puzzle, so changing a
+ * generator never changes a puzzle that somebody can already open.
+ */
+export const gameEditions = pgTable(
+  "game_editions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    game: text("game").notNull(),
+    /** Daily editions count up from launch. Specials have no number or date. */
+    number: integer("number"),
+    editionDate: text("edition_date"),
+    slug: text("slug"),
+    title: text("title"),
+    status: text("status").notNull().default("scheduled"),
+    difficulty: text("difficulty").notNull(),
+    /** Safe to send to players once published. */
+    definition: jsonb("definition").$type<Record<string, unknown>>().notNull(),
+    /** Never leaves the server before a player has finished. */
+    answer: jsonb("answer").$type<Record<string, unknown>>().notNull(),
+    seed: text("seed").notNull(),
+    generatorVersion: integer("generator_version").notNull(),
+    origin: text("origin").notNull().default("generated"),
+    revision: integer("revision").notNull().default(1),
+    note: text("note"),
+    withdrawnReason: text("withdrawn_reason"),
+    updatedByClerkId: text("updated_by_clerk_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("game_editions_number_idx").on(table.game, table.number),
+    uniqueIndex("game_editions_date_idx").on(table.game, table.editionDate),
+    uniqueIndex("game_editions_slug_idx").on(table.game, table.slug),
+    index("game_editions_calendar_idx").on(table.editionDate, table.status),
+    check("game_editions_status_check", sql`${table.status} in ('draft', 'scheduled', 'published', 'withdrawn')`),
+  ],
+);
+
+export const gameEditionRevisions = pgTable(
+  "game_edition_revisions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    editionId: uuid("edition_id").notNull().references(() => gameEditions.id, { onDelete: "restrict" }),
+    revision: integer("revision").notNull(),
+    definition: jsonb("definition").$type<Record<string, unknown>>().notNull(),
+    answer: jsonb("answer").$type<Record<string, unknown>>().notNull(),
+    reason: text("reason").notNull(),
+    actorClerkId: text("actor_clerk_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("game_edition_revisions_idx").on(table.editionId, table.revision)],
+);
+
+export const gamePlays = pgTable(
+  "game_plays",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    editionId: uuid("edition_id").notNull().references(() => gameEditions.id, { onDelete: "restrict" }),
+    /** One-way hash of a random key kept in the player's browser. */
+    playerKeyHash: text("player_key_hash"),
+    userClerkId: text("user_clerk_id"),
+    editionRevision: integer("edition_revision").notNull(),
+    status: text("status").notNull().default("playing"),
+
+    progress: jsonb("progress").$type<Record<string, unknown>>().notNull().default({}),
+    hints: integer("hints").notNull().default(0),
+    attempts: integer("attempts").notNull().default(0),
+    score: jsonb("score").$type<Record<string, unknown>>(),
+    onDay: boolean("on_day").notNull().default(false),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("game_plays_user_idx").on(table.editionId, table.userClerkId),
+    uniqueIndex("game_plays_browser_idx").on(table.editionId, table.playerKeyHash),
+    index("game_plays_history_idx").on(table.userClerkId, table.finishedAt),
+    check("game_plays_status_check", sql`${table.status} in ('playing', 'solved', 'missed')`),
+  ],
+);
+
+/** A public result page. It exists only when a player asks for one, and holds only what the page shows. */
+export const gameResultLinks = pgTable(
+  "game_result_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tokenHash: text("token_hash").notNull(),
+    playId: uuid("play_id").notNull().references(() => gamePlays.id, { onDelete: "cascade" }),
+    snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("game_result_links_token_idx").on(table.tokenHash), index("game_result_links_play_idx").on(table.playId)],
+);
+
+/** One row: every switch staff can change without a deployment. */
+export const gameSettings = pgTable("game_settings", {
+  id: text("id").primaryKey(),
+  config: jsonb("config").$type<Record<string, unknown>>().notNull(),
+  revision: integer("revision").notNull().default(1),
+  updatedByClerkId: text("updated_by_clerk_id"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Site-wide rewards. Experience and Picas are separate append-only ledgers;
+ * balances are always the sum of the rows. NJC+ Access Credits stay in their own ledger.
+ */
+export const rewardLedger = pgTable(
+  "reward_ledger",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userClerkId: text("user_clerk_id").notNull(),
+    balance: text("balance").notNull(),
+    amount: integer("amount").notNull(),
+    kind: text("kind").notNull(),
+    reason: text("reason").notNull(),
+    sourceType: text("source_type"),
+    sourceId: text("source_id"),
+    reversalOfId: uuid("reversal_of_id"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    createdByClerkId: text("created_by_clerk_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("reward_ledger_idempotency_idx").on(table.idempotencyKey),
+    index("reward_ledger_user_idx").on(table.userClerkId, table.balance, table.createdAt),
+    uniqueIndex("reward_ledger_reversal_idx").on(table.reversalOfId),
+    check("reward_ledger_balance_check", sql`${table.balance} in ('xp', 'picas')`),
+    check("reward_ledger_xp_check", sql`${table.balance} <> 'xp' or ${table.amount} > 0 or ${table.kind} = 'reversal'`),
+  ],
+);
+
+export const rewardCatalog = pgTable(
+  "reward_catalog",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    description: text("description").notNull(),
+    kind: text("kind").notNull(),
+    costPicas: integer("cost_picas").notNull(),
+    grant: jsonb("grant").$type<Record<string, unknown>>().notNull().default({}),
+    active: boolean("active").notNull().default(false),
+    perPerson: integer("per_person"),
+    stock: integer("stock"),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    updatedByClerkId: text("updated_by_clerk_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("reward_catalog_active_idx").on(table.active, table.costPicas), check("reward_catalog_cost_check", sql`${table.costPicas} > 0`)],
+);
+
+export const rewardRedemptions = pgTable(
+  "reward_redemptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userClerkId: text("user_clerk_id").notNull(),
+    catalogId: uuid("catalog_id").notNull().references(() => rewardCatalog.id, { onDelete: "restrict" }),
+    ledgerId: uuid("ledger_id").notNull().references(() => rewardLedger.id, { onDelete: "restrict" }),
+    status: text("status").notNull().default("completed"),
+    /** What the person was shown and agreed to. */
+    receipt: jsonb("receipt").$type<Record<string, unknown>>().notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    usedFor: text("used_for"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("reward_redemptions_idempotency_idx").on(table.idempotencyKey),
+    index("reward_redemptions_user_idx").on(table.userClerkId, table.createdAt),
+    check("reward_redemptions_status_check", sql`${table.status} in ('pending', 'completed', 'refunded')`),
+  ],
+);
+
+export const playerAchievements = pgTable(
+  "player_achievements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userClerkId: text("user_clerk_id").notNull(),
+    achievement: text("achievement").notNull(),
+    sourceId: text("source_id"),
+    earnedAt: timestamp("earned_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("player_achievements_idx").on(table.userClerkId, table.achievement)],
+);

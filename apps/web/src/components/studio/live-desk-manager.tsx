@@ -31,9 +31,8 @@ export function LiveDeskManager({ initialBundles, canPublish }: { initialBundles
       const response = await fetch(`/api/v1/studio/live${path}`, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const payload = await response.json().catch(() => null) as { data?: { id?: string }; error?: { message?: string } } | null;
       if (!response.ok || !payload?.data) { setNotice({ tone: "error", text: payload?.error?.message ?? "That wasn’t saved. Nothing changed for readers." }); return null; }
-      setNotice({ tone: "ok", text: done });
       const fresh = await fetch("/api/v1/studio/live", { cache: "no-store" }).then((next) => next.ok ? next.json() as Promise<{ data: Bundle[] }> : null).catch(() => null);
-      if (fresh) { setBundles(fresh.data); if (open === "new" && payload.data.id) setSelectedId(payload.data.id); }
+      if (fresh) { setBundles(fresh.data); if (open === "new" && payload.data.id) setSelectedId(payload.data.id); setNotice({ tone: "ok", text: done }); }
       else setNotice({ tone: "error", text: `${done} This page couldn’t refresh, so reload it before making another change.` });
       return payload.data;
     } catch { setNotice({ tone: "error", text: "Studio could not be reached. Check your connection before posting again." }); return null; }
