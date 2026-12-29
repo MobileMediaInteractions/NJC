@@ -20,6 +20,18 @@ test("production design changes only in the explicit V2 production state", () =>
   assert.equal(productionSiteDesign("v2-production"), "v2");
 });
 
+test("V3 production outranks the saved earlier design, and turning it off restores that design", () => {
+  assert.equal(productionSiteDesign("v2-production", "production"), "v3");
+  assert.equal(productionSiteDesign("v2-production", "preview"), "v2");
+  assert.equal(productionSiteDesign("v2-production", "off"), "v2");
+  assert.equal(productionSiteDesign("legacy", "off"), "legacy");
+  assert.equal(resolveSiteDesign({ mode: "legacy", v3State: "production", preview: "v2" }), "v2");
+  assert.equal(resolveSiteDesign({ mode: "v2-production", v3State: "preview", preview: "v3" }), "v3");
+  const token = createSiteDesignPreviewToken("v3", now, secret);
+  assert.equal(verifySiteDesignPreviewToken(token!, now + 30_000, secret), "v3");
+  assert.equal(siteDesignEnvironmentOverride("v3"), "v3");
+});
+
 test("a valid staff preview overrides the production presentation only", () => {
   assert.equal(resolveSiteDesign({ mode: "legacy", preview: "v2" }), "v2");
   assert.equal(resolveSiteDesign({ mode: "v2-production", preview: "legacy" }), "legacy");

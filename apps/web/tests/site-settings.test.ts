@@ -144,6 +144,26 @@ test("older stored configuration stays on Legacy until V2 is explicitly released
   ]);
 });
 
+test("configuration saved before V3 keeps its design and gains safe V3 defaults", () => {
+  const configuration = configurationCopy();
+  configuration.presentation.designMode = "v2-production";
+  delete (configuration.presentation as { v3?: unknown }).v3;
+  const parsed = siteConfigurationSchema.parse(configuration);
+  assert.equal(parsed.presentation.designMode, "v2-production");
+  assert.equal(parsed.presentation.v3.state, "off");
+  assert.equal(parsed.presentation.v3.home.leadStoryId, null);
+});
+
+test("V3 homepage composition rejects duplicates and inverted schedules", () => {
+  const storyId = "8b1f3a52-4c0e-4c55-9a53-0d6c0c3f1a10";
+  const duplicate = configurationCopy();
+  duplicate.presentation.v3.home.pinnedStoryIds = [storyId, storyId];
+  assert.equal(siteConfigurationSchema.safeParse(duplicate).success, false);
+  const inverted = configurationCopy();
+  inverted.presentation.v3.home.scheduledLeads = [{ id: "a", label: "", storyId, arrangement: "auto", startsAt: "2026-12-29T12:00:00Z", endsAt: "2026-12-29T11:00:00Z" }];
+  assert.equal(siteConfigurationSchema.safeParse(inverted).success, false);
+});
+
 test("V2 homepage composition rejects duplicate modules", () => {
   const configuration = configurationCopy();
   configuration.presentation.v2.homepageModules = ["lead", "lead"];

@@ -153,6 +153,69 @@ export const v2HomepageModuleKeys = [
   "newsletter",
 ] as const;
 
+/**
+ * V3 has its own release state instead of a new `designMode` value. Releases
+ * that predate V3 ignore unknown keys, so rolling code back lands on the saved
+ * Legacy/V2 choice instead of rejecting the entire stored configuration.
+ */
+export const v3ReleaseStates = ["off", "preview", "production"] as const;
+export type V3ReleaseState = (typeof v3ReleaseStates)[number];
+
+export function crossesV3ProductionBoundary(before: V3ReleaseState, after: V3ReleaseState) {
+  return (before === "production") !== (after === "production");
+}
+
+export const v3HomepageModuleKeys = [
+  "run",
+  "watch",
+  "sections",
+  "community",
+  "listen",
+  "plus",
+  "newsletter",
+] as const;
+export type V3HomepageModuleKey = (typeof v3HomepageModuleKeys)[number];
+
+export const v3LeadArrangements = ["auto", "single", "pair", "cinematic"] as const;
+export type V3LeadArrangement = (typeof v3LeadArrangements)[number];
+
+const v3ScheduledLeadSchema = z.object({
+  id: z.string().trim().min(1).max(64),
+  label: z.string().trim().max(60).default(""),
+  storyId: z.uuid(),
+  arrangement: z.enum(v3LeadArrangements).default("auto"),
+  startsAt: z.iso.datetime({ offset: true }),
+  endsAt: z.iso.datetime({ offset: true }),
+}).refine((item) => Date.parse(item.endsAt) > Date.parse(item.startsAt), {
+  message: "A scheduled lead must end after it starts",
+  path: ["endsAt"],
+});
+
+export const v3PresentationSchema = z.object({
+  state: z.enum(v3ReleaseStates).default("off"),
+  home: z.object({
+    arrangement: z.enum(v3LeadArrangements).default("auto"),
+    leadStoryId: z.uuid().nullable().default(null),
+    pinnedStoryIds: z.array(z.uuid()).max(4)
+      .refine((ids) => new Set(ids).size === ids.length, "Pinned stories must be unique")
+      .default([]),
+    liveTakeover: z.boolean().default(true),
+    modules: z.array(z.enum(v3HomepageModuleKeys)).min(1).max(v3HomepageModuleKeys.length)
+      .refine((modules) => new Set(modules).size === modules.length, "V3 homepage modules must be unique")
+      .default([...v3HomepageModuleKeys]),
+    scheduledLeads: z.array(v3ScheduledLeadSchema).max(12).default([]),
+  }).default({
+    arrangement: "auto",
+    leadStoryId: null,
+    pinnedStoryIds: [],
+    liveTakeover: true,
+    modules: [...v3HomepageModuleKeys],
+    scheduledLeads: [],
+  }),
+});
+export type V3Presentation = z.infer<typeof v3PresentationSchema>;
+export const defaultV3Presentation = (): V3Presentation => v3PresentationSchema.parse({});
+
 export type V2HomepageModuleKey = (typeof v2HomepageModuleKeys)[number];
 
 export const defaultPresentationConfiguration = {
@@ -270,12 +333,14 @@ export const siteConfigurationSchema = z.object({
       showReadingProgress: z.boolean(),
       useTranslucentHeader: z.boolean(),
     }),
+    v3: v3PresentationSchema.default(defaultV3Presentation),
   }).default(() => ({
     designMode: defaultPresentationConfiguration.designMode,
     v2: {
       ...defaultPresentationConfiguration.v2,
       homepageModules: [...defaultPresentationConfiguration.v2.homepageModules],
     },
+    v3: defaultV3Presentation(),
   })),
   advertising: z.object({
     enabled: z.boolean(),
@@ -468,6 +533,7 @@ export const defaultSiteConfiguration: SiteConfiguration = {
       ...defaultPresentationConfiguration.v2,
       homepageModules: [...defaultPresentationConfiguration.v2.homepageModules],
     },
+    v3: defaultV3Presentation(),
   },
   advertising: {
     enabled: false,

@@ -1,9 +1,14 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import type { SiteConfiguration } from "@/lib/site-settings";
+import type { SiteConfiguration, V3ReleaseState } from "@/lib/site-settings";
 
 export const siteDesignPreviewCookie = "njc_site_design_preview";
-export type PublicSiteDesign = "legacy" | "v2";
+export const publicSiteDesigns = ["legacy", "v2", "v3"] as const;
+export type PublicSiteDesign = (typeof publicSiteDesigns)[number];
+
+export function isPublicSiteDesign(value: unknown): value is PublicSiteDesign {
+  return publicSiteDesigns.includes(value as PublicSiteDesign);
+}
 
 const previewLifetimeSeconds = 60 * 60 * 4;
 const productionCookieDomain = "thejerseycourier.com";
@@ -23,7 +28,9 @@ function signature(value: string, secret = previewSecret()) {
 
 export function productionSiteDesign(
   mode: SiteConfiguration["presentation"]["designMode"],
+  v3State: V3ReleaseState = "off",
 ): PublicSiteDesign {
+  if (v3State === "production") return "v3";
   return mode === "v2-production" ? "v2" : "legacy";
 }
 
@@ -45,7 +52,7 @@ export function verifySiteDesignPreviewToken(
 ): PublicSiteDesign | null {
   if (!token || !secret) return null;
   const [design, expiresAtValue, suppliedSignature, ...rest] = token.split(".");
-  if (rest.length || (design !== "legacy" && design !== "v2")) return null;
+  if (rest.length || !isPublicSiteDesign(design)) return null;
   const expiresAt = Number(expiresAtValue);
   if (!Number.isSafeInteger(expiresAt) || expiresAt <= Math.floor(now / 1000)) return null;
   const payload = `${design}.${expiresAt}`;
@@ -58,16 +65,17 @@ export function verifySiteDesignPreviewToken(
 
 export function resolveSiteDesign(input: {
   mode: SiteConfiguration["presentation"]["designMode"];
+  v3State?: V3ReleaseState;
   preview?: PublicSiteDesign | null;
   environmentOverride?: PublicSiteDesign | null;
 }): PublicSiteDesign {
-  return input.preview ?? input.environmentOverride ?? productionSiteDesign(input.mode);
+  return input.preview ?? input.environmentOverride ?? productionSiteDesign(input.mode, input.v3State);
 }
 
 export function siteDesignEnvironmentOverride(
   value = process.env.SITE_DESIGN_OVERRIDE,
 ): PublicSiteDesign | null {
-  return value === "legacy" || value === "v2" ? value : null;
+  return isPublicSiteDesign(value) ? value : null;
 }
 
 export function siteDesignPreviewCookieDomain(hostname: string) {
@@ -118,6 +126,7 @@ export async function getResolvedSiteDesign(
   const token = (await cookies()).get(siteDesignPreviewCookie)?.value;
   return resolveSiteDesign({
     mode: configuration.presentation.designMode,
+    v3State: configuration.presentation.v3.state,
     preview: verifySiteDesignPreviewToken(token),
     environmentOverride: siteDesignEnvironmentOverride(),
   });

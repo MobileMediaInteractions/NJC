@@ -4,6 +4,7 @@ import { getStudioUser } from "@/lib/auth";
 import { getSiteOrigin } from "@/lib/origin";
 import {
   createSiteDesignPreviewToken,
+  publicSiteDesigns,
   siteDesignPreviewCookieDomain,
   siteDesignPreviewCookie,
   siteDesignPreviewMaxAge,
@@ -14,7 +15,7 @@ import {
 export const dynamic = "force-dynamic";
 
 const inputSchema = z.object({
-  design: z.enum(["legacy", "v2", "production"]),
+  design: z.enum([...publicSiteDesigns, "production"]),
   returnTo: z.string().max(300).default("/"),
 });
 

@@ -11,6 +11,7 @@ import {
   siteConfigurationSchema,
   StaleSiteConfigurationError,
   crossesV2ProductionBoundary,
+  crossesV3ProductionBoundary,
 } from "@/lib/site-settings";
 import { configurationImpact } from "@/lib/platform-feature-registry";
 
@@ -75,6 +76,9 @@ export async function PATCH(request: Request) {
     const productionDesignTransition = crossesV2ProductionBoundary(
       before.presentation.designMode,
       configuration.presentation.designMode,
+    ) || crossesV3ProductionBoundary(
+      before.presentation.v3.state,
+      configuration.presentation.v3.state,
     );
     if ((highImpactDisabled || productionDesignTransition || selfPublishingChanged) && parsed.data.confirmation !== "APPLY PRODUCTION CHANGE") {
       return NextResponse.json({ error: { code: "confirmation_required", message: "Type APPLY PRODUCTION CHANGE in the review screen for this high-impact change" } }, { status: 409 });
@@ -94,6 +98,9 @@ export async function PATCH(request: Request) {
         advertisingPreviewMode: configuration.advertising.previewMode,
         previousPublicSiteDesignMode: before.presentation.designMode,
         publicSiteDesignMode: configuration.presentation.designMode,
+        previousV3State: before.presentation.v3.state,
+        v3State: configuration.presentation.v3.state,
+        v3Homepage: configuration.presentation.v3.home,
         v2HomepageModules: configuration.presentation.v2.homepageModules,
         autoAds: configuration.advertising.autoAds,
         enabledPlacements: Object.entries(configuration.advertising.placements)

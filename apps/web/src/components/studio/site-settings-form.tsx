@@ -42,6 +42,7 @@ import { EditableList } from "@/components/studio/editable-list";
 import {
   type AdPlacementName,
   crossesV2ProductionBoundary,
+  crossesV3ProductionBoundary,
   type SiteConfiguration,
   type StudioModuleKey,
   type V2HomepageModuleKey,
@@ -124,7 +125,7 @@ export function SiteSettingsForm({
   initialRevision: number;
   history: ConfigurationHistoryRow[];
   operationalHealth: { database: boolean; identity: boolean; scheduler: boolean; aiImages: boolean };
-  environmentDesignOverride: "legacy" | "v2" | null;
+  environmentDesignOverride: "legacy" | "v2" | "v3" | null;
 }) {
   const pathname = usePathname();
   const [configuration, setConfiguration] = useState(initialConfiguration);
@@ -141,6 +142,9 @@ export function SiteSettingsForm({
   const productionDesignTransition = crossesV2ProductionBoundary(
     lastSavedConfiguration.presentation.designMode,
     configuration.presentation.designMode,
+  ) || crossesV3ProductionBoundary(
+    lastSavedConfiguration.presentation.v3.state,
+    configuration.presentation.v3.state,
   );
   const selfPublishingChanged = JSON.stringify([...lastSavedConfiguration.studio.editorialWorkflow.selfPublishingUserIds].sort()) !== JSON.stringify([...configuration.studio.editorialWorkflow.selfPublishingUserIds].sort());
   const highImpact = productionDesignTransition || selfPublishingChanged ||
@@ -383,7 +387,7 @@ export function SiteSettingsForm({
               {environmentDesignOverride ? (
                 <div className="flex gap-3 rounded-lg border border-amber-400/50 bg-amber-400/10 p-4 text-sm" role="status">
                   <ShieldAlert className="mt-0.5 size-5 shrink-0 text-amber-700 dark:text-amber-300" />
-                  <p><strong>Environment override active: {environmentDesignOverride === "v2" ? "V2" : "Legacy"}.</strong> Ordinary public requests use this renderer regardless of the saved release state until <code>SITE_DESIGN_OVERRIDE</code> is removed. Signed staff preview links can still compare either renderer.</p>
+                  <p><strong>Environment override active: {{ legacy: "Legacy", v2: "V2", v3: "V3" }[environmentDesignOverride]}.</strong> Ordinary public requests use this renderer regardless of the saved release state until <code>SITE_DESIGN_OVERRIDE</code> is removed. Signed staff preview links can still compare either renderer.</p>
                 </div>
               ) : null}
               {([
