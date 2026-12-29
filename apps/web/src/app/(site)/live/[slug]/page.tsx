@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarClock, CirclePause, MapPin, Radio, ShieldCheck } from "lucide-react";
 import { JsonLd } from "@/components/json-ld";
 import { LiveCoverageTimeline } from "@/components/live-coverage-timeline";
+import { LiveDetailV3 } from "@/components/site-v3/watch-v3";
 import { SiteNotificationControl } from "@/components/site-notification-control";
 import { getPublicLiveEvent } from "@/lib/live-coverage";
 import { absoluteUrl, isSearchIndexingEnabled } from "@/lib/seo";
@@ -71,6 +72,15 @@ export default async function LiveCoveragePage({ params }: { params: Promise<{ s
       author: { "@type": "Person", name: update.author.name },
     })),
   };
+
+  if (design === "v3") {
+    return (
+      <>
+        <JsonLd data={jsonLd} />
+        <LiveDetailV3 event={event} timeZone={configuration.publication.timezone} alerts={configuration.features.alerts} />
+      </>
+    );
+  }
 
   return (
     <>

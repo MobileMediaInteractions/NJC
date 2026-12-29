@@ -17,6 +17,8 @@ import { isNjcPlusPublicEnabled } from "@/lib/feature-flags";
 import { normalizeStudioHref } from "@/lib/site-account";
 import { hasPublicStaffProfiles } from "@/lib/staff-profiles";
 import { PublicPwaShell } from "@/components/pwa/public-pwa-shell";
+import { getAudioStories } from "@/lib/content";
+import { SitePlayerProvider } from "@/components/media/site-player";
 import { getResolvedSiteDesign } from "@/lib/site-design";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +35,7 @@ export default async function PublicSiteLayout({ children }: { children: React.R
   ]);
   const advertising = configuration.advertising;
   const design = await getResolvedSiteDesign(configuration);
+  const audioAvailable = design === "v3" && (await getAudioStories()).length > 0;
   const googleAnalytics = configuration.measurement.googleAnalytics;
   const hasConfiguredSurface = advertising.autoAds || Object.values(advertising.placements).some((placement) => placement.enabled);
   const advertisingLive = !adFree && isGoogleAdsLive(configuration) && hasConfiguredSurface;
@@ -62,9 +65,10 @@ export default async function PublicSiteLayout({ children }: { children: React.R
         clerkEnabled={Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY)}
         studioHref={normalizeStudioHref(process.env.NEXT_PUBLIC_STUDIO_URL)}
         design={design}
+        audioAvailable={audioAvailable}
         v2TranslucentHeader={configuration.presentation.v2.useTranslucentHeader}
       />
-      <main id="main-content" className="flex-1">{children}</main>
+      {design === "v3" ? <SitePlayerProvider><main id="main-content" className="flex-1">{children}</main></SitePlayerProvider> : <main id="main-content" className="flex-1">{children}</main>}
       {design === "v3" ? (
         <SiteFooterV3 publication={configuration.publication} features={configuration.features} staffPageEnabled={staffPageEnabled} easterEggEnabled={configuration.easterEgg.enabled} />
       ) : design === "v2" ? (

@@ -21,7 +21,7 @@ export function ArticleTextSizeControl() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   function apply(next: ReaderTextSize) {
-    const article = containerRef.current?.closest<HTMLElement>(".v2-article");
+    const article = containerRef.current?.closest<HTMLElement>(".v2-article, .v3-article");
     if (next === "standard") delete article?.dataset.textSize;
     else if (article) article.dataset.textSize = next;
     setSize(next);
@@ -40,7 +40,7 @@ export function ArticleTextSizeControl() {
       // Private browsing can make local storage unavailable.
     }
     const initialSize = isReaderTextSize(stored) ? stored : "standard";
-    const article = containerRef.current?.closest<HTMLElement>(".v2-article");
+    const article = containerRef.current?.closest<HTMLElement>(".v2-article, .v3-article");
     if (initialSize === "standard") delete article?.dataset.textSize;
     else if (article) article.dataset.textSize = initialSize;
     const animationFrame = requestAnimationFrame(() => setSize(initialSize));

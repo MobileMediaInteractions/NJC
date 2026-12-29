@@ -48,6 +48,7 @@ type SiteHeaderProps = {
   studioHref: string;
   design?: PublicSiteDesign;
   v2TranslucentHeader?: boolean;
+  audioAvailable?: boolean;
 };
 
 export function SiteHeader(props: SiteHeaderProps) {
@@ -79,7 +80,7 @@ function AuthenticatedSiteHeader(props: SiteHeaderProps) {
   return <SiteHeaderContent {...props} accountAction={accountAction} />;
 }
 
-function SiteHeaderContent({ publication, navigation, features, accountAction, plusEnabled = false, design = "legacy", v2TranslucentHeader = true }: SiteHeaderProps & { accountAction: SiteAccountAction }) {
+function SiteHeaderContent({ publication, navigation, features, accountAction, plusEnabled = false, design = "legacy", v2TranslucentHeader = true, audioAvailable = false }: SiteHeaderProps & { accountAction: SiteAccountAction }) {
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
   const [latestStory, setLatestStory] = useState<Story | null>(null);
   const [liveEvent, setLiveEvent] = useState<LiveCoverageEvent | null>(null);
@@ -112,6 +113,7 @@ function SiteHeaderContent({ publication, navigation, features, accountAction, p
   if (design === "v3") {
     return (
       <SiteHeaderV3
+        audioAvailable={audioAvailable}
         publication={publication}
         navigation={navigation}
         features={features}

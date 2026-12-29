@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { storyRichTextDocumentSchema } from "@/lib/story-rich-text";
+import { storyPresentationSchema } from "@/lib/story-presentation";
 import { STORY_NOTE_MAX_CHARACTERS } from "@/lib/story-notes";
 
 export const storyInput = z.object({
@@ -19,13 +20,20 @@ export const storyInput = z.object({
   imageAlt: z.string().max(240).optional(),
   imageAssetId: z.uuid().nullable().optional(),
   imageKind: z.enum(["editorial", "ai_placeholder"]).default("editorial"),
-  tags: z.array(z.string().max(40)).max(12).default([]),
+  tags: z.array(z.string().max(40)).max(20).default([]),
   seoTitle: z.string().max(70).optional().or(z.literal("")),
   seoDescription: z.string().max(180).optional().or(z.literal("")),
   canonicalUrl: z.url("Canonical URL must be a complete URL.").optional().or(z.literal("")),
   noIndex: z.boolean().default(false),
   bylineMode: z.enum(["account", "pseudonym"]).default("account"),
   isBreaking: z.boolean().default(false),
+  isLive: z.boolean().optional(),
+  isExclusive: z.boolean().optional(),
+  isDeveloping: z.boolean().optional(),
+  videoUrl: z.url("Video must be a complete https:// address.").refine((value) => value.startsWith("https://"), "Video must be a complete https:// address.").nullable().optional().or(z.literal("").transform(() => null)),
+  presentation: storyPresentationSchema.nullable().optional(),
+  /** The version the editor opened. When it is stale the save is refused, not merged. */
+  expectedContentVersion: z.number().int().positive().optional(),
   status: z.enum(["draft", "review", "scheduled", "published"]),
   scheduledAt: z.iso.datetime().optional().or(z.literal("")),
   publishedAt: z.iso.datetime().optional().or(z.literal("")),
@@ -41,6 +49,9 @@ export const storyInput = z.object({
   }
   if (value.imageUrl && !value.imageAlt?.trim()) {
     context.addIssue({ code: "custom", path: ["imageAlt"], message: "Describe the lead image for readers using screen readers." });
+  }
+  if (value.presentation?.layout === "video" && !value.videoUrl) {
+    context.addIssue({ code: "custom", path: ["videoUrl"], message: "A video report needs a video address." });
   }
   if (!value.imageUrl && value.imageAssetId) {
     context.addIssue({ code: "custom", path: ["imageAssetId"], message: "A selected media asset requires its image URL." });

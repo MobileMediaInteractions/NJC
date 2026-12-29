@@ -18,6 +18,7 @@ export type StoryPublicationMaterial = {
   imageKind?: string | null;
   imageGeneration?: unknown;
   videoUrl: string | null;
+  presentation?: unknown;
   seoTitle: string | null;
   seoDescription: string | null;
   canonicalUrl: string | null;
@@ -66,6 +67,8 @@ export function storyContentHash(story: StoryPublicationMaterial) {
     imageKind: story.imageKind ?? "editorial",
     imageGeneration: story.imageGeneration ?? null,
     videoUrl: story.videoUrl,
+    // Present only when set, so approvals recorded before this field still match.
+    ...(story.presentation ? { presentation: story.presentation } : {}),
     seoTitle: story.seoTitle,
     seoDescription: story.seoDescription,
     canonicalUrl: story.canonicalUrl,

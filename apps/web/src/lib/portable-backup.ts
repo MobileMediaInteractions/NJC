@@ -68,6 +68,7 @@ async function readDatasets(): Promise<Dataset[]> {
     db.select().from(schema.platformActivations), db.select().from(schema.platformOfflineLeases), db.select().from(schema.platformSigningKeys),
     db.select().from(schema.platformLicenseAudit), db.select().from(schema.platformWebhooks), db.select().from(schema.platformIdempotencyRecords),
     db.select().from(schema.platformUsageReports),
+    db.select().from(schema.storyPackages), db.select().from(schema.storyPackageItems),
   ]);
   const definitions = [
     ["users", schema.users], ["categories", schema.categories], ["stories", schema.stories], ["story_revisions", schema.storyRevisions], ["story_authors", schema.storyAuthors], ["link_in_bio_entries", schema.linkInBioEntries], ["pseudonym_moderation_events", schema.pseudonymModerationEvents], ["story_approvals", schema.storyApprovals], ["story_publication_jobs", schema.storyPublicationJobs], ["site_configuration_revisions", schema.siteConfigurationRevisions],
@@ -96,6 +97,7 @@ async function readDatasets(): Promise<Dataset[]> {
     ["platform_activations", schema.platformActivations], ["platform_offline_leases", schema.platformOfflineLeases], ["platform_signing_keys", schema.platformSigningKeys],
     ["platform_license_audit", schema.platformLicenseAudit], ["platform_webhooks", schema.platformWebhooks], ["platform_idempotency_records", schema.platformIdempotencyRecords],
     ["platform_usage_reports", schema.platformUsageReports],
+    ["story_packages", schema.storyPackages], ["story_package_items", schema.storyPackageItems],
   ] as const;
   return definitions.map(([name, table], index) => ({ name, table, rows: sanitize(name, toRecordRows(data[index] as unknown[])) }));
 }

@@ -1,3 +1,4 @@
+import { compactStoryPresentation, storyPresentationSchema } from "@/lib/story-presentation";
 import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
@@ -67,6 +68,7 @@ const snapshotInput = z.object({
   imageKind: z.enum(["editorial", "ai_placeholder"]).default("editorial"),
   imageGeneration: z.unknown().nullable().optional(),
   videoUrl: z.string().nullable(),
+  presentation: storyPresentationSchema.nullable().optional(),
   tags: z.array(z.string()),
   seoTitle: z.string().nullable(),
   seoDescription: z.string().nullable(),
@@ -251,6 +253,8 @@ export async function PATCH(
           ? proposed.imageGeneration
           : null,
         videoUrl: proposed.videoUrl,
+        presentation: compactStoryPresentation(proposed.presentation),
+        contentVersion: story.contentVersion + 1,
         tags: proposed.tags,
         seoTitle: proposed.seoTitle,
         seoDescription: proposed.seoDescription,
@@ -480,6 +484,7 @@ async function restoreRevision({
         ? restored.imageGeneration
         : null,
       videoUrl: restored.videoUrl,
+      presentation: compactStoryPresentation(restored.presentation),
       tags: restored.tags,
       seoTitle: restored.seoTitle,
       seoDescription: restored.seoDescription,
@@ -496,7 +501,11 @@ async function restoreRevision({
       contentVersion: story.contentVersion + 1,
       contentHash: null,
       updatedAt: now,
-    }).where(eq(stories.id, story.id)).returning();
+    }).where(and(
+      eq(stories.id, story.id),
+      eq(stories.status, story.status),
+      eq(stories.contentVersion, story.contentVersion),
+    )).returning();
     if (!updatedStory) return null;
 
     await tx.update(storyApprovals).set({

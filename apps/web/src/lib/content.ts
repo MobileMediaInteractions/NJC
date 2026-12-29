@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { and, desc, eq, gte, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { getDb, hasDatabase } from "@harborline/backend/db";
 import { stories } from "@harborline/backend/schema";
@@ -6,6 +7,7 @@ import {
   legacyPublicBylineSnapshot,
   publicStoryAuthor,
 } from "@/lib/pseudonyms";
+import { readStoryPresentation } from "@/lib/story-presentation";
 import { publicSearchLikePattern } from "@/lib/public-search";
 import { publishDueStories } from "@/lib/scheduled-publication";
 
@@ -54,6 +56,7 @@ export function normalizeStory(row: typeof stories.$inferSelect): Story {
     isExclusive: row.isExclusive,
     isDeveloping: row.isDeveloping,
     videoUrl: row.videoUrl ?? undefined,
+    presentation: readStoryPresentation(row.presentation),
   };
 }
 
@@ -171,6 +174,23 @@ export async function getPublishedStoriesByIds(ids: string[]): Promise<Story[]> 
     return [];
   }
 }
+
+/** Newest published stories that carry their own audio report. */
+export const getAudioStories = cache(async (limit = 40): Promise<Story[]> => {
+  if (!hasDatabase()) return [];
+  try {
+    const rows = await getDb()
+      .select()
+      .from(stories)
+      .where(and(eq(stories.status, "published"), sql`${stories.presentation} ->> 'audioUrl' is not null`))
+      .orderBy(desc(stories.publishedAt))
+      .limit(limit);
+    return rows.map(normalizeStory).filter((story) => story.presentation?.audioUrl);
+  } catch (error) {
+    console.error("Audio stories lookup failed", error);
+    return [];
+  }
+});
 
 export async function getStoryBySlug(slug: string): Promise<Story | null> {
   if (!hasDatabase()) {

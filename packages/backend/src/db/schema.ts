@@ -179,6 +179,8 @@ export const stories = pgTable(
       generatedAt: string;
     }>(),
     videoUrl: text("video_url"),
+    /** Validated by `storyPresentationSchema`. Null keeps the classic treatment. */
+    presentation: jsonb("presentation"),
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
     seoTitle: text("seo_title"),
     seoDescription: text("seo_description"),
@@ -1000,6 +1002,49 @@ export const newsTips = pgTable(
       "news_tips_category_check",
       sql`${table.category} in ('local-government', 'education', 'public-safety', 'business-development', 'transportation', 'environment', 'health', 'community', 'other')`,
     ),
+  ],
+);
+
+/** One subject, followed across stories and live coverage in an order the newsroom chooses. */
+export const storyPackages = pgTable(
+  "story_packages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull().default(""),
+    status: text("status").notNull().default("draft"),
+    revision: integer("revision").notNull().default(1),
+    createdByClerkId: text("created_by_clerk_id").notNull(),
+    updatedByClerkId: text("updated_by_clerk_id").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("story_packages_slug_idx").on(table.slug),
+    index("story_packages_status_updated_idx").on(table.status, table.updatedAt),
+    check("story_packages_status_check", sql`${table.status} in ('draft', 'published', 'archived')`),
+  ],
+);
+
+export const storyPackageItems = pgTable(
+  "story_package_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    packageId: uuid("package_id").notNull().references(() => storyPackages.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    storyId: uuid("story_id").references(() => stories.id, { onDelete: "cascade" }),
+    liveEventId: uuid("live_event_id").references(() => liveEvents.id, { onDelete: "cascade" }),
+    /** Why this piece matters to the subject, in the newsroom's words. */
+    note: text("note"),
+  },
+  (table) => [
+    index("story_package_items_package_idx").on(table.packageId, table.position),
+    uniqueIndex("story_package_items_story_idx").on(table.packageId, table.storyId),
+    uniqueIndex("story_package_items_live_idx").on(table.packageId, table.liveEventId),
+    index("story_package_items_by_story_idx").on(table.storyId),
+    check("story_package_items_one_target_check", sql`num_nonnulls(${table.storyId}, ${table.liveEventId}) = 1`),
   ],
 );
 

@@ -21,23 +21,24 @@ type HeaderProps = {
   weather: WeatherSnapshot | null;
   liveEvent: LiveCoverageEvent | null;
   latestStory: Story | null;
+  audioAvailable: boolean;
 };
-
-const formats = [
-  { label: "Watch", href: "/watch" },
-  { label: "Live", href: "/live" },
-];
 
 function isHere(pathname: string, href: string) {
   if (!href.startsWith("/")) return false;
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SiteHeaderV3({ publication, navigation, features, accountAction, plusEnabled, weather, liveEvent, latestStory }: HeaderProps) {
+export function SiteHeaderV3({ publication, navigation, features, accountAction, plusEnabled, weather, liveEvent, latestStory, audioAvailable }: HeaderProps) {
   const pathname = usePathname();
   const track = useRef<HTMLDivElement>(null);
   const breaking = latestStory?.isBreaking && !isHere(pathname, `/story/${latestStory.slug}`) ? latestStory : null;
-  const formatLinks = plusEnabled ? [...formats, { label: "NJC+", href: "/plus" }] : formats;
+  const formatLinks = [
+    { label: "Watch", href: "/watch" },
+    ...(audioAvailable ? [{ label: "Listen", href: "/listen" }] : []),
+    { label: "Live", href: "/live" },
+    ...(plusEnabled ? [{ label: "NJC+", href: "/plus" }] : []),
+  ];
   const sections = navigation.filter((item) => item.href !== "/" && !formatLinks.some((format) => format.href === item.href));
 
   // Keep the current stop visible when the sections scroll on small screens.

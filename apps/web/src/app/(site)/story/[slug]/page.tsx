@@ -9,6 +9,7 @@ import { StoryActions } from "@/components/story-actions";
 import { StoryCard } from "@/components/story-card";
 import { StoryRichContent } from "@/components/story-rich-content";
 import { StoryPublicNote } from "@/components/story-public-note";
+import { StoryV3 } from "@/components/site-v3/story-v3";
 import { StoryV2 } from "@/components/site-v2/story-v2";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,7 @@ import {
   getPublicStaffProfileByIdentity,
   getPublicStaffProfileBySlug,
 } from "@/lib/staff-profiles";
+import { getPackageForStory } from "@/lib/story-packages";
 import { getStoryShareLinks, getStorySocialImageUrl } from "@/lib/story-sharing";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -124,6 +126,16 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
   });
   const publicAuthors = story.authors?.length ? story.authors : [story.author];
   const design = await getResolvedSiteDesign(configuration);
+
+  if (design === "v3") {
+    const storyPackage = await getPackageForStory(story.id);
+    return (
+      <>
+        <JsonLd data={storyPageJsonLd(story, configuration.publication, authorProfile)} />
+        <StoryV3 story={story} related={related} storyPackage={storyPackage} configuration={configuration} authorProfile={authorProfile} shareLinks={shareLinks} />
+      </>
+    );
+  }
 
   if (design === "v2") {
     return (

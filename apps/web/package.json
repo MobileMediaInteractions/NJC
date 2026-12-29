@@ -51,6 +51,7 @@
     "cmdk": "^1.1.1",
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.2",
+    "hls.js": "1.7.5",
     "jszip": "^3.10.1",
     "lexical": "0.38.2",
     "lucide-react": "^1.24.0",

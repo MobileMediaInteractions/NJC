@@ -4,6 +4,7 @@ import { getDb, hasDatabase } from "@harborline/backend/db";
 import { mediaAssetUsages, stories, storyRevisions } from "@harborline/backend/schema";
 import { writeApiAudit } from "@/lib/api-keys";
 import { getStudioUser } from "@/lib/auth";
+import { compactStoryPresentation } from "@/lib/story-presentation";
 import { storyInput } from "@/lib/story-input";
 import { generateWhyItMatters } from "@/lib/why-it-matters";
 import {
@@ -74,6 +75,8 @@ export async function POST(request: Request) {
       imageAlt: _imageAlt,
       imageAssetId: _imageAssetId,
       imageKind: _imageKind,
+      expectedContentVersion: _expectedContentVersion,
+      presentation,
       ...storyValues
     } = parsed.data;
     void _publishedAt;
@@ -84,6 +87,7 @@ export async function POST(request: Request) {
     void _imageAlt;
     void _imageAssetId;
     void _imageKind;
+    void _expectedContentVersion;
     const leadMedia = await resolveStoryLeadMedia(parsed.data);
     const publicBylineSnapshot = await resolvePublicByline(
       viewer.databaseId,
@@ -92,6 +96,7 @@ export async function POST(request: Request) {
     const story = await getDb().transaction(async (tx) => {
       const storyInsert: typeof stories.$inferInsert = {
         ...storyValues,
+        presentation: compactStoryPresentation(presentation),
         status: "draft",
         whyItMatters: includeWhyItMatters
           ? generateWhyItMatters(parsed.data)
