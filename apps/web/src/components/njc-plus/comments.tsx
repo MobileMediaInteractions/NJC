@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Flag, LoaderCircle, MessageCircle, Send } from "lucide-react";
 
 type Comment = {
   id: string;
@@ -16,6 +15,8 @@ export function NjcPlusComments({ contentId }: { contentId: string }) {
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
 
   async function load() {
     const response = await fetch(`/api/v1/plus/comments?contentId=${encodeURIComponent(contentId)}`);
@@ -48,32 +49,35 @@ export function NjcPlusComments({ contentId }: { contentId: string }) {
   }
 
   async function report(commentId: string) {
-    const reason = window.prompt("Briefly explain why this comment should be reviewed:");
-    if (!reason) return;
     const response = await fetch("/api/v1/plus/comments/report", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ commentId, reason }),
     });
     const payload = await response.json() as { error?: { message?: string } };
-    setMessage(response.ok ? "Report sent to the moderation desk." : payload.error?.message ?? "The report could not be submitted.");
+    if (response.ok) setReporting(null);
+    setMessage(response.ok ? "Thank you. An editor will look at it." : payload.error?.message ?? "The report could not be submitted.");
   }
 
-  return <section className="plus-comments" aria-labelledby="plus-comments-heading">
-    <div className="plus-comments-heading">
-      <div><p>Public square</p><h2 id="plus-comments-heading">Conversation</h2></div>
-      <span><MessageCircle /> {comments.length} approved</span>
-    </div>
-    <div className="plus-comment-form">
-      <label htmlFor="plus-comment-body">Add to the conversation</label>
-      <textarea id="plus-comment-body" value={body} onChange={(event) => setBody(event.target.value)} maxLength={4000} rows={4} placeholder="Keep it civil, local and on topic." />
-      <button disabled={busy || body.trim().length < 2} onClick={() => void submit()}>{busy ? <LoaderCircle className="animate-spin" /> : <Send />} Submit for review</button>
+  return (
+    <section className="plus-comments" aria-labelledby="plus-comments-heading">
+      <h2 id="plus-comments-heading">Conversation</h2>
+      <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+        <label htmlFor="plus-comment-body">Your comment</label>
+        <textarea id="plus-comment-body" value={body} onChange={(event) => setBody(event.target.value)} maxLength={4000} rows={4} />
+        <button className="plus-button" disabled={busy || body.trim().length < 2}>{busy ? "Sending" : "Send for review"}</button>
+      </form>
       {message ? <p role="status">{message}</p> : null}
-    </div>
-    {comments.length ? <div className="plus-comment-list">{comments.map((comment) => <article key={comment.id}>
-      <div><strong>NJC+ member</strong><time dateTime={comment.createdAt}>{new Date(comment.createdAt).toLocaleDateString()}</time></div>
-      <p>{comment.body}</p>
-      <button onClick={() => void report(comment.id)}><Flag /> Report</button>
-    </article>)}</div> : !busy ? <div className="plus-comments-empty">No approved comments yet. Start a thoughtful conversation.</div> : null}
-  </section>;
+      {comments.map((comment) => (
+        <article key={comment.id}>
+          <time dateTime={comment.createdAt}>{new Date(comment.createdAt).toLocaleDateString("en-US", { dateStyle: "long" })}</time>
+          <p>{comment.body}</p>
+          {reporting === comment.id
+            ? <form onSubmit={(event) => { event.preventDefault(); void report(comment.id); }}><label htmlFor={`report-${comment.id}`}>What should the newsroom look at?</label><textarea id={`report-${comment.id}`} required minLength={3} maxLength={500} rows={2} value={reason} onChange={(event) => setReason(event.target.value)} /><button className="plus-button">Send report</button></form>
+            : <button type="button" onClick={() => { setReporting(comment.id); setReason(""); }}>Report</button>}
+        </article>
+      ))}
+      {!comments.length && !busy ? <p>No comments yet. Comments appear after an editor reads them.</p> : null}
+    </section>
+  );
 }

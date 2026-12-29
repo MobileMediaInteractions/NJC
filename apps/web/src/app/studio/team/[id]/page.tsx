@@ -43,7 +43,7 @@ export default async function UserProfilePage({ params }: { params: Promise<{ id
         <header className="flex flex-wrap items-start justify-between gap-5 border-b pb-6">
           <div className="flex min-w-0 items-center gap-4">
             <Avatar className="size-16"><AvatarImage src={account.imageUrl} alt="" /><AvatarFallback className="text-lg">{initials}</AvatarFallback></Avatar>
-            <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h1 className="truncate text-3xl font-bold tracking-tight">{account.displayName}</h1><StatusBadge status={account.status} /></div><div className="mt-1"><PresenceIndicator status={presence.status} platform={presence.platform} lastSeenAt={presence.lastSeenAt} /></div><p className="mt-1 text-sm text-muted-foreground">{account.primaryEmail ?? "No primary email"}</p><p className="mt-1 break-all font-mono text-[0.68rem] text-muted-foreground">{account.id}</p></div>
+            <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h1>{account.displayName}</h1><StatusBadge status={account.status} /></div><div className="mt-1"><PresenceIndicator status={presence.status} platform={presence.platform} lastSeenAt={presence.lastSeenAt} /></div><p className="mt-1 text-sm text-muted-foreground">{account.primaryEmail ?? "No primary email"}</p><p className="mt-1 break-all font-mono text-[0.68rem] text-muted-foreground">{account.id}</p></div>
           </div>
           <Badge variant={account.role ? "secondary" : "outline"} className="capitalize">{account.role ?? "Reader"}</Badge>
         </header>

@@ -179,6 +179,8 @@ export const stories = pgTable(
       generatedAt: string;
     }>(),
     videoUrl: text("video_url"),
+    /** Validated by `storyPresentationSchema`. Null keeps the classic treatment. */
+    presentation: jsonb("presentation"),
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
     seoTitle: text("seo_title"),
     seoDescription: text("seo_description"),
@@ -1003,6 +1005,49 @@ export const newsTips = pgTable(
   ],
 );
 
+/** One subject, followed across stories and live coverage in an order the newsroom chooses. */
+export const storyPackages = pgTable(
+  "story_packages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull().default(""),
+    status: text("status").notNull().default("draft"),
+    revision: integer("revision").notNull().default(1),
+    createdByClerkId: text("created_by_clerk_id").notNull(),
+    updatedByClerkId: text("updated_by_clerk_id").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("story_packages_slug_idx").on(table.slug),
+    index("story_packages_status_updated_idx").on(table.status, table.updatedAt),
+    check("story_packages_status_check", sql`${table.status} in ('draft', 'published', 'archived')`),
+  ],
+);
+
+export const storyPackageItems = pgTable(
+  "story_package_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    packageId: uuid("package_id").notNull().references(() => storyPackages.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    storyId: uuid("story_id").references(() => stories.id, { onDelete: "cascade" }),
+    liveEventId: uuid("live_event_id").references(() => liveEvents.id, { onDelete: "cascade" }),
+    /** Why this piece matters to the subject, in the newsroom's words. */
+    note: text("note"),
+  },
+  (table) => [
+    index("story_package_items_package_idx").on(table.packageId, table.position),
+    uniqueIndex("story_package_items_story_idx").on(table.packageId, table.storyId),
+    uniqueIndex("story_package_items_live_idx").on(table.packageId, table.liveEventId),
+    index("story_package_items_by_story_idx").on(table.storyId),
+    check("story_package_items_one_target_check", sql`num_nonnulls(${table.storyId}, ${table.liveEventId}) = 1`),
+  ],
+);
+
 export const communityBulletins = pgTable(
   "community_bulletins",
   {
@@ -1786,6 +1831,8 @@ export const devicePairingRequests = pgTable(
     claimNonceHash: text("claim_nonce_hash").notNull(),
     userCodeHash: text("user_code_hash").notNull(),
     requesterIpHash: text("requester_ip_hash").notNull(),
+    /** Coarse place shown to the approver, such as "Newark, New Jersey". Never an address. */
+    requesterPlace: text("requester_place"),
     status: text("status").notNull().default("pending"),
     approvalAttempts: integer("approval_attempts").notNull().default(0),
     claimedByClerkId: text("claimed_by_clerk_id"),
@@ -1814,6 +1861,8 @@ export const deviceSessions = pgTable(
     displayName: text("display_name").notNull(),
     platform: text("platform").notNull(),
     deviceName: text("device_name").notNull(),
+    /** Coarse place the device was signed in from. */
+    place: text("place"),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
@@ -1928,6 +1977,25 @@ export const featureFlags = pgTable(
   (table) => [index("feature_flags_parent_idx").on(table.parentKey)],
 );
 
+export type PremiumTitlePresentation = {
+  titleLogoUrl?: string | null;
+  titleLogoAlt?: string | null;
+  backdropUrl?: string | null;
+  backdropAlt?: string | null;
+  posterUrl?: string | null;
+  posterAlt?: string | null;
+  trailerUrl?: string | null;
+  trailerPosterUrl?: string | null;
+  trailerCaptionsUrl?: string | null;
+  credits?: Array<{ name: string; role: string }>;
+  contentNotes?: string | null;
+  language?: string | null;
+  audioDescription?: boolean;
+  signLanguage?: boolean;
+  releaseNote?: string | null;
+  storyIds?: string[];
+};
+
 export const premiumContent = pgTable(
   "premium_content",
   {
@@ -1970,6 +2038,14 @@ export const premiumContent = pgTable(
     seoDescription: text("seo_description"),
     socialImageUrl: text("social_image_url"),
     noIndex: boolean("no_index").notNull().default(false),
+    /** Title page artwork, trailer, credits and connected reporting. */
+    presentation: jsonb("presentation").$type<PremiumTitlePresentation>().notNull().default({}),
+    /** Listed as coming soon before it is published. Never exposes the programme itself. */
+    announced: boolean("announced").notNull().default(false),
+    availableFrom: timestamp("available_from", { withTimezone: true }),
+    availableUntil: timestamp("available_until", { withTimezone: true }),
+    /** Increments on every save so a stale editor cannot overwrite newer work. */
+    revision: integer("revision").notNull().default(1),
     scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
@@ -2007,7 +2083,7 @@ export const premiumTimelineSegments = pgTable(
   },
   (table) => [
     index("premium_timeline_content_order_idx").on(table.contentId, table.startMs, table.sortOrder),
-    check("premium_timeline_type_check", sql`${table.segmentType} in ('intro', 'recap', 'credits', 'custom')`),
+    check("premium_timeline_type_check", sql`${table.segmentType} in ('intro', 'recap', 'chapter', 'credits', 'custom')`),
     check("premium_timeline_range_check", sql`${table.startMs} >= 0 and ${table.endMs} > ${table.startMs}`),
     check("premium_timeline_label_check", sql`${table.segmentType} <> 'custom' or ${table.internalName} is not null`),
   ],
@@ -2505,6 +2581,71 @@ export const premiumBetaTesterGrants = pgTable(
   ],
 );
 
+/** One named issue of beta keys. The terms live here so every key in it is identical. */
+export const premiumBetaKeyBatches = pgTable(
+  "premium_beta_key_batches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    featureKeys: jsonb("feature_keys").$type<string[]>().notNull().default([]),
+    premiumContentIncluded: boolean("premium_content_included").notNull().default(false),
+    contentIds: jsonb("content_ids").$type<string[]>().notNull().default([]),
+    showMemberBranding: boolean("show_member_branding").notNull().default(false),
+    /** How long access lasts once a key is redeemed. Separate from the redemption deadline. */
+    accessDays: integer("access_days").notNull(),
+    activatesAt: timestamp("activates_at", { withTimezone: true }).notNull().defaultNow(),
+    redeemBy: timestamp("redeem_by", { withTimezone: true }).notNull(),
+    reason: text("reason").notNull(),
+    createdByClerkId: text("created_by_clerk_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("premium_beta_key_batches_created_idx").on(table.createdAt),
+    check("premium_beta_key_batches_days_check", sql`${table.accessDays} between 1 and 365`),
+    check("premium_beta_key_batches_window_check", sql`${table.redeemBy} > ${table.activatesAt}`),
+  ],
+);
+
+/** Single-use keys. Only a one-way hash is stored; the key itself is shown once at creation. */
+export const premiumBetaKeys = pgTable(
+  "premium_beta_keys",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    batchId: uuid("batch_id").notNull().references(() => premiumBetaKeyBatches.id, { onDelete: "restrict" }),
+    keyHash: text("key_hash").notNull(),
+    /** Last four characters, so staff can match a key someone reads out. */
+    hint: text("hint").notNull(),
+    restrictedEmail: text("restricted_email"),
+    restrictedClerkId: text("restricted_clerk_id"),
+    redeemedByClerkId: text("redeemed_by_clerk_id"),
+    redeemedAt: timestamp("redeemed_at", { withTimezone: true }),
+    grantId: uuid("grant_id").references(() => premiumBetaTesterGrants.id, { onDelete: "set null" }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedByClerkId: text("revoked_by_clerk_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("premium_beta_keys_hash_idx").on(table.keyHash),
+    index("premium_beta_keys_batch_idx").on(table.batchId, table.createdAt),
+    index("premium_beta_keys_redeemer_idx").on(table.redeemedByClerkId),
+    check("premium_beta_keys_redemption_check", sql`(${table.redeemedAt} is null) = (${table.redeemedByClerkId} is null)`),
+  ],
+);
+
+export const premiumWatchlist = pgTable(
+  "premium_watchlist",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userClerkId: text("user_clerk_id").notNull(),
+    contentId: uuid("content_id").notNull().references(() => premiumContent.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("premium_watchlist_user_content_idx").on(table.userClerkId, table.contentId),
+    index("premium_watchlist_user_created_idx").on(table.userClerkId, table.createdAt),
+  ],
+);
+
 export const accessCreditLedger = pgTable(
   "access_credit_ledger",
   {
@@ -2895,3 +3036,230 @@ export const platformLicenseAudit = pgTable("platform_license_audit", { id: uuid
 export const platformWebhooks = pgTable("platform_webhooks", { id: uuid("id").primaryKey().defaultRandom(), organizationId: uuid("organization_id").notNull().references(() => platformOrganizations.id, { onDelete: "cascade" }), url: text("url").notNull(), secretReference: text("secret_reference").notNull(), events: jsonb("events").$type<string[]>().notNull().default([]), isActive: boolean("is_active").notNull().default(true), createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow() });
 export const platformIdempotencyRecords = pgTable("platform_idempotency_records", { id: uuid("id").primaryKey().defaultRandom(), scope: text("scope").notNull(), key: text("key").notNull(), requestHash: text("request_hash").notNull(), response: jsonb("response").notNull(), expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(), createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow() }, (table) => [uniqueIndex("platform_idempotency_scope_key_idx").on(table.scope, table.key), index("platform_idempotency_expiry_idx").on(table.expiresAt)]);
 export const platformUsageReports = pgTable("platform_usage_reports", { id: uuid("id").primaryKey().defaultRandom(), installationId: uuid("installation_id").notNull().references(() => platformInstallations.id, { onDelete: "restrict" }), periodStart: timestamp("period_start", { withTimezone: true }).notNull(), periodEnd: timestamp("period_end", { withTimezone: true }).notNull(), counters: jsonb("counters").$type<Record<string, number>>().notNull(), signature: text("signature").notNull(), createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow() }, (table) => [uniqueIndex("platform_usage_reports_period_idx").on(table.installationId, table.periodStart, table.periodEnd)]);
+
+/*
+ * Courier Games. An edition keeps its own copy of the puzzle, so changing a
+ * generator never changes a puzzle that somebody can already open.
+ */
+export const gameEditions = pgTable(
+  "game_editions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    game: text("game").notNull(),
+    /** Daily editions count up from launch. Specials have no number or date. */
+    number: integer("number"),
+    editionDate: text("edition_date"),
+    slug: text("slug"),
+    title: text("title"),
+    status: text("status").notNull().default("scheduled"),
+    difficulty: text("difficulty").notNull(),
+    /** Safe to send to players once published. */
+    definition: jsonb("definition").$type<Record<string, unknown>>().notNull(),
+    /** Never leaves the server before a player has finished. */
+    answer: jsonb("answer").$type<Record<string, unknown>>().notNull(),
+    seed: text("seed").notNull(),
+    generatorVersion: integer("generator_version").notNull(),
+    origin: text("origin").notNull().default("generated"),
+    revision: integer("revision").notNull().default(1),
+    note: text("note"),
+    withdrawnReason: text("withdrawn_reason"),
+    updatedByClerkId: text("updated_by_clerk_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("game_editions_number_idx").on(table.game, table.number),
+    uniqueIndex("game_editions_date_idx").on(table.game, table.editionDate),
+    uniqueIndex("game_editions_slug_idx").on(table.game, table.slug),
+    index("game_editions_calendar_idx").on(table.editionDate, table.status),
+    check("game_editions_status_check", sql`${table.status} in ('draft', 'scheduled', 'published', 'withdrawn')`),
+  ],
+);
+
+export const gameEditionRevisions = pgTable(
+  "game_edition_revisions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    editionId: uuid("edition_id").notNull().references(() => gameEditions.id, { onDelete: "restrict" }),
+    revision: integer("revision").notNull(),
+    definition: jsonb("definition").$type<Record<string, unknown>>().notNull(),
+    answer: jsonb("answer").$type<Record<string, unknown>>().notNull(),
+    reason: text("reason").notNull(),
+    actorClerkId: text("actor_clerk_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("game_edition_revisions_idx").on(table.editionId, table.revision)],
+);
+
+export const gamePlays = pgTable(
+  "game_plays",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    editionId: uuid("edition_id").notNull().references(() => gameEditions.id, { onDelete: "restrict" }),
+    /** One-way hash of a random key kept in the player's browser. */
+    playerKeyHash: text("player_key_hash"),
+    userClerkId: text("user_clerk_id"),
+    editionRevision: integer("edition_revision").notNull(),
+    status: text("status").notNull().default("playing"),
+
+    progress: jsonb("progress").$type<Record<string, unknown>>().notNull().default({}),
+    hints: integer("hints").notNull().default(0),
+    attempts: integer("attempts").notNull().default(0),
+    score: jsonb("score").$type<Record<string, unknown>>(),
+    onDay: boolean("on_day").notNull().default(false),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("game_plays_user_idx").on(table.editionId, table.userClerkId),
+    uniqueIndex("game_plays_browser_idx").on(table.editionId, table.playerKeyHash),
+    index("game_plays_history_idx").on(table.userClerkId, table.finishedAt),
+    check("game_plays_status_check", sql`${table.status} in ('playing', 'solved', 'missed')`),
+  ],
+);
+
+/** A public result page. It exists only when a player asks for one, and holds only what the page shows. */
+export const gameResultLinks = pgTable(
+  "game_result_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tokenHash: text("token_hash").notNull(),
+    playId: uuid("play_id").notNull().references(() => gamePlays.id, { onDelete: "cascade" }),
+    snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("game_result_links_token_idx").on(table.tokenHash), index("game_result_links_play_idx").on(table.playId)],
+);
+
+/** One row: every switch staff can change without a deployment. */
+export const gameSettings = pgTable("game_settings", {
+  id: text("id").primaryKey(),
+  config: jsonb("config").$type<Record<string, unknown>>().notNull(),
+  revision: integer("revision").notNull().default(1),
+  updatedByClerkId: text("updated_by_clerk_id"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Site-wide rewards. Experience and Picas are separate append-only ledgers;
+ * balances are always the sum of the rows. NJC+ Access Credits stay in their own ledger.
+ */
+export const rewardLedger = pgTable(
+  "reward_ledger",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userClerkId: text("user_clerk_id").notNull(),
+    balance: text("balance").notNull(),
+    amount: integer("amount").notNull(),
+    kind: text("kind").notNull(),
+    reason: text("reason").notNull(),
+    sourceType: text("source_type"),
+    sourceId: text("source_id"),
+    reversalOfId: uuid("reversal_of_id"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    createdByClerkId: text("created_by_clerk_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("reward_ledger_idempotency_idx").on(table.idempotencyKey),
+    index("reward_ledger_user_idx").on(table.userClerkId, table.balance, table.createdAt),
+    uniqueIndex("reward_ledger_reversal_idx").on(table.reversalOfId),
+    check("reward_ledger_balance_check", sql`${table.balance} in ('xp', 'picas')`),
+    check("reward_ledger_xp_check", sql`${table.balance} <> 'xp' or ${table.amount} > 0 or ${table.kind} = 'reversal'`),
+  ],
+);
+
+export const rewardCatalog = pgTable(
+  "reward_catalog",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    description: text("description").notNull(),
+    kind: text("kind").notNull(),
+    costPicas: integer("cost_picas").notNull(),
+    grant: jsonb("grant").$type<Record<string, unknown>>().notNull().default({}),
+    active: boolean("active").notNull().default(false),
+    perPerson: integer("per_person"),
+    stock: integer("stock"),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    updatedByClerkId: text("updated_by_clerk_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("reward_catalog_active_idx").on(table.active, table.costPicas), check("reward_catalog_cost_check", sql`${table.costPicas} > 0`)],
+);
+
+export const rewardRedemptions = pgTable(
+  "reward_redemptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userClerkId: text("user_clerk_id").notNull(),
+    catalogId: uuid("catalog_id").notNull().references(() => rewardCatalog.id, { onDelete: "restrict" }),
+    ledgerId: uuid("ledger_id").notNull().references(() => rewardLedger.id, { onDelete: "restrict" }),
+    status: text("status").notNull().default("completed"),
+    /** What the person was shown and agreed to. */
+    receipt: jsonb("receipt").$type<Record<string, unknown>>().notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    usedFor: text("used_for"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("reward_redemptions_idempotency_idx").on(table.idempotencyKey),
+    index("reward_redemptions_user_idx").on(table.userClerkId, table.createdAt),
+    check("reward_redemptions_status_check", sql`${table.status} in ('pending', 'completed', 'refunded')`),
+  ],
+);
+
+export const playerAchievements = pgTable(
+  "player_achievements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userClerkId: text("user_clerk_id").notNull(),
+    achievement: text("achievement").notNull(),
+    sourceId: text("source_id"),
+    earnedAt: timestamp("earned_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("player_achievements_idx").on(table.userClerkId, table.achievement)],
+);
+
+/** Daily totals for Courier Games. Holds counts only, never who did something. */
+export const gameCounts = pgTable(
+  "game_counts",
+  {
+    day: text("day").notNull(),
+    game: text("game").notNull(),
+    event: text("event").notNull(),
+    total: integer("total").notNull().default(0),
+  },
+  (table) => [uniqueIndex("game_counts_idx").on(table.day, table.game, table.event)],
+);
+
+/** A reader's tip that an editor chose to publish. Holds only what is public: never who sent it. */
+export const publishedTips = pgTable(
+  "published_tips",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tipId: uuid("tip_id").notNull().references(() => newsTips.id, { onDelete: "restrict" }),
+    slug: text("slug").notNull(),
+    headline: text("headline").notNull(),
+    body: text("body").notNull(),
+    category: text("category").notNull().default("other"),
+    links: jsonb("links").$type<string[]>().notNull().default([]),
+    images: jsonb("images").$type<Array<{ url: string; alt: string }>>().notNull().default([]),
+    status: text("status").$type<"published" | "removed">().notNull().default("published"),
+    publishedByClerkId: text("published_by_clerk_id").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("published_tips_tip_idx").on(table.tipId),
+    uniqueIndex("published_tips_slug_idx").on(table.slug),
+    index("published_tips_list_idx").on(table.status, table.publishedAt),
+    check("published_tips_status_check", sql`${table.status} in ('published', 'removed')`),
+  ],
+);

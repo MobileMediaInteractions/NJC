@@ -6,7 +6,7 @@ A green deployment does not mean a license has been approved by counsel.
 ## Current verified state
 
 - The Press portal is deployed and remains available at
-  `https://www.thejerseycourier.com/press-portal` during DNS transition.
+  `https://www.thejerseycourier.com/press/request` during DNS transition.
 - `press.thejerseycourier.com` is attached to the existing Vercel project, but
   the hostname currently returns NXDOMAIN because its IONOS DNS record is not
   present. The required record remains:

@@ -28,7 +28,9 @@ export async function getLiveSnapshot(): Promise<LiveSnapshot> {
         streamUrl = activeEvent.streamUrl || streamUrl;
       }
 
-      if (setting && typeof setting.value === "object" && setting.value && "enabled" in setting.value) {
+      // A switch set before the current event began says nothing about that event.
+      const stale = Boolean(activeEvent?.isLive && setting && setting.updatedAt < (activeEvent.startedAt ?? activeEvent.createdAt));
+      if (setting && !stale && typeof setting.value === "object" && setting.value && "enabled" in setting.value) {
         enabled = Boolean((setting.value as { enabled: unknown }).enabled);
       }
     } catch (error) {

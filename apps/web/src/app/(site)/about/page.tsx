@@ -1,13 +1,9 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import Link from "next/link";
 import { InfoPage } from "@/components/info-page";
 import { hasPublicStaffProfiles } from "@/lib/staff-profiles";
 
-export const metadata: Metadata = {
-  title: "About The New Jersey Courier",
-  description: "Meet the county-first newsroom covering Middlesex County and the New Jersey Statehouse with local context and public-service reporting.",
-  alternates: { canonical: "/about" },
-};
+export const metadata = pageMetadata("about");
 
 export default async function AboutPage() {
   const staffPageEnabled = await hasPublicStaffProfiles().catch(() => false);

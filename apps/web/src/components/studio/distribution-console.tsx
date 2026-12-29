@@ -67,8 +67,7 @@ export function DistributionConsole({
   return (
     <div className="mx-auto w-full max-w-6xl">
       <div>
-        <p className="text-sm font-semibold text-primary">Private distribution</p>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight">
+        <h1>
           Release packages
         </h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">

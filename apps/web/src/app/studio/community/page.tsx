@@ -1,5 +1,5 @@
 import { desc } from "drizzle-orm";
-import { CalendarDays, Database, ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import { StudioGate } from "@/components/studio/studio-gate";
 import { StudioShell } from "@/components/studio/studio-shell";
 import { CommunityManager } from "@/components/studio/community-manager";
@@ -41,7 +41,7 @@ export default async function StudioCommunityPage() {
 
   return <StudioShell viewer={viewer}>
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="flex items-center gap-2 text-sm font-medium text-primary"><CalendarDays className="size-4" /> Community desk</p><h1 className="mt-1 text-3xl font-bold tracking-tight">In the Community</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Publish local events and review reader-submitted listings. Only published bulletins are visible on the public site.</p></div><div className="flex gap-2"><Badge variant="destructive">{submissions.filter((item) => item.status === "pending").length} pending</Badge><Badge variant={connected ? "secondary" : "outline"}><Database className="size-3.5" />{connected ? "Live database" : "Database not connected"}</Badge></div></div>
+      <div className="flex flex-wrap items-start justify-between gap-4"><div><h1>In the Community</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Publish local events and review reader-submitted listings. Only published bulletins are visible on the public site.</p></div><div className="flex gap-2"><Badge variant="destructive">{submissions.filter((item) => item.status === "pending").length} pending</Badge>{connected ? null : <Badge variant="outline">Database not connected</Badge>}</div></div>
       <div className="flex gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm"><ShieldAlert className="mt-0.5 size-5 shrink-0 text-amber-600" /><p>Reader event suggestions are unverified. Verify time, location, source and any RSVP destination before publishing. Submitter contact information is newsroom-only.</p></div>
       {connected ? <CommunityManager initialBulletins={bulletins} initialSubmissions={submissions} canPublish={canPublishCommunity(viewer.role)} timezone={configuration.publication.timezone} /> : <Card><CardHeader><CardTitle>Community controls need Postgres</CardTitle><CardDescription>Apply the database migrations before managing community listings or receiving reader suggestions.</CardDescription></CardHeader></Card>}
     </div>

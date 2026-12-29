@@ -40,7 +40,30 @@ export type PlayerEvent =
   | { type: "phase_change"; phase: "intro" | "gap" | "program" }
   | { type: "segment_skipped"; segment: PlayerTimelineSegment }
   | { type: "chapter_selected"; segment: PlayerTimelineSegment }
-  | { type: "media_error"; phase: "intro" | "program"; code?: number };
+  | { type: "media_error"; phase: "intro" | "program"; code?: number }
+  | { type: "play" }
+  | { type: "pause" }
+  | { type: "ended" }
+  | { type: "retry"; automatic: boolean }
+  | { type: "quality_selected"; qualityId: string }
+  | { type: "next_started" };
+
+export type MediaQuality = { id: string; label: string };
+
+/** Returned by a host streaming engine, for example hls.js, that feeds one media element. */
+export type MediaSourceSession = {
+  destroy: () => void;
+  qualities?: () => MediaQuality[];
+  /** `null` restores automatic selection. */
+  selectQuality?: (id: string | null) => void;
+  onQualitiesChange?: (listener: () => void) => void;
+  onFatalError?: (listener: (code: number) => void) => void;
+};
+
+/** Resolve `null` to let the browser play the source natively. */
+export type AttachMediaSource = (media: HTMLMediaElement, src: string) => Promise<MediaSourceSession | null>;
+
+export type NextMedia = { title: string; onPlay: () => void; image?: string | null };
 
 export type MediaPlayerLabels = {
   back: string;
@@ -62,6 +85,18 @@ export type MediaPlayerLabels = {
   skipSegment: string;
   transitionToProgram: string;
   chapterFallback: string;
+  volumeLevel: string;
+  theater: string;
+  exitTheater: string;
+  exitFullscreen: string;
+  quality: string;
+  automaticQuality: string;
+  buffering: string;
+  retry: string;
+  live: string;
+  upNext: string;
+  playNext: string;
+  replay: string;
 };
 
 export type MediaControlId =
@@ -74,6 +109,8 @@ export type MediaControlId =
   | "chapters"
   | "captions"
   | "picture-in-picture"
+  | "quality"
+  | "theater"
   | "fullscreen";
 
 export type MediaPlayerFeatureConfig = {
@@ -93,6 +130,10 @@ export type MediaPlayerFeatureConfig = {
   previewNotice: boolean;
   audioBranding: boolean;
   progressPersistence: boolean;
+  keyboardShortcuts: boolean;
+  mediaSession: boolean;
+  volumeSlider: boolean;
+  autoHideControls: boolean;
 };
 
 export type MediaPlayerClassNames = {
@@ -161,6 +202,17 @@ export type MediaPlayerProps = {
   dataAdapter?: Pick<MediaDataAdapter, "saveProgress">;
   onProgress?: (event: PlayerProgressEvent) => void | Promise<void>;
   onEvent?: (event: PlayerEvent) => void;
+  /** Start as soon as the media is ready. Use only after the person asked for playback. */
+  autoPlay?: boolean;
+  live?: boolean;
+  artist?: string;
+  artwork?: string | null;
+  attachSource?: AttachMediaSource;
+  next?: NextMedia | null;
+  /** Continue to `next` without asking. Off unless the person turned it on. */
+  autoAdvance?: boolean;
+  theater?: boolean;
+  onTheaterChange?: (theater: boolean) => void;
   className?: string;
   style?: CSSProperties;
 };

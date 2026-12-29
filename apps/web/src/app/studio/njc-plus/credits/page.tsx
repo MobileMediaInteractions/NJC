@@ -1,28 +1,11 @@
 import { NjcPlusAccessWorkspace } from "@/components/studio/njc-plus-access-workspace";
-import { NjcPlusStudioHeading } from "@/components/studio/njc-plus-nav";
 import { getStudioUser } from "@/lib/auth";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+export const metadata = { title: "NJC+ credits" };
 
 export default async function CreditsPage() {
   const viewer = await getStudioUser();
-  if (viewer?.role !== "admin") {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Credit management is restricted</CardTitle>
-          <CardDescription>Administrator access is required for ledger transactions.</CardDescription>
-        </CardHeader>
-      </Card>
-    );
-  }
-  return (
-    <>
-      <NjcPlusStudioHeading
-        eyebrow="NJC Access Credits"
-        title="Auditable credit ledger"
-        description="Every grant, deduction, redemption, expiration, refund, correction and reversal is a signed transaction. No mutable balance field exists."
-      />
-      <NjcPlusAccessWorkspace mode="credits" />
-    </>
-  );
+  if (!viewer) return null;
+  if (viewer.role !== "admin") return <div className="desk-head"><div><h1>Credits</h1><p>Only an administrator can see or change credit balances.</p></div></div>;
+  return <><div className="desk-head"><div><h1>Credits</h1><p>Look up one person’s balance and every change behind it.</p></div></div><NjcPlusAccessWorkspace mode="credits" /></>;
 }

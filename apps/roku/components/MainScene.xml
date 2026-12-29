@@ -79,15 +79,14 @@
     <Group id="pairOverlay" visible="false">
       <Rectangle width="1920" height="1080" color="0x071C2CFF" />
       <Rectangle translation="[64,34]" width="4" height="72" color="0xC49545FF" />
-      <Label translation="[88,36]" width="1000" height="54" text="CONNECT YOUR COURIER ACCOUNT" color="0xFFFFFFFF" font="font:ExtraLargeBoldSystemFont" />
-      <Label translation="[88,92]" width="1000" height="28" text="SECURE, OPTIONAL DEVICE PAIRING" color="0x9EB6C3FF" font="font:SmallBoldSystemFont" />
+      <Label translation="[88,36]" width="1000" height="54" text="Connect this Roku" color="0xFFFFFFFF" font="font:ExtraLargeBoldSystemFont" />
       <Rectangle translation="[64,136]" width="1784" height="2" color="0xC49545FF" />
-      <Label translation="[112,202]" width="940" height="108" text="Scan the QR code or visit the address below. Only continue when the same sync code appears on both screens." color="0xFFFFFFFF" font="font:LargeSystemFont" wrap="true" numLines="3" />
+      <Label translation="[112,202]" width="940" height="108" text="Point your phone’s camera at the code, or enter it at the address below." color="0xFFFFFFFF" font="font:LargeSystemFont" wrap="true" numLines="3" />
       <Label id="pairUri" translation="[112,338]" width="1020" height="52" color="0xB8CBD5FF" font="font:MediumSystemFont" />
-      <Label translation="[112,432]" width="600" height="30" text="SYNC CODE" color="0x8FA8B6FF" font="font:SmallBoldSystemFont" />
+      <Label translation="[112,432]" width="600" height="30" text="Your code" color="0x8FA8B6FF" font="font:SmallBoldSystemFont" />
       <Label id="pairCode" translation="[112,476]" width="840" height="112" color="0xFFFFFFFF" font="font:ExtraLargeBoldSystemFont" />
-      <Label id="pairCountdown" translation="[112,590]" width="840" height="36" text="New code in 60s" color="0xD5A24BFF" font="font:SmallBoldSystemFont" />
-      <Label id="pairStatus" translation="[112,654]" width="1000" height="100" text="Creating a secure request…" color="0xC5D5DEFF" font="font:MediumSystemFont" wrap="true" numLines="3" />
+      <Label id="pairCountdown" translation="[112,590]" width="840" height="36" text="" color="0xD5A24BFF" font="font:SmallBoldSystemFont" />
+      <Label id="pairStatus" translation="[112,654]" width="1000" height="100" text="Getting a code." color="0xC5D5DEFF" font="font:MediumSystemFont" wrap="true" numLines="3" />
       <LayoutGroup translation="[112,812]" layoutDirection="horiz" itemSpacings="[24]">
         <Button id="pairRetry" text="Try again" minWidth="240" />
         <Button id="pairClose" text="Close" minWidth="220" />
@@ -101,8 +100,8 @@
         <Rectangle width="1920" height="1080" color="0x071C2CFF" />
         <Rectangle translation="[850,300]" width="220" height="220" color="0x173E32FF" />
         <Label translation="[850,300]" width="220" height="220" text="✓" color="0xFFFFFFFF" font="font:ExtraLargeBoldSystemFont" horizAlign="center" vertAlign="center" />
-        <Label translation="[360,566]" width="1200" height="90" text="Authenticated" color="0xFFFFFFFF" font="font:ExtraLargeBoldSystemFont" horizAlign="center" />
-        <Label id="pairSuccessCopy" translation="[360,670]" width="1200" height="54" text="Returning to the Courier in 5…" color="0xAFC1CBFF" font="font:LargeSystemFont" horizAlign="center" />
+        <Label translation="[360,566]" width="1200" height="90" text="This Roku is connected" color="0xFFFFFFFF" font="font:ExtraLargeBoldSystemFont" horizAlign="center" />
+        <Label id="pairSuccessCopy" translation="[360,670]" width="1200" height="54" text="Opening the Courier." color="0xAFC1CBFF" font="font:LargeSystemFont" horizAlign="center" />
       </Group>
     </Group>
 

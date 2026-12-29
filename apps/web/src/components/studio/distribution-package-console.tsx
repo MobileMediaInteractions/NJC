@@ -228,8 +228,7 @@ export function DistributionPackageConsole({
     <div className="mx-auto w-full max-w-6xl">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold text-primary">Distribution package</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">{detail.title}</h1>
+          <h1>{detail.title}</h1>
           <p className="text-sm text-muted-foreground">/{detail.slug}</p>
         </div>
         <Button disabled={busy} onClick={() => void save()}>

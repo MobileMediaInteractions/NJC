@@ -1,0 +1,289 @@
+{
+  "version": "v1",
+  "source": "apps/web/src/games/art",
+  "attribution": "Original art made for The New Jersey Courier, drawn in code. No stock, traced or generated images.",
+  "licence": "Owned by The New Jersey Courier. All rights reserved.",
+  "fonts": "Lettering is drawn as shapes, so no font is embedded. Share pictures also use Newsreader and Geist, both under the SIL Open Font License, kept in src/assets/fonts.",
+  "files": [
+    {
+      "file": "wordmark-games-on-light.svg",
+      "width": 1160,
+      "height": 124,
+      "bytes": 1949,
+      "sha256": "225c0f13cc57bbb5b8f53664d1505326c78165128bbe5b35f5dbfc7ad0e455a1",
+      "description": "Courier Games wordmark, for a light background"
+    },
+    {
+      "file": "wordmark-games-on-dark.svg",
+      "width": 1160,
+      "height": 124,
+      "bytes": 1949,
+      "sha256": "20ce1bb9675d340637d796349d37cdc2d4008a281cefc0e9610cfef58b3a0785",
+      "description": "Courier Games wordmark, for a dark background"
+    },
+    {
+      "file": "wordmark-overprint-on-light.svg",
+      "width": 844,
+      "height": 132,
+      "bytes": 1795,
+      "sha256": "3fe3b629d20eb036e3c0a284190831b4ca3e8340513163cac80e087ee0b7832e",
+      "description": "Overprint wordmark, for a light background"
+    },
+    {
+      "file": "wordmark-overprint-on-dark.svg",
+      "width": 844,
+      "height": 132,
+      "bytes": 1791,
+      "sha256": "f60de900df19c6b44a4d4affcc8385fc5ce496fa2ee853baf654ac15be5a52a4",
+      "description": "Overprint wordmark, for a dark background"
+    },
+    {
+      "file": "wordmark-alibi-on-light.svg",
+      "width": 390,
+      "height": 136,
+      "bytes": 1252,
+      "sha256": "d6dba3b7d705ca09f907d42f4d5142170c3dd89b3ee819cefa12bcfd6ab0c715",
+      "description": "Alibi wordmark, for a light background"
+    },
+    {
+      "file": "wordmark-alibi-on-dark.svg",
+      "width": 390,
+      "height": 136,
+      "bytes": 1264,
+      "sha256": "e8365b0ef301d4a19266936fb02661754e7a447b5fa7f29bb04e754df1693e70",
+      "description": "Alibi wordmark, for a dark background"
+    },
+    {
+      "file": "wordmark-misprint-on-light.svg",
+      "width": 815,
+      "height": 150,
+      "bytes": 1822,
+      "sha256": "0326acc56ce75f796c13b52ac5820b705372fcaf18e52c5b12f655c6015c7010",
+      "description": "Misprint wordmark, for a light background"
+    },
+    {
+      "file": "wordmark-misprint-on-dark.svg",
+      "width": 815,
+      "height": 150,
+      "bytes": 1822,
+      "sha256": "29a62a8f178428962c44d796242ca0f2412a1a164dd0a11a7b9fd49673d11a43",
+      "description": "Misprint wordmark, for a dark background"
+    },
+    {
+      "file": "symbol-games.svg",
+      "width": 96,
+      "height": 96,
+      "bytes": 332,
+      "sha256": "0ae78ed1c31f38b4aa0236e8d275e067e6f14c168fad82bdfc071b8866801c32",
+      "description": "Courier Games symbol"
+    },
+    {
+      "file": "symbol-overprint.svg",
+      "width": 96,
+      "height": 96,
+      "bytes": 411,
+      "sha256": "b866c505ec980921f8db9821d33bdc052c68602dd09beeb3ec6a746a0dfd5446",
+      "description": "Overprint symbol"
+    },
+    {
+      "file": "symbol-alibi.svg",
+      "width": 96,
+      "height": 96,
+      "bytes": 541,
+      "sha256": "a329cb4650c59916f226c51b00c4ff070899d20d912eff0b14365a43eaf3dcf6",
+      "description": "Alibi symbol"
+    },
+    {
+      "file": "symbol-misprint.svg",
+      "width": 96,
+      "height": 96,
+      "bytes": 378,
+      "sha256": "08077ec1a9298a006eda0f4ad3e6668c42d2659ce6a33206c01e29ce559f6600",
+      "description": "Misprint symbol"
+    },
+    {
+      "file": "cover-overprint-square.svg",
+      "width": 800,
+      "height": 800,
+      "bytes": 3350,
+      "sha256": "b75727c36ec80135ec576daa39319f7618bdcf5c0b8708df577a03f81b4477a3",
+      "description": "Overprint cover, square"
+    },
+    {
+      "file": "cover-overprint-wide.svg",
+      "width": 1200,
+      "height": 630,
+      "bytes": 6936,
+      "sha256": "c4a3b1f66ead1e6b1d5800cfd6ff935b884b3de92a3d57c86fb03784e9743864",
+      "description": "Overprint cover, wide"
+    },
+    {
+      "file": "cover-overprint-tall.svg",
+      "width": 1080,
+      "height": 1180,
+      "bytes": 2691,
+      "sha256": "3485253f9079dccd894716ab01336b402a509760fbbdeb44500cbca58f2a30ce",
+      "description": "Overprint cover, tall"
+    },
+    {
+      "file": "cover-alibi-square.svg",
+      "width": 800,
+      "height": 800,
+      "bytes": 2116,
+      "sha256": "103cce209b39a701b00b980b563970cc17cccb87ccec1beaeb33c661d4a0cad9",
+      "description": "Alibi cover, square"
+    },
+    {
+      "file": "cover-alibi-wide.svg",
+      "width": 1200,
+      "height": 630,
+      "bytes": 2177,
+      "sha256": "d605ccca8d502c2739b18a735d3a67cc2ef74bd4793ce3aaedd95e081c900829",
+      "description": "Alibi cover, wide"
+    },
+    {
+      "file": "cover-alibi-tall.svg",
+      "width": 1080,
+      "height": 1180,
+      "bytes": 2185,
+      "sha256": "97118657a07d292650e9109f9e05ed9dd9ed2c79d0e4fbc891bf588a63be9882",
+      "description": "Alibi cover, tall"
+    },
+    {
+      "file": "cover-misprint-square.svg",
+      "width": 800,
+      "height": 800,
+      "bytes": 6732,
+      "sha256": "58f65e4439cc7b6c69c0faa4e567df6274238fe7fc349e7d718ac137ce408ce1",
+      "description": "Misprint cover, square"
+    },
+    {
+      "file": "cover-misprint-wide.svg",
+      "width": 1200,
+      "height": 630,
+      "bytes": 10838,
+      "sha256": "320a122935728a606ef3bb183b469ef52da2d6bd2f061b6879b2e35f3cf29c00",
+      "description": "Misprint cover, wide"
+    },
+    {
+      "file": "cover-misprint-tall.svg",
+      "width": 1080,
+      "height": 1180,
+      "bytes": 6802,
+      "sha256": "9fda79b5c432bf26725921c0e12cbbe24ba4ff369026a060967ad2548861bd5a",
+      "description": "Misprint cover, tall"
+    },
+    {
+      "file": "hero.svg",
+      "width": 1600,
+      "height": 700,
+      "bytes": 12317,
+      "sha256": "9ee83646d4acdd4c220ea020cdfcbe4302a3e64db99c2a195bf891394769abae",
+      "description": "The three games side by side"
+    },
+    {
+      "file": "badge-first-overprint.svg",
+      "width": 120,
+      "height": 120,
+      "bytes": 565,
+      "sha256": "ee0900c3ce2995afcd0b0803dc8896bc4c316072217d5014c5696d14b13b54d7",
+      "description": "Achievement: First pull"
+    },
+    {
+      "file": "badge-first-alibi.svg",
+      "width": 120,
+      "height": 120,
+      "bytes": 695,
+      "sha256": "a09ea9462a89465736bc5183505dc29d93b05e5031d9f07cc27c25beb0c89461",
+      "description": "Achievement: First case"
+    },
+    {
+      "file": "badge-first-misprint.svg",
+      "width": 120,
+      "height": 120,
+      "bytes": 532,
+      "sha256": "abc065bfde31486e186217b68007dd76aa55f90f3c0fd30feeb6bb0807400fcd",
+      "description": "Achievement: First proof"
+    },
+    {
+      "file": "badge-perfect-overprint.svg",
+      "width": 120,
+      "height": 120,
+      "bytes": 488,
+      "sha256": "f328e2fb2978e579d67aee11f8cf02f90d129aef0432729ae2cd5f23504993c8",
+      "description": "Achievement: In register"
+    },
+    {
+      "file": "badge-perfect-alibi.svg",
+      "width": 120,
+      "height": 120,
+      "bytes": 426,
+      "sha256": "50f1104e2ca0fcbbc46da79c05fda0d12a57034e5a6e8b7ceffa20707e92cb57",
+      "description": "Achievement: Airtight"
+    },
+    {
+      "file": "badge-perfect-misprint.svg",
+      "width": 120,
+      "height": 120,
+      "bytes": 426,
+      "sha256": "42aefa4ad67e946c2a7009ad23df351f683b17b31326ab07c4cb0318d54d028a",
+      "description": "Achievement: Clean copy"
+    },
+    {
+      "file": "badge-week-overprint.svg",
+      "width": 120,
+      "height": 120,
+      "bytes": 840,
+      "sha256": "46b01e8de760cb98e90dd06108b05b9be3792df04f12bfa00a9a0088b7a75230",
+      "description": "Achievement: Seven sheets"
+    },
+    {
+      "file": "badge-week-alibi.svg",
+      "width": 120,
+      "height": 120,
+      "bytes": 840,
+      "sha256": "300301b9fd8306db00426c70f5104d96edec449f9f1a391140ccae8b103bcc8f",
+      "description": "Achievement: Seven files"
+    },
+    {
+      "file": "badge-week-misprint.svg",
+      "width": 120,
+      "height": 120,
+      "bytes": 840,
+      "sha256": "6bf246befb8bdfe5404e86ed34807cd2541759645e41eab45aad4fb3db0ad88e",
+      "description": "Achievement: Seven formes"
+    },
+    {
+      "file": "badge-full-edition.svg",
+      "width": 120,
+      "height": 120,
+      "bytes": 374,
+      "sha256": "155fc917f767afdba836ed92d6c6b4a0331195a7916b947e43f5ca6ca7bcabe8",
+      "description": "Achievement: Full edition"
+    },
+    {
+      "file": "result-overprint-perfect.svg",
+      "width": 400,
+      "height": 400,
+      "bytes": 1191,
+      "sha256": "f3d3a863d68b5f7dbe6ba0e80cfce58ac3694889aa04629dac60cd0d13456ed4",
+      "description": "Overprint result, finished in the fewest moves"
+    },
+    {
+      "file": "result-alibi-second-try.svg",
+      "width": 400,
+      "height": 400,
+      "bytes": 962,
+      "sha256": "b449a8aafdbf91b55e4694708d3c76be3110997418b2373f5ae79d44e123d661",
+      "description": "Alibi result, closed on the second try"
+    },
+    {
+      "file": "result-misprint.svg",
+      "width": 400,
+      "height": 400,
+      "bytes": 1072,
+      "sha256": "7ff138000577c40cadd90cbf7628db9e4b1c3149b5da6ac241f27be7d4460564",
+      "description": "Misprint result"
+    }
+  ]
+}

@@ -96,7 +96,7 @@ CLOUDFLARE_AI_TEXT_MODEL=@cf/meta/llama-3.1-8b-instruct-fast
 
 Keep `PRESS_SUBDOMAIN_ENABLED=false` while DNS or SSL is incomplete. During
 that transition, the production request experience remains available at
-`https://www.thejerseycourier.com/press-portal`. Set it to `true` and redeploy
+`https://www.thejerseycourier.com/press/request`. Set it to `true` and redeploy
 only after the dedicated readiness check passes.
 
 The AI adapter is optional and fails over to deterministic intake rather than

@@ -3,6 +3,7 @@ import test from "node:test";
 import { pairingTargets } from "@harborline/contracts";
 import {
   createPairingCredentials,
+  describeBrowser,
   formatUserCode,
   isValidPairingQrValue,
   normalizeDevicePayload,
@@ -10,6 +11,7 @@ import {
   pairingCodeLifetimeSeconds,
   pairingProcessingLifetimeSeconds,
   pairingRequestExpired,
+  requesterPlace,
   safePairingHashEqual,
 } from "../src/lib/device-pairing";
 
@@ -120,4 +122,22 @@ test("normalizes snake-case device payload aliases", () => {
       appVersion: "1.0.2",
     },
   );
+});
+
+test("a browser QR opens the approval page and never a television page", () => {
+  const origin = "https://www.thejerseycourier.com";
+  const query = `session=67ac1912-52c2-4e1d-bcb9-4e12f0dd48ab&code=ABC-234&nonce=hln_claim_${"a".repeat(43)}`;
+  assert.equal(isValidPairingQrValue(`${origin}/login/approve?${query}&target=web`, origin), true);
+  assert.equal(isValidPairingQrValue(`${origin}/login/tv?${query}&target=web`, origin), false);
+  assert.equal(isValidPairingQrValue(`${origin}/login/approve?${query}&target=tv`, origin), false);
+  assert.equal(isValidPairingQrValue(`http://www.thejerseycourier.com/login/approve?${query}&target=web`, "http://www.thejerseycourier.com"), false);
+});
+
+test("the approver sees a readable browser name and a coarse place", () => {
+  assert.equal(describeBrowser("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"), "Safari on Mac");
+  assert.equal(describeBrowser("Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/140.0 Safari/537.36 Edg/140.0"), "Edge on Windows");
+  assert.equal(describeBrowser(null), "A browser");
+  assert.equal(requesterPlace(new Headers({ "x-vercel-ip-city": "New%20Brunswick", "x-vercel-ip-country-region": "NJ", "x-vercel-ip-country": "US" })), "New Brunswick, New Jersey");
+  assert.equal(requesterPlace(new Headers({ "x-vercel-ip-city": "%E0%A4%A", "x-vercel-ip-country": "US" })), null);
+  assert.equal(requesterPlace(new Headers()), null);
 });

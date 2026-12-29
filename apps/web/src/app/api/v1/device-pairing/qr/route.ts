@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     width: 520,
     errorCorrectionLevel: "M",
     margin: 2,
-    color: { dark: "#072F4D", light: "#FFFFFFFF" },
+    color: { dark: "#0D1C16", light: "#FFFFFFFF" },
   });
   return new NextResponse(new Uint8Array(png), {
     headers: {

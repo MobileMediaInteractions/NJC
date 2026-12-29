@@ -135,7 +135,7 @@ export function PressReleaseEditor({
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <Link href="/studio/press-releases" className="text-xs font-semibold text-primary hover:underline">Press releases</Link>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">{initialRelease ? "Edit newsroom document" : "Create newsroom document"}</h1>
+          <h1>{initialRelease ? "Edit newsroom document" : "Create newsroom document"}</h1>
           <p className="mt-1 text-sm text-muted-foreground">Compose, review and export a distribution-ready PDF using the Courier identity.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -203,7 +203,7 @@ function EditorFields({ form, update, errorFor, datelines, wordCount, publicatio
 function PressReleasePreview({ form, publication }: { form: EditorForm; publication: SiteConfiguration["publication"] }) {
   const paragraphs = splitPressReleaseParagraphs(form.body);
   const keyPoints = parsePressReleaseKeyPoints(form.keyPointsText);
-  return <div className="relative mx-auto aspect-[8.5/11] w-full max-w-[44rem] overflow-hidden rounded-sm bg-white text-[#171b19] shadow-2xl ring-1 ring-black/20">
+  return <div className="doc-preview relative mx-auto aspect-[8.5/11] w-full max-w-[44rem] overflow-hidden rounded-sm bg-white text-[#171b19]">
     {form.status === "draft" ? <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center"><span className="-rotate-[32deg] text-7xl font-black tracking-widest text-brand-navy/[0.06]">DRAFT</span></div> : null}
     <div className="h-[10.5%] border-t-[5px] border-brand-yellow bg-[#071f31] px-[8.8%] py-[2.5%] text-white"><div className="flex items-center justify-between"><div className="flex items-center gap-3"><div className="grid size-10 place-items-center border-y-2 border-brand-yellow bg-brand-green font-serif text-base font-black">NJC</div><div><p className="text-sm font-black uppercase tracking-tight">{publication.shortName}</p><p className="text-[0.38rem] font-bold uppercase tracking-[0.24em] text-white/60">{publication.region}</p></div></div><p className="text-[0.42rem] font-bold uppercase tracking-widest text-brand-yellow">Media Relations</p></div></div>
     <div className="h-[84%] overflow-hidden px-[8.8%] py-[5.5%] font-serif">

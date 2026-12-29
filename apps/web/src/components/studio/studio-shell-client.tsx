@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicLink } from "@/components/studio/public-link";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -16,7 +17,6 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { BrandMark } from "@/components/brand-mark";
 import { ThemeMenu } from "@/components/theme-menu";
 import { useTheme } from "@/components/theme-provider";
 import { StudioCommandPalette } from "@/components/studio/studio-command-palette";
@@ -47,6 +47,7 @@ import { formatTipBadge } from "@/lib/newsroom-tips";
 import {
   getStudioModuleForPathname,
   resolveStudioNavigation,
+  studioEnvironmentForPathname,
   studioNavigationHref,
   usesCleanStudioNavigationPaths,
   type StudioHubId,
@@ -171,49 +172,38 @@ export function StudioShellClient({
     unreadChatCount: communication.unreadChat,
     cleanStudioPaths,
   };
+  const environment = studioEnvironmentForPathname(pathname);
   const primaryAction = getPrimaryAction(activeHub.id, pressEnabled, activeItem?.id);
   const quickActions = getQuickActions(hubs, pressEnabled);
   const standaloneWorkspace = activeHub.id === "teamspace";
 
   return (
-    <div className="studio-app studio-shell-root min-h-screen text-foreground" data-bs-theme={resolvedTheme} data-sidebar-collapsed={collapsed ? "true" : "false"} data-sidebar-compact={studioConfiguration.experience.compactNavigation ? "true" : "false"}>
-      <div
-        className={cn(
-          "studio-shell-grid min-h-screen transition-[grid-template-columns] duration-300 ease-out motion-reduce:transition-none lg:grid",
-          collapsed
-            ? "lg:grid-cols-[4.75rem_minmax(0,1fr)]"
-            : studioConfiguration.experience.compactNavigation
-              ? "lg:grid-cols-[19rem_minmax(0,1fr)]"
-              : "lg:grid-cols-[21rem_minmax(0,1fr)]",
-        )}
-      >
-        <aside className="studio-shell-sidebar sticky top-0 hidden h-screen min-h-0 shadow-[10px_0_34px_rgba(3,24,17,.1)] lg:block">
-          <StudioWorkspaceNavigation
-            {...navigationProps}
-            collapsed={collapsed}
-          />
+    <div className="studio-app min-h-screen" data-environment={environment} data-bs-theme={resolvedTheme} data-sidebar-hidden={collapsed ? "true" : "false"}>
+      <a href="#studio-main" className="studio-skip">Skip to content</a>
+      <div className="studio-frame">
+        <aside className="studio-side">
+          <StudioWorkspaceNavigation {...navigationProps} environment={environment} />
         </aside>
 
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetContent
             side="left"
             showCloseButton={false}
-            className="dark w-[20rem] max-w-[92vw] gap-0 border-white/10 bg-[#061b16] p-0 text-white"
+            className="studio-side-sheet w-[20rem] max-w-[92vw] gap-0 p-0"
           >
             <SheetHeader className="sr-only">
               <SheetTitle>Newsroom Studio navigation</SheetTitle>
             </SheetHeader>
             <StudioWorkspaceNavigation
               {...navigationProps}
-              collapsed={false}
-              mobile
+              environment={environment}
               onNavigate={() => setMobileOpen(false)}
             />
           </SheetContent>
         </Sheet>
 
         <div className="min-w-0">
-          <header className="studio-shell-header sticky top-0 z-30 flex h-[4.75rem] items-center justify-between border-b border-black/8 px-3 sm:px-5">
+          <header className="studio-bar">
             <div className="flex min-w-0 items-center gap-2">
               <Button
                 variant="ghost"
@@ -243,37 +233,26 @@ export function StudioShellClient({
               >
                 {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
               </Button>
-              <div className="lg:hidden">
-                <BrandMark compact />
-              </div>
-              <div className="hidden min-w-0 border-l pl-3 sm:block">
-                <p className="text-[0.58rem] font-black uppercase tracking-[0.18em] text-primary/65">
-                  {activeHub.label}
-                </p>
-                <p className="truncate text-sm font-semibold">
-                  {activeItem?.label ?? activeHub.description}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1 sm:gap-1.5">
               {studioConfiguration.experience.commandPalette ? (
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-9 gap-2 border-black/8 bg-white/55 px-2.5 text-muted-foreground shadow-none dark:border-white/10 dark:bg-white/5 sm:min-w-44 sm:justify-between"
+                  className="studio-find"
                   onClick={() => setCommandOpen(true)}
                   aria-label="Open Studio command center"
                 >
                   <span className="flex items-center gap-2">
                     <Search />
-                    <span className="hidden sm:inline">Find or run</span>
+                    <span className="hidden sm:inline">Search stories, titles and pages</span>
                   </span>
-                  <kbd className="hidden rounded-md border bg-muted/60 px-1.5 py-0.5 font-mono text-[0.58rem] sm:inline">
+                  <kbd className="hidden sm:inline">
                     ⌘K
                   </kbd>
                 </Button>
               ) : null}
+            </div>
+
+            <div className="flex items-center gap-1 sm:gap-1.5">
               {studioConfiguration.modules.commandReference ? (
                 <Button
                   variant="ghost"
@@ -329,7 +308,7 @@ export function StudioShellClient({
               />
               <ThemeMenu />
               {primaryAction ? (
-                <Button asChild size="sm" className="shadow-sm">
+                <Button asChild size="sm">
                   <Link
                     href={studioNavigationHref(
                       primaryAction.href,
@@ -353,17 +332,15 @@ export function StudioShellClient({
           <main
             id="studio-main"
             className={cn(
-              "studio-shell-main w-full",
-              standaloneWorkspace
-                ? "p-2 sm:p-3"
-                : "mx-auto max-w-[96rem] p-4 sm:p-6 lg:p-7",
+              "studio-main",
+              standaloneWorkspace && "studio-main--flush",
             )}
           >
             {moduleDisabled ? (
               <div className="mx-auto grid min-h-[60vh] max-w-2xl place-items-center text-center">
-                <div className="rounded-2xl border bg-card p-8 shadow-sm">
+                <div className="p-8">
                   <SlidersHorizontal className="mx-auto size-9 text-primary" />
-                  <h1 className="mt-4 text-2xl font-bold">
+                  <h1>
                     This workspace is paused
                   </h1>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -439,7 +416,7 @@ function AccountMenu({ viewer }: { viewer: StudioUser }) {
             {viewer.name}
           </span>
           <span className="mt-0.5 block text-[0.68rem] font-normal capitalize text-muted-foreground">
-            {viewer.role} · Middlesex County desk
+            {viewer.role}
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -455,9 +432,9 @@ function AccountMenu({ viewer }: { viewer: StudioUser }) {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild className="px-2 py-2">
-          <Link href="/">
+          <PublicLink href="/">
             <ExternalLink /> View publication
-          </Link>
+          </PublicLink>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -476,7 +453,7 @@ function getPrimaryAction(hub: StudioHubId, pressEnabled: boolean, itemId?: stri
   }
   if (hub === "njc-plus") {
     return {
-      label: "New NJC+ item",
+      label: "New title",
       href: "/studio/njc-plus/content/new",
     };
   }

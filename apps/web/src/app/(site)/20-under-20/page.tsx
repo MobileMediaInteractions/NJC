@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import {
   Award,
   CalendarDays,
@@ -17,19 +17,7 @@ import { TwentyUnderTwentyForm } from "@/components/twenty-under-twenty-form";
 import { getSiteOrigin } from "@/lib/origin";
 import { isIntakeOpen } from "@/lib/twenty-under-twenty";
 
-export const metadata: Metadata = {
-  title: "20 Under 20",
-  description:
-    "The New Jersey Courier’s 20 Under 20 initiative honors 20 exceptional New Jersey high school students who serve their communities.",
-  alternates: { canonical: "/20-under-20" },
-  openGraph: {
-    title: "20 Under 20 | The New Jersey Courier",
-    description:
-      "Celebrating exceptional young people who give back to New Jersey communities.",
-    type: "website",
-    url: "/20-under-20",
-  },
-};
+export const metadata = pageMetadata("20-under-20");
 
 export const dynamic = "force-dynamic";
 

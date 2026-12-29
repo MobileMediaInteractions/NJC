@@ -1,5 +1,5 @@
 import { desc, eq } from "drizzle-orm";
-import { Award, Database, ShieldAlert } from "lucide-react";
+import { Award, ShieldAlert } from "lucide-react";
 import { getDb, hasDatabase } from "@harborline/backend/db";
 import {
   twentyUnderTwentyPrograms,
@@ -63,17 +63,14 @@ export default async function TwentyUnderTwentyStudioPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-primary">Community programs</p>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight">20 Under 20</h1>
+            <h1>20 Under 20</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
               Control each annual program, open and close verified intake,
               review candidates, select the class, and publish only approved
               honoree profiles.
             </p>
           </div>
-          <Badge variant={connected ? "secondary" : "outline"}>
-            <Database /> {connected ? "Live database" : "Database not connected"}
-          </Badge>
+          {connected ? null : <Badge variant="outline">Database not connected</Badge>}
         </div>
 
         <div className="flex gap-3 rounded-lg border border-amber-400/40 bg-amber-400/10 p-4 text-sm">

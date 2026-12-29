@@ -1,14 +1,15 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import Link from "next/link";
 import { Radio, Tv } from "lucide-react";
 import { LiveCoverageCard } from "@/components/live-coverage-card";
 import { Button } from "@/components/ui/button";
+import { LiveIndexV3 } from "@/components/site-v3/watch-v3";
 import { getLiveSnapshot } from "@/lib/live";
 import { getPublicLiveEvents } from "@/lib/live-coverage";
 import { getSiteConfiguration } from "@/lib/site-settings";
 import { getResolvedSiteDesign } from "@/lib/site-design";
 
-export const metadata: Metadata = { title: "Live" };
+export const metadata = pageMetadata("live");
 export const dynamic = "force-dynamic";
 
 export default async function LivePage() {
@@ -21,6 +22,7 @@ export default async function LivePage() {
     getSiteConfiguration(),
   ]);
   const design = await getResolvedSiteDesign(configuration);
+  if (design === "v3") return <LiveIndexV3 live={live} events={desks} timeZone={configuration.publication.timezone} />;
   const canWatch = live.isLive && Boolean(live.streamUrl);
   const active = desks.filter((event) => event.status === "live" || event.status === "paused");
   const upcoming = desks.filter((event) => event.status === "scheduled");

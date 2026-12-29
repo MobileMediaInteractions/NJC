@@ -39,8 +39,12 @@ const kindPresentation: Record<
 
 export function LiveCoverageTimeline({
   initialEvent,
+  design = "classic",
+  timeZone,
 }: {
   initialEvent: LiveCoverageDetail;
+  design?: "classic" | "v3";
+  timeZone?: string;
 }) {
   const [event, setEvent] = useState(initialEvent);
   const [connection, setConnection] = useState<"connected" | "refreshing" | "offline" | "error">("connected");
@@ -121,6 +125,47 @@ export function LiveCoverageTimeline({
       if (error instanceof DOMException && error.name === "AbortError") return;
       setMessage("The live coverage link could not be shared.");
     }
+  }
+
+  if (design === "v3") {
+    const active = event.status === "live" || event.status === "paused";
+    const time = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone });
+    const status = connection === "offline" ? "You are offline. Updates resume when you reconnect." : connection === "error" ? "New updates are not loading." : active ? "New updates appear here on their own." : null;
+    return (
+      <div className="v3-updates">
+        <div ref={headingRef} className="v3-updates__head">
+          <h2>{event.updateCount} {event.updateCount === 1 ? "update" : "updates"}</h2>
+          {status ? <p>{status}</p> : null}
+          {connection === "error" ? <button type="button" onClick={() => void refresh(true)}>Try again</button> : null}
+          <button type="button" onClick={() => void share()}>Share</button>
+        </div>
+        {unseen > 0 ? <button type="button" className="v3-updates__new" onClick={showNewUpdates}>Show {unseen} new {unseen === 1 ? "update" : "updates"}</button> : null}
+        {updates.length ? (
+          <ol>
+            {updates.map((update) => (
+              <li key={update.id} data-live-update-id={update.id} className={update.kind === "breaking" ? "is-urgent" : undefined}>
+                <p className="v3-line">
+                  <time dateTime={update.publishedAt} suppressHydrationWarning>{time.format(new Date(update.publishedAt))}</time>
+                  {update.isPinned ? <strong>Pinned</strong> : null}
+                  {update.kind !== "update" && update.kind !== "media" ? <strong className={update.kind === "breaking" || update.kind === "correction" ? "v3-state--urgent" : undefined}>{kindPresentation[update.kind].label}</strong> : null}
+                </p>
+                {update.headline ? <h3>{update.headline}</h3> : null}
+                <div className={update.kind === "quote" ? "v3-updates__quote" : undefined}>{update.body.split(/\n{2,}/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+                {update.mediaUrl ? (
+                  <figure>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={update.mediaUrl} alt={update.mediaAlt ?? ""} loading="lazy" />
+                    {update.mediaAlt ? <figcaption>{update.mediaAlt}</figcaption> : null}
+                  </figure>
+                ) : null}
+                <p className="v3-updates__by">{update.author.name}{update.correctedAt ? `, corrected ${time.format(new Date(update.correctedAt))}` : ""}{update.sourceUrl ? <a href={update.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">{update.sourceLabel || "Source"}</a> : null}</p>
+              </li>
+            ))}
+          </ol>
+        ) : <p className="v3-none">No updates yet. The first one will appear here.</p>}
+        <p className="sr-only" aria-live="polite" role="status">{message}</p>
+      </div>
+    );
   }
 
   return (

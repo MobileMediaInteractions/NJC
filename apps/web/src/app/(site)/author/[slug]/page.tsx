@@ -1,3 +1,5 @@
+import { socialMetadata } from "@/lib/social/metadata";
+import { socialCardPath } from "@/lib/social/pages";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
@@ -6,7 +8,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getPublishedStories } from "@/lib/content";
 import {
   authorProfilePageJsonLd,
-  isSearchIndexingEnabled,
 } from "@/lib/seo";
 import { getSiteConfiguration } from "@/lib/site-settings";
 import {
@@ -37,21 +38,7 @@ export async function generateMetadata({
   if (!profile) return {};
 
   const url = `/author/${profile.slug}`;
-  const index = isSearchIndexingEnabled();
-  return {
-    title: profile.name,
-    description: profile.description,
-    alternates: { canonical: url },
-    authors: [{ name: profile.name, url }],
-    robots: { index, follow: index },
-    openGraph: {
-      type: "profile",
-      locale: "en_US",
-      url,
-      title: `${profile.name} | The New Jersey Courier`,
-      description: profile.description,
-    },
-  };
+  return { ...socialMetadata({ title: profile.name, description: profile.description, path: url, type: "profile", picture: { url: socialCardPath("author", profile.slug), width: 1200, height: 630, alt: `${profile.name}, The New Jersey Courier.` } }), authors: [{ name: profile.name, url }] };
 }
 
 export default async function AuthorPage({

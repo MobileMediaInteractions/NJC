@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicLink } from "@/components/studio/public-link";
 import { ArrowLeft, CalendarClock, CheckCircle2, Loader2, LockKeyhole, Pencil, RotateCcw, Send, ShieldAlert, ShieldCheck, UnlockKeyhole } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -113,7 +114,7 @@ export function StoryReviewActions({ id, slug, headline, bylineName, status, sch
       {status === "published" && isActive && canSubmitReview ? <Button variant="outline" asChild><Link href={`/studio/stories/${id}/edit`}><Pencil /> Propose update</Link></Button> : null}
       {status === "published" && isActive && canPublish ? <Button variant="outline" onClick={() => setDialog("close")}><LockKeyhole /> Mark story final</Button> : null}
       {status === "published" && !isActive && canPublish && activeStoryRevisionsEnabled ? <Button variant="outline" onClick={() => setDialog("reopen")}><UnlockKeyhole /> Reopen with override</Button> : null}
-      {status === "published" ? <Button asChild><Link href={`/story/${slug}`}>View live story</Link></Button> : null}
+      {status === "published" ? <Button asChild><PublicLink href={`/story/${slug}`}>View live story</PublicLink></Button> : null}
     </div>
 
     {publicationBlocker ? <p role="alert" className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm font-medium text-amber-500">{publicationBlocker}</p> : null}

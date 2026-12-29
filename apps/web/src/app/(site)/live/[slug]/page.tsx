@@ -1,12 +1,15 @@
+import { socialMetadata } from "@/lib/social/metadata";
+import { revisionOf, socialCardPath } from "@/lib/social/pages";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarClock, CirclePause, MapPin, Radio, ShieldCheck } from "lucide-react";
 import { JsonLd } from "@/components/json-ld";
 import { LiveCoverageTimeline } from "@/components/live-coverage-timeline";
+import { LiveDetailV3 } from "@/components/site-v3/watch-v3";
 import { SiteNotificationControl } from "@/components/site-notification-control";
 import { getPublicLiveEvent } from "@/lib/live-coverage";
-import { absoluteUrl, isSearchIndexingEnabled } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/seo";
 import { getSiteConfiguration } from "@/lib/site-settings";
 import { getResolvedSiteDesign } from "@/lib/site-design";
 
@@ -16,20 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const event = await getPublicLiveEvent(slug).catch(() => null);
   if (!event) return { title: "Live coverage unavailable", robots: { index: false, follow: false } };
-  const index = isSearchIndexingEnabled() && event.status !== "scheduled";
-  return {
-    title: event.title,
-    description: event.description ?? `Live reporting from The New Jersey Courier: ${event.title}`,
-    alternates: { canonical: `/live/${event.slug}` },
-    robots: { index, follow: index },
-    openGraph: {
-      type: "article",
-      title: event.title,
-      description: event.description ?? undefined,
-      url: `/live/${event.slug}`,
-      images: event.heroImageUrl ? [{ url: event.heroImageUrl, alt: event.heroImageAlt ?? event.title }] : undefined,
-    },
-  };
+  return socialMetadata({ title: event.title, description: event.description ?? `Live reporting from The New Jersey Courier: ${event.title}`, path: `/live/${event.slug}`, type: "article", index: event.status !== "scheduled", picture: { url: socialCardPath("live", event.slug, "wide", revisionOf(event.updatedAt)), width: 1200, height: 630, alt: event.heroImageAlt ?? `${event.title}. Live coverage from The New Jersey Courier.` } });
 }
 
 export default async function LiveCoveragePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -71,6 +61,15 @@ export default async function LiveCoveragePage({ params }: { params: Promise<{ s
       author: { "@type": "Person", name: update.author.name },
     })),
   };
+
+  if (design === "v3") {
+    return (
+      <>
+        <JsonLd data={jsonLd} />
+        <LiveDetailV3 event={event} timeZone={configuration.publication.timezone} alerts={configuration.features.alerts} />
+      </>
+    );
+  }
 
   return (
     <>

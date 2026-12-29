@@ -80,7 +80,7 @@ export function PressKitForm() {
 
   return (
     <Card className="border-brand-navy/15 shadow-sm">
-      <CardHeader className="border-b bg-white/45">
+      <CardHeader className="border-b bg-white/45 dark:bg-transparent">
         <div className="grid size-11 place-items-center rounded-full bg-brand-navy text-brand-yellow"><PackageOpen className="size-5" /></div>
         <CardTitle className="mt-2 text-2xl text-brand-navy">Build your press package</CardTitle>
         <CardDescription>Tell us who you represent and what you are preparing. The selected files are assembled immediately into one request-specific ZIP.</CardDescription>

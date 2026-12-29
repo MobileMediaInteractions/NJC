@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/social/pages";
 import { redirect } from "next/navigation";
 import { Code2, Gauge, ShieldCheck } from "lucide-react";
 import { ApiKeyManager } from "@/components/developers/api-key-manager";
@@ -7,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAccountIdentity, isClerkConfigured } from "@/lib/auth";
 import { getSiteOrigin } from "@/lib/origin";
 
+export const metadata = pageMetadata("developers");
 export const dynamic = "force-dynamic";
 
 const benefits = [

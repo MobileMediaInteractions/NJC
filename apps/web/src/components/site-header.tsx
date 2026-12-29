@@ -19,6 +19,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { PwaInstallButton } from "@/components/pwa/public-pwa-shell";
 import { ThemeMenu } from "@/components/theme-menu";
 import { SiteHeaderV2 } from "@/components/site-v2/site-header-v2";
+import { SiteHeaderV3 } from "@/components/site-v3/site-header-v3";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -47,6 +48,8 @@ type SiteHeaderProps = {
   studioHref: string;
   design?: PublicSiteDesign;
   v2TranslucentHeader?: boolean;
+  audioAvailable?: boolean;
+  gamesOpen?: boolean;
 };
 
 export function SiteHeader(props: SiteHeaderProps) {
@@ -78,7 +81,7 @@ function AuthenticatedSiteHeader(props: SiteHeaderProps) {
   return <SiteHeaderContent {...props} accountAction={accountAction} />;
 }
 
-function SiteHeaderContent({ publication, navigation, features, accountAction, plusEnabled = false, design = "legacy", v2TranslucentHeader = true }: SiteHeaderProps & { accountAction: SiteAccountAction }) {
+function SiteHeaderContent({ publication, navigation, features, accountAction, plusEnabled = false, design = "legacy", v2TranslucentHeader = true, audioAvailable = false, gamesOpen = false }: SiteHeaderProps & { accountAction: SiteAccountAction }) {
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
   const [latestStory, setLatestStory] = useState<Story | null>(null);
   const [liveEvent, setLiveEvent] = useState<LiveCoverageEvent | null>(null);
@@ -107,6 +110,23 @@ function SiteHeaderContent({ publication, navigation, features, accountAction, p
     });
     return () => { active = false; };
   }, [features.weather]);
+
+  if (design === "v3") {
+    return (
+      <SiteHeaderV3
+        gamesOpen={gamesOpen}
+        audioAvailable={audioAvailable}
+        publication={publication}
+        navigation={navigation}
+        features={features}
+        accountAction={accountAction}
+        plusEnabled={plusEnabled}
+        weather={weather}
+        liveEvent={liveEvent}
+        latestStory={latestStory}
+      />
+    );
+  }
 
   if (design === "v2") {
     return (

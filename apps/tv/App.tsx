@@ -8,7 +8,7 @@ import {
   type Story,
   type ThemePreference,
 } from "@harborline/contracts";
-import { requestHarborlineApi } from "@harborline/api-client";
+import { HarborlineApiError, requestHarborlineApi } from "@harborline/api-client";
 import Constants from "expo-constants";
 import * as SecureStore from "expo-secure-store";
 import {
@@ -17,6 +17,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -79,6 +80,8 @@ function createAudienceEventId() {
 
 type Account = { name: string; platform: string; expiresAt?: string };
 type PairingPhase = "waiting" | "processing" | "success";
+/** Codes shown before the screen rests, so an unattended TV stops asking for new ones. */
+const pairingCodesBeforeRest = 10;
 type ThemeContextValue = {
   colors: TvColors;
   styles: ReturnType<typeof createStyles>;
@@ -209,7 +212,15 @@ function TvApp() {
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
 
-  const beginPairing = useCallback(async () => {
+  const codesShown = useRef(0);
+  const beginPairing = useCallback(async (rotating = false) => {
+    if (!rotating) codesShown.current = 0;
+    codesShown.current += 1;
+    if (codesShown.current > pairingCodesBeforeRest) {
+      setPairing(null);
+      setNotice("Codes stop refreshing after a while. Select Try again when you’re ready.");
+      return;
+    }
     setNotice("");
     setPairing(null);
     setPairingPhase("waiting");
@@ -259,8 +270,12 @@ function TvApp() {
           });
           if (active) setAccount(identity);
           await reportPresence(token);
-        } catch {
-          await SecureStore.deleteItemAsync(tokenKey);
+        } catch (error) {
+          // Only the server's refusal signs this TV out. A lost connection keeps
+          // the account and lets each request be checked again.
+          if (error instanceof HarborlineApiError && error.status === 401)
+            await SecureStore.deleteItemAsync(tokenKey);
+          else if (active) setAccount({ name: "Your account", platform: tvAudiencePlatform });
         }
       }
       if (active) setLoading(false);
@@ -283,25 +298,35 @@ function TvApp() {
         Math.ceil((new Date(pairing.expiresAt).getTime() - Date.now()) / 1_000),
       );
       setPairingSeconds(seconds);
-      if (seconds === 0 && pairingPhase === "waiting") void beginPairing();
+      if (seconds === 0 && pairingPhase === "waiting") void beginPairing(true);
     };
     update();
     const timer = setInterval(update, 1_000);
     return () => clearInterval(timer);
   }, [beginPairing, pairing, pairingPhase]);
+  const pairingId = pairing?.id;
+  const pairingSecret = pairing?.deviceSecret;
+  const pairingInterval = pairing?.pollIntervalSeconds ?? 2;
+  const pairingFinished = pairingPhase === "success";
   useEffect(() => {
-    if (!pairing || account || pairingPhase === "success") return;
+    if (!pairingId || !pairingSecret || account || pairingFinished) return;
     let active = true;
+    let checking = false;
+    let misses = 0;
     const poll = async () => {
+      if (checking) return;
+      checking = true;
       try {
         const result = await api<PairingPollResult>(
-          `/api/v1/device-pairing/${pairing.id}/poll`,
+          `/api/v1/device-pairing/${pairingId}/poll`,
           {
             method: "POST",
-            body: JSON.stringify({ deviceSecret: pairing.deviceSecret }),
+            body: JSON.stringify({ deviceSecret: pairingSecret }),
           },
         );
         if (!active) return;
+        misses = 0;
+        setNotice("");
         if (result.status === "processing") {
           setPairingPhase("processing");
           setPairing((current) =>
@@ -315,32 +340,32 @@ function TvApp() {
           setPairingPhase("success");
           await reportPresence(result.accessToken);
         } else if (result.status === "expired") {
-          void beginPairing();
-        } else if (["consumed", "denied"].includes(result.status)) {
+          void beginPairing(true);
+        } else if (result.status === "denied") {
           setPairing(null);
-          setNotice(
-            "This code is no longer active. Select Try again for a new code.",
-          );
+          setNotice("The request was declined on the phone. This TV was not signed in.");
+        } else if (result.status === "consumed") {
+          setPairing(null);
+          setNotice("That code was already used. Select Try again for a new one.");
         }
-      } catch (error) {
-        if (active)
-          setNotice(
-            error instanceof Error
-              ? error.message
-              : "Could not check sign-in status.",
-          );
+      } catch {
+        misses += 1;
+        if (active && misses > 1)
+          setNotice("Connection lost. Still checking for your approval.");
+      } finally {
+        checking = false;
       }
     };
     const timer = setInterval(
       () => void poll(),
-      pairing.pollIntervalSeconds * 1000,
+      pairingInterval * 1000,
     );
     void poll();
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, [account, beginPairing, pairing, pairingPhase]);
+  }, [account, beginPairing, pairingFinished, pairingId, pairingInterval, pairingSecret]);
   useEffect(() => {
     if (pairingPhase !== "success" || !pendingAccount) return;
     const interval = setInterval(
@@ -380,11 +405,18 @@ function TvApp() {
         phase={pairingPhase}
         secondsRemaining={pairingSeconds}
         successSeconds={successSeconds}
+        accountName={pendingAccount?.name}
         loading={loading}
         notice={notice}
-        retry={beginPairing}
+        retry={() => beginPairing()}
         continueWithoutAccount={() => {
+          if (pairing)
+            void api(`/api/v1/device-pairing/${pairing.id}/cancel`, {
+              method: "POST",
+              body: JSON.stringify({ deviceSecret: pairing.deviceSecret }),
+            }).catch(() => undefined);
           setPairing(null);
+          setNotice("");
           setGuestMode(true);
         }}
       />
@@ -408,6 +440,7 @@ function PairingScreen({
   phase,
   secondsRemaining,
   successSeconds,
+  accountName,
   loading,
   notice,
   retry,
@@ -417,6 +450,7 @@ function PairingScreen({
   phase: PairingPhase;
   secondsRemaining: number;
   successSeconds: number;
+  accountName?: string;
   loading: boolean;
   notice: string;
   retry: () => Promise<void>;
@@ -429,9 +463,12 @@ function PairingScreen({
         <View style={styles.successMark}>
           <Text style={styles.successCheck}>✓</Text>
         </View>
-        <Text style={styles.successTitle}>Authenticated</Text>
+        <Text style={styles.successTitle}>
+          {accountName ? `Connected as ${accountName}` : "This TV is connected"}
+        </Text>
         <Text style={styles.successCopy}>
-          Returning to the Courier in {successSeconds}…
+          Opening the Courier in {successSeconds}. You can sign this TV out from
+          your account page.
         </Text>
       </View>
     );
@@ -447,17 +484,20 @@ function PairingScreen({
       </View>
       <View style={styles.pairingContent}>
         <View style={styles.pairingCopy}>
-          <Text style={styles.eyebrow}>CONNECT YOUR {tvDeviceName.toUpperCase()}</Text>
           <Text style={styles.pairingTitle}>
-            Local news, ready for the big screen.
+            {phase === "processing"
+              ? "Finish on your phone"
+              : `Connect this ${tvDeviceName}`}
           </Text>
-          <Text style={styles.body}>Scan the QR with your phone or visit</Text>
+          <Text style={styles.body}>
+            Point your phone’s camera at the code, or enter it at
+          </Text>
           <Text style={styles.address}>
             {pairing?.verificationUri ?? `${apiUrl}/login/tv`}
           </Text>
           <Text style={styles.security}>
-            Sign in on your phone, then verify that its sync code exactly
-            matches this television. The QR never contains your password.
+            Your phone will show this same code and the account this TV will
+            use. Approve it only if both match.
           </Text>
           <FocusButton
             label="Continue without an account"
@@ -480,20 +520,21 @@ function PairingScreen({
                   </View>
                 ) : null}
               </View>
-              <Text style={styles.codeLabel}>SYNC CODE</Text>
+              <Text style={styles.codeLabel}>Your code</Text>
               <Text style={styles.code}>{pairing.userCode}</Text>
               <View style={styles.waiting}>
                 <ActivityIndicator color={colors.blue} />
                 <Text style={styles.waitingText}>
-                  {phase === "processing"
-                    ? "Secure scan received — processing"
-                    : "Waiting for approval"}
+                  {notice ||
+                    (phase === "processing"
+                      ? "Scanned. Waiting for your approval"
+                      : "Waiting for a scan")}
                 </Text>
               </View>
               <Text style={styles.countdown}>
                 {phase === "processing"
-                  ? "Code rotation is frozen while you verify."
-                  : `New code in ${secondsRemaining}s`}
+                  ? "Take your time. This code stays while you confirm."
+                  : `New code in ${secondsRemaining} seconds`}
               </Text>
             </>
           ) : (
@@ -886,8 +927,7 @@ const createStyles = (colors: TvColors) =>
     },
     qrCard: {
       width: 390,
-      height: 510,
-      borderRadius: 22,
+      minHeight: 520,
       backgroundColor: "#FFFFFF",
       padding: 28,
       alignItems: "center",
@@ -907,11 +947,10 @@ const createStyles = (colors: TvColors) =>
       backgroundColor: "#FFFFFF99",
     },
     codeLabel: {
-      color: "#6C7B85",
-      fontSize: 12,
-      fontWeight: "900",
-      letterSpacing: 3,
-      marginTop: 14,
+      color: "#4B5C54",
+      fontSize: 18,
+      fontWeight: "600",
+      marginTop: 12,
     },
     code: {
       color: "#173E32",
@@ -926,11 +965,11 @@ const createStyles = (colors: TvColors) =>
       gap: 10,
       marginTop: 18,
     },
-    waitingText: { color: colors.blue, fontSize: 15, fontWeight: "800" },
+    waitingText: { color: "#173E32", fontSize: 18, fontWeight: "700", flexShrink: 1 },
     countdown: {
-      color: "#6C7B85",
-      fontSize: 13,
-      fontWeight: "700",
+      color: "#4B5C54",
+      fontSize: 16,
+      fontWeight: "500",
       marginTop: 10,
       textAlign: "center",
     },

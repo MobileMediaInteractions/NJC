@@ -4,10 +4,12 @@ import type { StudioModuleKey } from "@/lib/site-settings";
 export type StudioHubId =
   | "overview"
   | "editorial"
+  | "front-page"
   | "distribution"
   | "teamspace"
   | "communications"
   | "njc-plus"
+  | "games"
   | "finance"
   | "control"
   | "configuration";
@@ -72,7 +74,7 @@ export const studioNavigationHubs: readonly StudioNavigationHub[] = [
     items: [
       {
         id: "dashboard",
-        label: "Control room",
+        label: "Today",
         href: "/studio",
         roles: allRoles,
       },
@@ -139,6 +141,16 @@ export const studioNavigationHubs: readonly StudioNavigationHub[] = [
         roles: ["admin", "editor"],
         module: "twentyUnderTwenty",
       },
+    ],
+  },
+  {
+    id: "front-page",
+    label: "Front page",
+    description: "What readers see first",
+    items: [
+      { id: "homepage", label: "Homepage", href: "/studio/homepage", roles: publishingRoles, module: "stories" },
+      { id: "link-previews", label: "Link previews", href: "/studio/previews", roles: allRoles },
+      { id: "story-packages", label: "Story packages", href: "/studio/packages", roles: publishingRoles, module: "stories" },
     ],
   },
   {
@@ -226,18 +238,25 @@ export const studioNavigationHubs: readonly StudioNavigationHub[] = [
     description: "Premium network controls",
     items: [
       { id: "njc-plus-overview", label: "Overview", href: "/studio/njc-plus", roles: allRoles, module: "njcPlusOverview" },
-      { id: "njc-plus-content", label: "Content", href: "/studio/njc-plus/content", roles: allRoles, module: "njcPlusContent" },
-      { id: "njc-plus-intros", label: "Platform intros", href: "/studio/njc-plus/intros", roles: publishingRoles, module: "njcPlusContent" },
+      { id: "njc-plus-content", label: "Library", href: "/studio/njc-plus/content", roles: allRoles, module: "njcPlusContent" },
+      { id: "njc-plus-intros", label: "Intro", href: "/studio/njc-plus/intros", roles: publishingRoles, module: "njcPlusContent" },
       { id: "njc-plus-previews", label: "Courier Cut", href: "/studio/njc-plus/previews", roles: publishingRoles, module: "njcPlusContent" },
-      { id: "njc-plus-homepage", label: "Homepage", href: "/studio/njc-plus/homepage", roles: allRoles, module: "njcPlusHomepage" },
-      { id: "njc-plus-commerce", label: "Tiers & offers", href: "/studio/njc-plus/commerce", roles: allRoles, module: "njcPlusCommerce" },
-      { id: "njc-plus-access", label: "Access", href: "/studio/njc-plus/access", roles: allRoles, module: "njcPlusAccess" },
-      { id: "njc-plus-credits", label: "Credits", href: "/studio/njc-plus/credits", roles: allRoles, module: "njcPlusCredits" },
-      { id: "njc-plus-comments", label: "Comments", href: "/studio/njc-plus/comments", roles: allRoles, module: "njcPlusComments" },
+      { id: "njc-plus-homepage", label: "Home page", href: "/studio/njc-plus/homepage", roles: allRoles, module: "njcPlusHomepage" },
+      { id: "njc-plus-beta", label: "Beta access", href: "/studio/njc-plus/beta", roles: ["admin"], module: "njcPlusAccess" },
+      { id: "njc-plus-commerce", label: "Membership", href: "/studio/njc-plus/commerce", roles: allRoles, module: "njcPlusCommerce" },
+      { id: "njc-plus-access", label: "Access", href: "/studio/njc-plus/access", roles: ["admin"], module: "njcPlusAccess" },
+      { id: "njc-plus-credits", label: "Credits", href: "/studio/njc-plus/credits", roles: ["admin"], module: "njcPlusCredits" },
+      { id: "njc-plus-comments", label: "Comments", href: "/studio/njc-plus/comments", roles: publishingRoles, module: "njcPlusComments" },
       { id: "njc-plus-analytics", label: "Analytics", href: "/studio/njc-plus/analytics", roles: allRoles, module: "njcPlusAnalytics" },
-      { id: "njc-plus-audit", label: "Audit log", href: "/studio/njc-plus/audit", roles: allRoles, module: "njcPlusAudit" },
-      { id: "njc-plus-flags", label: "Feature flags", href: "/studio/njc-plus/flags", roles: allRoles, module: "njcPlusFlags" },
+      { id: "njc-plus-audit", label: "History", href: "/studio/njc-plus/audit", roles: ["admin", "editor"], module: "njcPlusAudit" },
+      { id: "njc-plus-flags", label: "Release controls", href: "/studio/njc-plus/flags", roles: allRoles, module: "njcPlusFlags" },
     ],
+  },
+  {
+    id: "games",
+    label: "Games Studio",
+    description: "Courier Games, its calendar and rewards",
+    items: [{ id: "games-studio", label: "Games Studio", href: "/studio/games", roles: publishingRoles }],
   },
   {
     id: "finance",
@@ -246,7 +265,7 @@ export const studioNavigationHubs: readonly StudioNavigationHub[] = [
     items: [
       {
         id: "finance-overview",
-        label: "Financial control room",
+        label: "Overview",
         href: "/studio/finance",
         roles: allRoles,
         requiresFinance: true,
@@ -294,12 +313,12 @@ export const studioNavigationHubs: readonly StudioNavigationHub[] = [
   },
   {
     id: "configuration",
-    label: "Site configuration",
+    label: "Administration",
     description: "Publication-wide controls",
     items: [
       {
         id: "settings",
-        label: "Configuration control room",
+        label: "Settings",
         href: "/studio/settings",
         roles: ["admin"],
       },
@@ -387,6 +406,20 @@ export function getStudioModuleForPathname(pathname: string) {
     .sort((left, right) => right.href.length - left.href.length)[0]?.module;
 }
 
+/**
+ * NJC+ is a separate place to work inside the same Studio: its own navigation
+ * and identity, the same sign-in, permissions and module switches.
+ */
+export type StudioEnvironment = "newsroom" | "plus";
+
+export function studioEnvironmentForPathname(pathname: string): StudioEnvironment {
+  return isStudioRouteActive(pathname, "/studio/njc-plus") ? "plus" : "newsroom";
+}
+
+export function studioHubsForEnvironment(hubs: StudioNavigationHub[], environment: StudioEnvironment) {
+  return hubs.filter((hub) => (hub.id === "njc-plus") === (environment === "plus"));
+}
+
 export function resolveStudioNavigation(
   pathname: string,
   context: StudioNavigationContext,
@@ -412,4 +445,9 @@ export function resolveStudioNavigation(
     activeHub: active.hub,
     activeItem: active.item,
   };
+}
+
+/** Studio has its own address in production, where `/games` or `/tips` mean Studio sections. Public links there need the full address. */
+export function publicHref(path: string, cleanStudioPaths: boolean) {
+  return cleanStudioPaths ? new URL(path, process.env.NEXT_PUBLIC_SITE_URL || "https://www.thejerseycourier.com").toString() : path;
 }

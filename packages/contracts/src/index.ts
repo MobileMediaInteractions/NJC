@@ -136,6 +136,34 @@ export interface Story {
   isExclusive?: boolean;
   isDeveloping?: boolean;
   videoUrl?: string;
+  /** Additive multimedia and transparency material. Older clients can ignore it. */
+  presentation?: StoryPresentation;
+}
+
+export type StoryLayout =
+  | "standard"
+  | "longform"
+  | "photo"
+  | "video"
+  | "audio"
+  | "interview"
+  | "explainer";
+
+export interface StoryPresentation {
+  layout: StoryLayout;
+  imageCaption?: string;
+  imageCredit?: string;
+  videoCaptionsUrl?: string;
+  audioUrl?: string;
+  audioTitle?: string;
+  transcript?: string;
+  keyPoints?: string[];
+  gallery?: Array<{ url: string; alt: string; caption?: string; credit?: string }>;
+  timeline?: Array<{ when: string; title: string; detail?: string }>;
+  sources?: Array<{ label: string; url?: string }>;
+  corrections?: Array<{ at: string; text: string }>;
+  /** What other apps show when the story is shared. Anything left out follows the story. */
+  social?: { headline?: string; summary?: string; imageUrl?: string; imageAlt?: string; focusX?: number; focusY?: number };
 }
 
 export interface WeatherSnapshot {

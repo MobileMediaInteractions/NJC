@@ -25,7 +25,7 @@ test("a saved dated bulletin returned by the JSON API does not crash the communi
   };
   const response = JSON.parse(JSON.stringify(bulletin)) as typeof bulletin;
   const html = renderToStaticMarkup(createElement(AppRouterContext.Provider, {
-    value: { back() {}, forward() {}, refresh() {}, push() {}, replace() {}, prefetch() {} },
+    value: { back() {}, forward() {}, refresh() {}, push() {}, replace() {}, prefetch() {}, bfcacheId: "test" },
   }, createElement(CommunityManager, { initialBulletins: [response], initialSubmissions: [], canPublish: true, timezone: "America/New_York" })));
   assert.match(html, /Nov 8, 2026, 9:45 AM/);
   assert.match(html, /Community event/);

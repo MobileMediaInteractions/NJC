@@ -1,19 +1,28 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import Image from "next/image";
 import Link from "next/link";
 import { Play, Radio, Tv } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getPublishedStories } from "@/lib/content";
+import { WatchV3 } from "@/components/site-v3/watch-v3";
+import { getSiteConfiguration } from "@/lib/site-settings";
+import { getResolvedSiteDesign } from "@/lib/site-design";
+import { getPublicLiveEvents } from "@/lib/live-coverage";
 import { getLiveSnapshot } from "@/lib/live";
 
-export const metadata: Metadata = { title: "Watch" };
+export const metadata = pageMetadata("watch");
 export const dynamic = "force-dynamic";
 
 export default async function WatchPage() {
-  const [live, publishedStories] = await Promise.all([
+  const [live, publishedStories, configuration] = await Promise.all([
     getLiveSnapshot(),
-    getPublishedStories({ limit: 50 }),
+    getPublishedStories({ limit: 100 }),
+    getSiteConfiguration(),
   ]);
+  if (await getResolvedSiteDesign(configuration) === "v3") {
+    const events = await getPublicLiveEvents(12).catch(() => []);
+    return <WatchV3 live={live} events={events} stories={publishedStories.filter((story) => story.videoUrl)} timeZone={configuration.publication.timezone} />;
+  }
   const stories = publishedStories.filter((story) => Boolean(story.videoUrl)).slice(0, 6);
   const preview = stories[0];
   const canWatchLive = live.isLive && Boolean(live.streamUrl);

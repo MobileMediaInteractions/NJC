@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getPublishedStoryIndex } from "@/lib/content";
+import { gameIds } from "@/games/registry";
+import { getGameSettings } from "@/lib/games/settings";
 import { getSiteOrigin } from "@/lib/origin";
 import { getPublicStaffProfilePaths, hasPublicStaffProfiles } from "@/lib/staff-profiles";
 import { getNjcPlusFlags, isNjcPlusPublicEnabled } from "@/lib/feature-flags";
@@ -21,6 +23,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     plusEnabled ? getPublishedPremiumContent({ limit: 10_000 }) : Promise.resolve([]),
     plusEnabled ? getNjcPlusFlags() : Promise.resolve([]),
   ]);
+  // Daily editions and result pages stay out: they are for the people they were sent to.
+  const gamesOpen = await getGameSettings().then(({ settings }) => settings.open ? gameIds.filter((game) => settings.games[game].visible) : []).catch((error) => { console.error("Games sitemap lookup failed", error); return []; });
   const premium = plusEnabled ? await filterPremiumContentByFlags(premiumUnfiltered) : [];
   const plusFeature = new Map(plusFlags.map((flag) => [flag.key, flag.effective]));
   const routes = [
@@ -36,6 +40,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/press",
     "/about",
     "/20-under-20",
+    "/tips",
+    ...(gamesOpen.length ? ["/games", ...gamesOpen.map((game) => `/games/${game}`)] : []),
     ...(staffPageEnabled ? ["/staff"] : []),
     ...staffProfilePaths,
   ];

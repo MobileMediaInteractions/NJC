@@ -1,12 +1,11 @@
 "use client";
 
-import { ExternalLink, Eye, FilePenLine, FileSearch, Inbox } from "lucide-react";
+import { PublicLink } from "@/components/studio/public-link";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useDeferredValue, useMemo, useState } from "react";
 import { StoryDeleteButton } from "@/components/studio/story-delete-button";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { countStoriesByQueueTab, storyMatchesQueueTab, storyQueueTabs, type StoryQueueTab } from "@/lib/story-queue";
 import type { StoryStatus } from "@/lib/types";
 
@@ -21,115 +20,97 @@ export interface StudioStoryRow {
   views: number;
   views7d: number;
   updatedLabel: string;
+  updatedAt: string;
   canEdit: boolean;
 }
 
+type Sort = "updated" | "headline" | "views";
+const pageSize = 25;
+
 export function StudioStoryTabs({ rows, canDelete, canReview }: { rows: StudioStoryRow[]; canDelete: boolean; canReview: boolean }) {
+  const params = useSearchParams();
   const counts = countStoriesByQueueTab(rows);
+  const requested = params.get("queue") as StoryQueueTab | null;
+  const fallback: StoryQueueTab = canReview && counts.submitted ? "submitted" : counts.active ? "active" : "complete";
+  const [tab, setTab] = useState<StoryQueueTab>(storyQueueTabs.some((item) => item.value === requested) ? requested! : fallback);
+  const [query, setQuery] = useState(params.get("q") ?? "");
+  const [section, setSection] = useState(params.get("section") ?? "");
+  const [author, setAuthor] = useState(params.get("author") ?? "");
+  const [sort, setSort] = useState<Sort>((params.get("sort") as Sort | null) ?? "updated");
+  const [limit, setLimit] = useState(pageSize);
+  const search = useDeferredValue(query.trim().toLowerCase());
+  const sections = useMemo(() => [...new Set(rows.map((row) => row.categoryLabel))].sort(), [rows]);
+  const authors = useMemo(() => [...new Set(rows.map((row) => row.ownerName))].sort(), [rows]);
+
+  function remember(next: Partial<{ queue: string; q: string; section: string; author: string; sort: string }>) {
+    const url = new URL(window.location.href);
+    for (const [key, value] of Object.entries(next)) { if (value) url.searchParams.set(key, value); else url.searchParams.delete(key); }
+    window.history.replaceState(null, "", url);
+    setLimit(pageSize);
+  }
+
+  const visible = rows.filter((row) => storyMatchesQueueTab(row, tab)
+    && (!section || row.categoryLabel === section) && (!author || row.ownerName === author)
+    && (!search || row.headline.toLowerCase().includes(search)));
+  if (sort === "headline") visible.sort((a, b) => a.headline.localeCompare(b.headline));
+  else if (sort === "views") visible.sort((a, b) => b.views7d - a.views7d || b.views - a.views);
+  const filtered = Boolean(search || section || author);
 
   return (
-    <Tabs defaultValue="active" className="mt-7">
-      <div className="rounded-xl border bg-muted/30 p-1">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 bg-transparent p-0 sm:grid-cols-3 xl:grid-cols-6">
-          {storyQueueTabs.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value} className="h-10 min-w-0 px-2">
-              {tab.label}
-              <Badge variant="secondary" className="min-w-6 justify-center rounded-full px-1.5 text-[0.65rem]">{counts[tab.value]}</Badge>
-            </TabsTrigger>
-          ))}
-        </TabsList>
+    <div className="queue">
+      <div className="queue__tabs" role="group" aria-label="Story queues">
+        {storyQueueTabs.map((item) => <button key={item.value} type="button" aria-pressed={tab === item.value} onClick={() => { setTab(item.value); remember({ queue: item.value }); }}>{item.label} <span>{counts[item.value]}</span></button>)}
       </div>
-      {storyQueueTabs.map((tab) => {
-        const stories = rows.filter((story) => storyMatchesQueueTab(story, tab.value));
-        return (
-          <TabsContent key={tab.value} value={tab.value} className="pt-4">
-            <StoryQueueCard tab={tab.value} label={tab.label} rows={stories} canDelete={canDelete} canReview={canReview} />
-          </TabsContent>
-        );
-      })}
-    </Tabs>
-  );
-}
-
-function StoryQueueCard({ tab, label, rows, canDelete, canReview }: { tab: StoryQueueTab; label: string; rows: StudioStoryRow[]; canDelete: boolean; canReview: boolean }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{label} stories</CardTitle>
-        <CardDescription>{queueDescription(tab, rows.length)}</CardDescription>
-      </CardHeader>
-      <CardContent className={rows.length ? "px-0" : undefined}>
-        {rows.length ? <StoryList rows={rows} canDelete={canDelete} canReview={canReview} /> : <EmptyQueue tab={tab} />}
-      </CardContent>
-    </Card>
-  );
-}
-
-function StoryList({ rows, canDelete, canReview }: { rows: StudioStoryRow[]; canDelete: boolean; canReview: boolean }) {
-  return (
-    <div className="border-t">
-      {rows.map((story) => {
-        const reviewAction = story.status === "review" && canReview;
-        const editAction =
-          story.canEdit &&
-          (story.status === "draft" ||
-            story.status === "review" ||
-            story.status === "scheduled" ||
-            (story.status === "published" && story.isActive));
-        const href = reviewAction ? `/studio/stories/${story.id}` : editAction ? `/studio/stories/${story.id}/edit` : `/studio/stories/${story.id}`;
-        const label = reviewAction ? "Review" : editAction ? "Edit" : "Open";
-        return (
-          <article key={story.id} className="grid gap-4 border-b px-4 py-4 last:border-b-0 lg:grid-cols-[minmax(0,1fr)_minmax(8rem,auto)_minmax(9rem,auto)_auto] lg:items-center">
-            <div className="min-w-0">
-              <Link href={href} className="font-medium leading-snug text-balance hover:underline">{story.headline}</Link>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {story.categoryLabel} <span aria-hidden="true">·</span> {story.ownerName} <span aria-hidden="true">·</span> Updated {story.updatedLabel}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1 lg:justify-start">
-              <StoryStatusBadge status={story.status} />
-              {story.status === "published" ? <Badge variant={story.isActive ? "default" : "outline"}>{story.isActive ? "Active" : "Final"}</Badge> : null}
-            </div>
-            <div className="flex items-center gap-2" aria-label={`${story.views} verified lifetime views; ${story.views7d} in the last seven days`}>
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Eye className="size-4" /></span>
-              <div>
-                <p className="font-mono text-sm font-semibold tabular-nums">{numberFormat.format(story.views)}</p>
-                <p className="text-[0.7rem] text-muted-foreground">{numberFormat.format(story.views7d)} in 7 days</p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-1 lg:justify-end">
-              <Button variant={reviewAction ? "default" : "ghost"} size="sm" asChild><Link href={href}>{editAction && !reviewAction ? <FilePenLine /> : <FileSearch />} {label}</Link></Button>
-              {story.status === "published" ? <Button variant="ghost" size="icon-sm" asChild><Link href={`/story/${story.slug}`} aria-label={`View ${story.headline} live`}><ExternalLink /></Link></Button> : null}
-              {canDelete ? <StoryDeleteButton id={story.id} headline={story.headline} published={story.status === "published"} /> : null}
-            </div>
-          </article>
-        );
-      })}
+      <div className="queue__filters">
+        <input type="search" aria-label="Find by headline" placeholder="Find by headline" value={query} onChange={(event) => { setQuery(event.target.value); remember({ q: event.target.value }); }} />
+        <select aria-label="Section" value={section} onChange={(event) => { setSection(event.target.value); remember({ section: event.target.value }); }}><option value="">All sections</option>{sections.map((item) => <option key={item}>{item}</option>)}</select>
+        <select aria-label="Author" value={author} onChange={(event) => { setAuthor(event.target.value); remember({ author: event.target.value }); }}><option value="">All authors</option>{authors.map((item) => <option key={item}>{item}</option>)}</select>
+        <select aria-label="Sort" value={sort} onChange={(event) => { setSort(event.target.value as Sort); remember({ sort: event.target.value }); }}><option value="updated">Recently changed</option><option value="headline">Headline</option><option value="views">Most read this week</option></select>
+      </div>
+      {visible.length ? (
+        <div className="queue__table">
+          <table>
+            <thead><tr><th scope="col">Story</th><th scope="col">Status</th><th scope="col" className="is-number">Reads, 7 days</th><th scope="col">Changed</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>{visible.slice(0, limit).map((story) => <QueueRow key={story.id} story={story} canDelete={canDelete} canReview={canReview} />)}</tbody>
+          </table>
+        </div>
+      ) : <p className="desk-none">{filtered ? "No story in this queue matches those filters." : emptyText[tab]}</p>}
+      {visible.length > limit ? <Button variant="outline" onClick={() => setLimit((current) => current + pageSize)}>Show {Math.min(pageSize, visible.length - limit)} more of {visible.length}</Button> : null}
     </div>
   );
 }
 
-function StoryStatusBadge({ status }: { status: StoryStatus }) {
-  const variant = status === "review" ? "default" : status === "published" ? "secondary" : "outline";
-  return <Badge variant={variant} className="capitalize">{status === "review" ? "submitted" : status}</Badge>;
-}
-
-function EmptyQueue({ tab }: { tab: StoryQueueTab }) {
+function QueueRow({ story, canDelete, canReview }: { story: StudioStoryRow; canDelete: boolean; canReview: boolean }) {
+  const review = story.status === "review" && canReview;
+  const edit = story.canEdit && (["draft", "review", "scheduled"].includes(story.status) || (story.status === "published" && story.isActive));
+  const href = !review && edit ? `/studio/stories/${story.id}/edit` : `/studio/stories/${story.id}`;
   return (
-    <div className="grid min-h-56 place-items-center rounded-lg border border-dashed px-6 text-center">
-      <div><Inbox className="mx-auto size-8 text-muted-foreground" /><h2 className="mt-3 font-semibold">No {tab} stories</h2><p className="mt-1 text-sm text-muted-foreground">Stories appear here automatically as they move through the editorial workflow.</p></div>
-    </div>
+    <tr>
+      <td><Link href={href}>{story.headline}</Link><small>{story.ownerName}, {story.categoryLabel}</small></td>
+      <td>{statusText(story)}</td>
+      <td className="is-number">{story.status === "published" ? <span title={`${numbers.format(story.views)} in total`}>{numbers.format(story.views7d)}</span> : null}</td>
+      <td><time dateTime={story.updatedAt}>{story.updatedLabel}</time></td>
+      <td><div>
+        <Link href={href}>{review ? "Review" : edit ? "Edit" : "Open"}<span className="sr-only"> {story.headline}</span></Link>
+        {story.status === "published" ? <PublicLink href={`/story/${story.slug}`} target="_blank" rel="noopener noreferrer">View<span className="sr-only"> {story.headline} on the site</span></PublicLink> : null}
+        {canDelete ? <StoryDeleteButton id={story.id} headline={story.headline} published={story.status === "published"} /> : null}
+      </div></td>
+    </tr>
   );
 }
 
-function queueDescription(tab: StoryQueueTab, count: number) {
-  const noun = count === 1 ? "story" : "stories";
-  if (tab === "drafts") return `${count} ${noun} still being written or assigned.`;
-  if (tab === "submitted") return `${count} ${noun} waiting for editorial review.`;
-  if (tab === "scheduled") return `${count} ${noun} queued for automatic publication.`;
-  if (tab === "complete") return `${count} published ${noun} available to readers.`;
-  if (tab === "archived") return `${count} ${noun} retained outside the active workflow.`;
-  return `${count} ${noun} still moving through the desk or published as an active story.`;
+function statusText(story: StudioStoryRow) {
+  if (story.status === "review") return "Submitted";
+  if (story.status === "published") return story.isActive ? "Published, open for updates" : "Published";
+  return story.status[0]!.toUpperCase() + story.status.slice(1);
 }
 
-const numberFormat = new Intl.NumberFormat("en-US");
+const emptyText: Record<StoryQueueTab, string> = {
+  active: "No stories are being worked on. Start one with New story.",
+  drafts: "No drafts.",
+  submitted: "No stories are waiting for review.",
+  scheduled: "No stories are scheduled.",
+  complete: "Nothing has been published yet.",
+  archived: "No archived stories.",
+};
+const numbers = new Intl.NumberFormat("en-US");

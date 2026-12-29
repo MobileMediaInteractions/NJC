@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { getDb, hasDatabase } from "@harborline/backend/db";
 import { mediaAssets, mediaAssetUsages } from "@harborline/backend/schema";
 import { getStudioUser } from "@/lib/auth";
+import { canPublishStory } from "@/lib/story-workflow";
 import { safeUploadFilename, validateStoryImage } from "@/lib/media-upload";
 import { writePremiumAudit } from "@/lib/njc-plus";
 
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
   const parsed = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!parsed.success) return NextResponse.json({ error: { code: "invalid_query", message: "Check the media filters" } }, { status: 400 });
   const query = parsed.data;
-  const usage = getDb().select({ assetId: mediaAssetUsages.assetId, value: count() }).from(mediaAssetUsages).groupBy(mediaAssetUsages.assetId).as("media_usage");
+  const usage = getDb().select({ assetId: mediaAssetUsages.assetId, value: count().as("value") }).from(mediaAssetUsages).groupBy(mediaAssetUsages.assetId).as("media_usage");
   const conditions = [];
   if (query.q) conditions.push(ilike(mediaAssets.filename, `%${query.q}%`));
   if (query.type !== "all") conditions.push(ilike(mediaAssets.mimeType, `${query.type === "document" ? "application" : query.type}/%`));
@@ -98,6 +99,15 @@ export async function PATCH(request: Request) {
   const parsed = patchInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success || !hasDatabase()) return NextResponse.json({ error: { code: "invalid_request", message: "Check the media update" } }, { status: 400 });
   const { id, action, ...metadata } = parsed.data;
+  // Changing the label would not change who can open the stored file, so it must not look as if it did.
+  if (metadata.visibility !== undefined) {
+    const [asset] = await getDb().select({ visibility: mediaAssets.visibility }).from(mediaAssets).where(eq(mediaAssets.id, id)).limit(1);
+    if (asset && asset.visibility !== metadata.visibility) return NextResponse.json({ error: { code: "visibility_fixed", message: "Who can open a file is set when it is uploaded. Upload it again with the setting you want" } }, { status: 409 });
+  }
+  if (action !== "update" && !canPublishStory(viewer.role)) {
+    const [asset] = await getDb().select({ uploadedById: mediaAssets.uploadedById }).from(mediaAssets).where(eq(mediaAssets.id, id)).limit(1);
+    if (!asset?.uploadedById || asset.uploadedById !== viewer.databaseId) return NextResponse.json({ error: { code: "forbidden", message: "Only the person who uploaded this file or an editor can move it to Trash or restore it" } }, { status: 403 });
+  }
   const [record] = await getDb().update(mediaAssets).set({ ...metadata, deletedAt: action === "soft_delete" ? new Date() : action === "restore" ? null : undefined, updatedAt: new Date() }).where(eq(mediaAssets.id, id)).returning();
   if (!record) return NextResponse.json({ error: { code: "not_found", message: "Media asset not found" } }, { status: 404 });
   await writePremiumAudit({ request, actorClerkId: viewer.id, action: `media.${action}`, targetType: "media_asset", targetId: record.id, metadata: { filename: record.filename } });

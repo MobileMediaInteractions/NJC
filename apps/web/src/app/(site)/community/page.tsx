@@ -1,17 +1,15 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import { CalendarDays, MoveUpRight, Sprout } from "lucide-react";
 import { notFound } from "next/navigation";
 import { CommunityEventForm } from "@/components/community-event-form";
 import { CommunityBulletinCard } from "@/components/community-bulletin-card";
 import { getPublicCommunityBulletins } from "@/lib/public-community";
 import { getSiteConfiguration } from "@/lib/site-settings";
+import { getResolvedSiteDesign } from "@/lib/site-design";
+import { CommunityV3 } from "@/components/site-v3/community-v3";
 import { siteConfig } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "In the Community | The New Jersey Courier",
-  description: "Find local events, gatherings, volunteer opportunities and community notices across Middlesex County.",
-  alternates: { canonical: "/community" },
-};
+export const metadata = pageMetadata("community");
 export const dynamic = "force-dynamic";
 
 export default async function InTheCommunityPage() {
@@ -19,6 +17,7 @@ export default async function InTheCommunityPage() {
   if (!configuration.features.community) notFound();
 
   const { bulletins: events, available: connected } = await getPublicCommunityBulletins();
+  if (await getResolvedSiteDesign(configuration) === "v3") return <CommunityV3 events={events} connected={connected} timezone={configuration.publication.timezone} shortName={siteConfig.shortName} />;
 
   return (
     <div className="min-h-screen bg-[#f5f0e5] text-[#20281f] dark:bg-[#17221c] dark:text-[#f2eee3]">

@@ -1,24 +1,17 @@
+import { socialMetadata } from "@/lib/social/metadata";
+import { socialCardPath, validCategories } from "@/lib/social/pages";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdSlot } from "@/components/ad-slot";
 import { JsonLd } from "@/components/json-ld";
 import { StoryCard } from "@/components/story-card";
 import { StoryCardV2 } from "@/components/site-v2/story-card-v2";
+import { SectionV3 } from "@/components/site-v3/lists-v3";
 import { getCategoryLabel, getPublishedStories } from "@/lib/content";
 import { categoryPageJsonLd } from "@/lib/seo";
 import { getSiteConfiguration } from "@/lib/site-settings";
 import { getResolvedSiteDesign } from "@/lib/site-design";
 
-const validCategories = [
-  "middlesex",
-  "statehouse",
-  "public-square",
-  "opinion",
-  "sports",
-  "jersey-laurels",
-  "investigates",
-  "weather",
-];
 
 const categoryDescriptions: Record<string, string> = {
   middlesex: "Town-by-town reporting across Middlesex County’s 25 municipalities.",
@@ -36,12 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!validCategories.includes(slug)) return {};
   const title = getCategoryLabel(slug);
   const description = categoryDescriptions[slug];
-  return {
-    title,
-    description,
-    alternates: { canonical: `/category/${slug}` },
-    openGraph: { type: "website", url: `/category/${slug}`, title, description },
-  };
+  return socialMetadata({ title, description, path: `/category/${slug}`, picture: { url: socialCardPath("section", slug), width: 1200, height: 630, alt: `${title} from The New Jersey Courier.` } });
 }
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -53,6 +41,15 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   ]);
   const label = getCategoryLabel(slug);
   const design = await getResolvedSiteDesign(configuration);
+
+  if (design === "v3") {
+    return (
+      <>
+        <JsonLd data={categoryPageJsonLd(slug, label, categoryDescriptions[slug], configuration.publication)} />
+        <SectionV3 slug={slug} label={label} description={categoryDescriptions[slug]!} stories={stories} />
+      </>
+    );
+  }
 
   if (design === "v2") {
     const [lead, ...rest] = stories;

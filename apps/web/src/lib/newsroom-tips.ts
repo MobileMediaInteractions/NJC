@@ -42,6 +42,11 @@ export function canViewNewsTips(role: StaffRole) {
   return role !== "contributor";
 }
 
+/** Reading tips is wider than publishing them. */
+export function canPublishTips(role: StaffRole) {
+  return role === "admin" || role === "editor" || role === "producer";
+}
+
 export function formatTipBadge(count: number) {
   if (count <= 0) return null;
   return count > 9 ? "9+" : String(count);

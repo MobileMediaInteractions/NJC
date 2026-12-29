@@ -27,6 +27,7 @@ import {
 } from "@/lib/bylines";
 import { legacyPublicBylineSnapshot } from "@/lib/pseudonyms";
 import { getSiteConfiguration } from "@/lib/site-settings";
+import { compactStoryPresentation } from "@/lib/story-presentation";
 import { storyApprovalMatches, storyContentHash, storyPublicationBlockers } from "@/lib/story-content-integrity";
 import { canApproveStory, canPublishReviewedStory, canSelfPublishStory } from "@/lib/story-scheduling-policy";
 import { InvalidStoryLeadMediaError, resolveStoryLeadMedia } from "@/lib/story-lead-media";
@@ -745,8 +746,15 @@ export async function PUT(
     imageAlt: _imageAlt,
     imageAssetId: _imageAssetId,
     imageKind: _imageKind,
-    ...storyValues
+    expectedContentVersion,
+    presentation,
+    ...editedValues
   } = parsedBody.data;
+  // An editor that predates presentation omits it; its saves must not erase it.
+  const storyValues = {
+    ...editedValues,
+    ...(presentation === undefined ? {} : { presentation: compactStoryPresentation(presentation) }),
+  };
   void _publishedAt;
   void _publishedAtRiskAcknowledged;
   void _publishedAtChangeReason;
@@ -754,6 +762,20 @@ export async function PUT(
   void _imageAlt;
   void _imageAssetId;
   void _imageKind;
+
+  const stale = expectedContentVersion !== undefined && expectedContentVersion !== current.contentVersion;
+  if (stale) {
+    return NextResponse.json(
+      {
+        error: {
+          code: "version_conflict",
+          message: "Someone else saved this story after you opened it. Your text is still in this window. Compare it with the saved version before saving again.",
+        },
+        meta: { currentContentVersion: current.contentVersion, updatedAt: current.updatedAt },
+      },
+      { status: 409 },
+    );
+  }
 
   try {
     const leadMedia = await resolveStoryLeadMedia(parsedBody.data);
@@ -953,7 +975,7 @@ export async function PUT(
         publishedAt: null,
         readingMinutes: Math.max(1, Math.ceil(parsedBody.data.body.join(" ").split(/\s+/).length / 220)),
         updatedAt: now,
-      }).where(and(eq(stories.id, current.id), eq(stories.status, current.status))).returning();
+      }).where(and(eq(stories.id, current.id), eq(stories.status, current.status), eq(stories.contentVersion, current.contentVersion))).returning();
       if (!story) return null;
 
       await tx.delete(mediaAssetUsages).where(and(

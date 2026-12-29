@@ -49,7 +49,7 @@ export function NjcPlusTimelineEditor({ contentId, mediaUrl, durationMs, inherit
       const records = payload.data ?? [];
       setSegments(records);
       setSavedSegments(records);
-      setMessage("Source timeline saved. Playback offsets will be calculated automatically.");
+      setMessage("Markers saved.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Timeline could not be saved.");
     } finally {
@@ -63,7 +63,7 @@ export function NjcPlusTimelineEditor({ contentId, mediaUrl, durationMs, inherit
       mediaUrl={mediaUrl}
       durationMs={durationMs}
       inheritedIntro={inheritedIntro}
-      allowedTypes={["intro", "recap", "credits", "custom"]}
+      allowedTypes={["chapter", "intro", "recap", "credits", "custom"]}
       onChange={(next) => setSegments(next as Segment[])}
       onSave={save}
       onDiscard={() => {
@@ -73,6 +73,8 @@ export function NjcPlusTimelineEditor({ contentId, mediaUrl, durationMs, inherit
       dirty={changed}
       busy={busy}
       statusMessage={message || null}
+      features={{ header: false }}
+      labels={{ inheritedPresentation: "Plays first", inheritedHelp: "Markers below are measured from the start of the title itself.", emptyPreview: "Choose a video file and save to add markers.", sourceTimeline: "Timeline", overlapReview: "Check these", resolveBeforeSaving: "Fix before saving", idleStatus: changed ? "Markers have unsaved changes." : "Markers save separately from the title.", discard: "Undo changes", save: "Save markers", saving: "Saving" }}
       className="njc-plus-timeline-editor"
     />
   );

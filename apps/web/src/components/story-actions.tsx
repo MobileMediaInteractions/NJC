@@ -1,16 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bookmark, ExternalLink, Link2, Mail, Share2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Bookmark, Share2 } from "lucide-react";
+import { ShareOptions } from "@/components/share/share-options";
 import {
   normalizeSavedStoryPath,
   readSavedStoryPaths,
@@ -21,10 +13,9 @@ import {
 type StoryActionsProps = {
   articleUrl: string;
   compact?: boolean;
-  emailUrl: string;
+  imageUrl?: string;
   headline: string;
   shareUrl: string;
-  xUrl: string;
 };
 
 function getSavedStoryUrls() {
@@ -40,31 +31,9 @@ function currentStoryPath(articleUrl: string) {
     ?? normalizeSavedStoryPath(articleUrl, window.location.origin);
 }
 
-async function copyToClipboard(value: string) {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(value);
-    return;
-  }
-
-  const field = document.createElement("textarea");
-  field.value = value;
-  field.setAttribute("readonly", "");
-  field.style.position = "fixed";
-  field.style.opacity = "0";
-  document.body.appendChild(field);
-  let copied = false;
-  try {
-    field.select();
-    copied = document.execCommand("copy");
-  } finally {
-    field.remove();
-  }
-  if (!copied) throw new Error("Clipboard access is unavailable");
-}
-
-export function StoryActions({ articleUrl, compact = false, emailUrl, headline, shareUrl, xUrl }: StoryActionsProps) {
+export function StoryActions({ articleUrl, compact = false, headline, imageUrl, shareUrl }: StoryActionsProps) {
   const [isSaved, setIsSaved] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(""), [sharing, setSharing] = useState(false), [tall, setTall] = useState(false), dialog = useRef<HTMLDialogElement>(null);
   const noticeTimer = useRef<number | null>(null);
 
   useEffect(() => {
@@ -113,95 +82,21 @@ export function StoryActions({ articleUrl, compact = false, emailUrl, headline, 
     }
   }
 
-  async function openShareOptions() {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: headline, text: headline, url: shareUrl });
-        showNotice("Article shared.");
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        showNotice("Share options could not be opened.");
-      }
-      return;
-    }
-
-    try {
-      await copyToClipboard(shareUrl);
-      showNotice("Share options are unavailable, so the link was copied.");
-    } catch {
-      showNotice("Share options are unavailable in this browser.");
-    }
-  }
-
-  async function copyLink() {
-    try {
-      await copyToClipboard(shareUrl);
-      showNotice("Article link copied.");
-    } catch {
-      showNotice("The article link could not be copied.");
-    }
-  }
-
-  if (compact) {
-    return (
-      <div className="flex flex-col items-start gap-2 sm:items-end">
-        <div className="flex items-center gap-1">
-          <Button variant="outline" size="icon" type="button" aria-label={isSaved ? "Remove this article from saved stories" : "Save this article"} aria-pressed={isSaved} title={isSaved ? "Remove saved article" : "Save article"} onClick={toggleSaved}>
-            <Bookmark className={isSaved ? "size-4 fill-current" : "size-4"} />
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" type="button" aria-label="Share this article" title="Share article">
-                <Share2 className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuLabel>Share article</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <a href={xUrl} target="_blank" rel="noopener noreferrer"><Share2 /> Share on X</a>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <a href={emailUrl}><Mail /> Email article</a>
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={(event) => { event.preventDefault(); void openShareOptions(); }}>
-                <ExternalLink /> Device share options
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={(event) => { event.preventDefault(); void copyLink(); }}>
-                <Link2 /> Copy link
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        <p className="min-h-4 text-xs font-medium text-brand-blue" role="status" aria-live="polite">{notice}</p>
-      </div>
-    );
-  }
-
+  const picture = imageUrl ? (() => { try { const url = new URL(imageUrl); url.searchParams.set("format", tall ? "story" : "wide"); return `${url.pathname}${url.search}`; } catch { return null; } })() : null;
   return (
-    <div className="flex flex-col items-start gap-2 sm:items-end">
-      <div className="flex items-center gap-1">
-        <Button asChild variant="outline" size="icon">
-          <a href={xUrl} target="_blank" rel="noopener noreferrer" aria-label="Share this article on X" title="Share on X">
-            <Share2 className="size-4" />
-          </a>
-        </Button>
-        <Button variant="outline" size="icon" type="button" aria-label={isSaved ? "Remove this article from saved stories" : "Save this article"} aria-pressed={isSaved} title={isSaved ? "Remove saved article" : "Save article"} onClick={toggleSaved}>
-          <Bookmark className={isSaved ? "size-4 fill-current" : "size-4"} />
-        </Button>
-        <Button asChild variant="outline" size="icon">
-          <a href={emailUrl} aria-label="Email this article" title="Email article">
-            <Mail className="size-4" />
-          </a>
-        </Button>
-        <Button variant="outline" size="icon" type="button" aria-label="Open device share options" title="More share options" onClick={() => void openShareOptions()}>
-          <ExternalLink className="size-4" />
-        </Button>
-        <Button variant="outline" size="icon" type="button" aria-label="Copy article link" title="Copy article link" onClick={() => void copyLink()}>
-          <Link2 className="size-4" />
-        </Button>
+    <div className={`story-actions${compact ? " story-actions--compact" : ""}`}>
+      <div>
+        <button type="button" aria-pressed={isSaved} onClick={toggleSaved}><Bookmark aria-hidden="true" className={isSaved ? "fill-current" : ""} />{isSaved ? "Saved" : "Save"}<span className="sr-only"> this article</span></button>
+        <button type="button" aria-haspopup="dialog" onClick={() => { setSharing(true); dialog.current?.showModal(); }}><Share2 aria-hidden="true" />Share<span className="sr-only"> this article</span></button>
       </div>
-      <p className="min-h-4 text-xs font-medium text-brand-blue" role="status" aria-live="polite">{notice}</p>
+      <p role="status">{notice}</p>
+      <dialog ref={dialog} className="share-dialog" aria-label="Share this article" onClose={() => setSharing(false)} onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+        <div><header><h2>Share this article</h2><button type="button" onClick={() => dialog.current?.close()}>Close</button></header>
+          <p className="share-dialog__title">{headline}</p>
+          {sharing ? <ShareOptions key={String(tall)} content={{ url: shareUrl, title: headline, text: headline }} picture={picture ? { url: picture, name: tall ? "new-jersey-courier-tall.png" : "new-jersey-courier.png", alt: `Share picture for ${headline}`, width: tall ? 1080 : 1200, height: tall ? 1920 : 630 } : undefined} /> : null}
+          {picture ? <label className="share-dialog__tall"><input type="checkbox" checked={tall} onChange={(event) => setTall(event.target.checked)} />Tall picture, for stories and status posts</label> : null}
+        </div>
+      </dialog>
     </div>
   );
 }

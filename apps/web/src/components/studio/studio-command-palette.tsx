@@ -1,13 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  FilePlus2,
-  LayoutGrid,
-  Search,
-  Settings2,
-  Sparkles,
-} from "lucide-react";
+import type { StudioSearchResult } from "@/app/api/v1/studio/search/route";
 import {
   Command,
   CommandDialog,
@@ -17,7 +12,6 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-  CommandShortcut,
 } from "@/components/ui/command";
 import {
   studioNavigationHref,
@@ -45,6 +39,24 @@ export function StudioCommandPalette({
   quickActions: QuickAction[];
 }) {
   const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [found, setFound] = useState<{ query: string; results: StudioSearchResult[]; failed: boolean }>({ query: "", results: [], failed: false });
+  const wanted = query.trim();
+  const searching = wanted.length >= 2 && found.query !== wanted;
+  useEffect(() => {
+    if (!open || wanted.length < 2) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/v1/studio/search?q=${encodeURIComponent(wanted)}`, { signal: controller.signal });
+        const payload = await response.json();
+        setFound({ query: wanted, results: response.ok ? payload.data : [], failed: !response.ok });
+      } catch {
+        if (!controller.signal.aborted) setFound({ query: wanted, results: [], failed: true });
+      }
+    }, 180);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [open, wanted]);
 
   function navigate(href: string) {
     onOpenChange(false);
@@ -60,9 +72,18 @@ export function StudioCommandPalette({
       className="sm:max-w-2xl"
     >
       <Command>
-        <CommandInput placeholder="Go somewhere or start something…" />
+        <CommandInput value={query} onValueChange={setQuery} placeholder="Search stories, NJC+ titles, media and pages" />
         <CommandList className="max-h-[26rem]">
-          <CommandEmpty>No permitted Studio action matches that search.</CommandEmpty>
+          {found.query === wanted && found.results.length ? null : <CommandEmpty>{searching ? "Searching" : found.failed ? "Search could not reach the newsroom database." : "Nothing matches. Try part of a headline or a page name."}</CommandEmpty>}
+          {wanted.length >= 2 && found.query === wanted && found.results.length ? (
+            <CommandGroup heading="Found in the newsroom" forceMount>
+              {found.results.map((result) => (
+                <CommandItem key={`${result.kind}-${result.id}`} value={`${wanted} ${result.kind} ${result.id}`} onSelect={() => navigate(result.href)}>
+                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{result.title}</span><span className="block truncate text-xs text-muted-foreground">{result.detail}</span></span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ) : null}
           {quickActions.length ? (
             <>
               <CommandGroup heading="Start work">
@@ -72,14 +93,12 @@ export function StudioCommandPalette({
                     value={`${action.label} ${action.description}`}
                     onSelect={() => navigate(action.href)}
                   >
-                    <FilePlus2 />
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{action.label}</span>
                       <span className="block truncate text-xs text-muted-foreground">
                         {action.description}
                       </span>
                     </span>
-                    <CommandShortcut>Open</CommandShortcut>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -94,31 +113,17 @@ export function StudioCommandPalette({
                   value={`${hub.label} ${item.label} ${hub.description}`}
                   onSelect={() => navigate(item.href)}
                 >
-                  {item.id === "settings" ? (
-                    <Settings2 />
-                  ) : item.id === "dashboard" ? (
-                    <Sparkles />
-                  ) : (
-                    <LayoutGrid />
-                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{item.label}</span>
                     <span className="block truncate text-xs text-muted-foreground">
                       {hub.description}
                     </span>
                   </span>
-                  <CommandShortcut>Go</CommandShortcut>
                 </CommandItem>
               ))}
             </CommandGroup>
           ))}
         </CommandList>
-        <div className="flex items-center justify-between border-t px-3 py-2 text-[0.68rem] text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <Search className="size-3.5" /> Search replaces navigation hunting
-          </span>
-          <span>Enter to open · Esc to close</span>
-        </div>
       </Command>
     </CommandDialog>
   );

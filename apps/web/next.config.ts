@@ -22,13 +22,10 @@ const pressHostname =
   process.env.NEXT_PUBLIC_PRESS_HOST ?? "press.thejerseycourier.com";
 const linksHostname =
   process.env.NEXT_PUBLIC_LINKS_HOST ?? "links.thejerseycourier.com";
-const pressSubdomainEnabled = process.env.PRESS_SUBDOMAIN_ENABLED === "true";
 const canonicalSiteHostname = new URL(canonicalSiteOrigin).hostname;
 const studioOrigin = `https://${studioHostname}`;
 const apiOrigin = `https://${apiHostname}`;
-const plusOrigin = `https://${plusHostname}`;
 const distributionOrigin = `https://${distributionHostname}`;
-const pressOrigin = `https://${pressHostname}`;
 const futureRedirectHostnames = [
   "support.thejerseycourier.com",
   "careers.thejerseycourier.com",
@@ -48,6 +45,8 @@ const studioSections = [
   "distribution",
   "exports",
   "finance",
+  "games",
+  "homepage",
   "legal",
   "links",
   "live",
@@ -55,8 +54,10 @@ const studioSections = [
   "media",
   "njc-plus",
   "notifications",
+  "packages",
   "press",
   "press-releases",
+  "previews",
   "profile",
   "settings",
   "sign-in",
@@ -68,6 +69,41 @@ const studioSections = [
 function onHost(value: string) {
   return [{ type: "host" as const, value }];
 }
+
+/**
+ * NJC+, The Courier Cut and the press desk live under the main domain. Their
+ * old hostnames keep answering and forward each address to its new place.
+ *
+ * Earlier releases sent www/plus to plus. with a permanent redirect, which
+ * browsers keep. The marker makes the forwarded address different from the
+ * remembered one, so a returning visitor can never loop. The redirects stay
+ * temporary so that restoring an earlier release cannot create a loop either.
+ *
+ * APIs and files are left alone: installed apps and open pages still call them.
+ */
+const moved = "moved=1";
+const accountPaths = ["sign-in", "sign-up", "login", "auth", "profile"].join("|");
+const leaveAlone = "(?!(?:api|_next|_vercel|assets)(?:/|$))";
+const forward = (hostname: string, source: string, path: string) => ({
+  source,
+  has: onHost(hostname),
+  destination: `${canonicalSiteOrigin}${path}${path.includes("?") ? "&" : "?"}${moved}`,
+  permanent: false,
+});
+const consolidatedHostRedirects = [
+  ...[plusHostname, courierCutHostname].flatMap((hostname) => [
+    forward(hostname, `/:area(${accountPaths})/:rest*`, "/:area/:rest*"),
+    forward(hostname, "/plus/:path*", "/plus/:path*"),
+    forward(hostname, "/courier-cut", "/courier-cut"),
+  ]),
+  forward(plusHostname, "/", "/plus"),
+  forward(plusHostname, `/:first(${leaveAlone}[^/.]+)/:rest*`, "/plus/:first/:rest*"),
+  forward(courierCutHostname, "/", "/courier-cut"),
+  forward(courierCutHostname, `/:slug(${leaveAlone}[^/.]+)`, "/plus/:slug"),
+  forward(pressHostname, "/", "/press/request"),
+  forward(pressHostname, "/press", "/press"),
+  forward(pressHostname, "/press-portal", "/press/request"),
+];
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["*.vercel.run"],
@@ -100,6 +136,8 @@ const nextConfig: NextConfig = {
     typedEnv: true,
   },
   outputFileTracingIncludes: {
+    "/social/**/*": ["./src/assets/fonts/**/*"],
+    "/api/v1/games/**/*": ["./src/assets/fonts/**/*"],
     "/api/v1/studio/exports": ["./drizzle/**/*"],
     "/api/v1/press-kit": ["./public/assets/**/*"],
     "/api/v1/press-portal/requests/[id]/submit": ["./public/assets/**/*"],
@@ -138,12 +176,18 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/studio/:path*",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        ],
       },
       {
         source: "/:path*",
         has: onHost(studioHostname),
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        ],
       },
       {
         source: "/:path*",
@@ -151,8 +195,7 @@ const nextConfig: NextConfig = {
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
       {
-        source: "/:path*",
-        has: onHost(courierCutHostname),
+        source: "/courier-cut",
         headers: [
           { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet" },
           { key: "Referrer-Policy", value: "same-origin" },
@@ -239,49 +282,18 @@ const nextConfig: NextConfig = {
         destination: `${studioOrigin}/:path*`,
         permanent: true,
       },
-      {
-        source: "/plus",
-        has: onHost(canonicalSiteHostname),
-        destination: plusOrigin,
-        permanent: true,
-      },
-      {
-        source: "/plus/:path*",
-        has: onHost(canonicalSiteHostname),
-        destination: `${plusOrigin}/:path*`,
-        permanent: true,
-      },
-      {
-        source: "/plus",
-        has: onHost(plusHostname),
-        destination: plusOrigin,
-        permanent: true,
-      },
-      {
-        source: "/plus/:path*",
-        has: onHost(plusHostname),
-        destination: `${plusOrigin}/:path*`,
-        permanent: true,
-      },
+      ...consolidatedHostRedirects,
       {
         source: "/developers",
         has: onHost(canonicalSiteHostname),
         destination: apiOrigin,
         permanent: true,
       },
-      ...(pressSubdomainEnabled
-        ? [{
-            source: "/press-portal",
-            has: onHost(canonicalSiteHostname),
-            destination: pressOrigin,
-            permanent: true,
-          }]
-        : []),
       {
-        source: "/press",
-        has: onHost(pressHostname),
-        destination: pressOrigin,
-        permanent: true,
+        source: "/press-portal",
+        has: onHost(canonicalSiteHostname),
+        destination: `${canonicalSiteOrigin}/press/request`,
+        permanent: false,
       },
       {
         source: "/distribution",
@@ -354,11 +366,6 @@ const nextConfig: NextConfig = {
           destination: "/distribution",
         },
         {
-          source: "/",
-          has: onHost(pressHostname),
-          destination: "/press-portal",
-        },
-        {
           source: "/:slug",
           has: onHost(linksHostname),
           destination: "/link-in-bio/:slug",
@@ -375,36 +382,6 @@ const nextConfig: NextConfig = {
             destination: `/distribution/${section}/:path*`,
           },
         ]),
-        {
-          source: "/:slug",
-          has: onHost(plusHostname),
-          destination: "/plus/:slug",
-        },
-        {
-          source: "/",
-          has: onHost(plusHostname),
-          destination: "/plus",
-        },
-        ...["watch", "listen", "live", "search", "join"].map((section) => ({
-          source: `/${section}`,
-          has: onHost(plusHostname),
-          destination: `/plus/${section}`,
-        })),
-        {
-          source: "/join/:path*",
-          has: onHost(plusHostname),
-          destination: "/plus/join/:path*",
-        },
-        {
-          source: "/:slug",
-          has: onHost(courierCutHostname),
-          destination: "/plus/:slug?courier_cut=1",
-        },
-        {
-          source: "/",
-          has: onHost(courierCutHostname),
-          destination: "/courier-cut",
-        },
         {
           source: "/v1/:path*",
           has: onHost(apiHostname),

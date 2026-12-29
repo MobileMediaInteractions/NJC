@@ -42,6 +42,7 @@ import { EditableList } from "@/components/studio/editable-list";
 import {
   type AdPlacementName,
   crossesV2ProductionBoundary,
+  crossesV3ProductionBoundary,
   type SiteConfiguration,
   type StudioModuleKey,
   type V2HomepageModuleKey,
@@ -113,6 +114,7 @@ export function SiteSettingsForm({
   history,
   operationalHealth,
   environmentDesignOverride,
+  initialTab = "publication",
   canManageDomains = false,
   publishers,
 }: {
@@ -124,7 +126,8 @@ export function SiteSettingsForm({
   initialRevision: number;
   history: ConfigurationHistoryRow[];
   operationalHealth: { database: boolean; identity: boolean; scheduler: boolean; aiImages: boolean };
-  environmentDesignOverride: "legacy" | "v2" | null;
+  environmentDesignOverride: "legacy" | "v2" | "v3" | null;
+  initialTab?: string;
 }) {
   const pathname = usePathname();
   const [configuration, setConfiguration] = useState(initialConfiguration);
@@ -141,6 +144,9 @@ export function SiteSettingsForm({
   const productionDesignTransition = crossesV2ProductionBoundary(
     lastSavedConfiguration.presentation.designMode,
     configuration.presentation.designMode,
+  ) || crossesV3ProductionBoundary(
+    lastSavedConfiguration.presentation.v3.state,
+    configuration.presentation.v3.state,
   );
   const selfPublishingChanged = JSON.stringify([...lastSavedConfiguration.studio.editorialWorkflow.selfPublishingUserIds].sort()) !== JSON.stringify([...configuration.studio.editorialWorkflow.selfPublishingUserIds].sort());
   const highImpact = productionDesignTransition || selfPublishingChanged ||
@@ -316,15 +322,14 @@ export function SiteSettingsForm({
   const enabledStudioModuleCount = Object.values(configuration.studio.modules).filter(Boolean).length;
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full max-w-6xl">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">Platform operations</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">Configuration control room</h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Prepare publication, editorial, feature and advertising changes from one focused workspace. Existing server validation remains the release boundary.</p>
+          <h1>Settings</h1>
+          <p className="mt-2 text-muted-foreground" suppressHydrationWarning>{updatedAt ? `Last saved ${new Date(updatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}. Changes reach readers when you save.` : "Changes reach readers when you save."}</p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <Badge variant={dirty ? "default" : "secondary"}>{dirty ? "Unsaved changes" : "Production saved"}</Badge>
+          <Badge variant={dirty ? "default" : "secondary"}>{dirty ? "Unsaved changes" : "No unsaved changes"}</Badge>
           <Button onClick={() => setReviewOpen(true)} disabled={!canManage || state === "saving" || !dirty}>
             {state === "saving" ? <Loader2 className="animate-spin" /> : state === "saved" && !dirty ? <CheckCircle2 /> : null}
             Save configuration
@@ -338,20 +343,7 @@ export function SiteSettingsForm({
       {message ? <p role="status" className={`mt-5 rounded-lg border p-4 text-sm ${state === "error" ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-primary/30 bg-primary/10"}`}>{message}</p> : null}
       <AlertDialog open={reviewOpen} onOpenChange={setReviewOpen}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Review production changes</AlertDialogTitle><AlertDialogDescription>This atomic save expects revision {revision}. If another administrator saves first, Studio rejects this request instead of overwriting their work.</AlertDialogDescription></AlertDialogHeader><div className="max-h-64 space-y-2 overflow-y-auto rounded-lg border p-3">{impact.length ? impact.map((entry) => <div key={entry.key} className="text-sm"><strong>{entry.name}</strong><p className="text-xs text-muted-foreground">Affects {entry.platforms.join(", ")} · {entry.rollout} rollout · {entry.dependencies.length ? `depends on ${entry.dependencies.join(", ")}` : "no registered dependencies"}</p></div>) : <p className="text-sm text-muted-foreground">Publication text, navigation, or provider configuration changed.</p>}</div>{selfPublishingChanged ? <div className="rounded-lg border border-amber-500/40 p-3 text-sm"><strong>Publish own articles:</strong><p>Selected: {configuration.studio.editorialWorkflow.selfPublishingUserIds.map((id) => publishers.find((person) => person.id === id)?.name ?? `Unavailable account ${id}`).join(", ") || "None"}</p></div> : null}<div className="space-y-2"><Label htmlFor="configuration-change-reason">Required change reason</Label><Input id="configuration-change-reason" value={changeReason} onChange={(event) => setChangeReason(event.target.value)} placeholder="Choose and explain the production outcome" /></div>{highImpact ? <div className="space-y-2"><Label htmlFor="configuration-confirmation">Type APPLY PRODUCTION CHANGE</Label><Input id="configuration-confirmation" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} /></div> : null}<AlertDialogFooter><AlertDialogCancel>Continue editing</AlertDialogCancel><Button onClick={() => void save()} disabled={state === "saving" || changeReason.trim().length < 8 || (highImpact && confirmation !== "APPLY PRODUCTION CHANGE")}>{state === "saving" ? <Loader2 className="animate-spin" /> : null}Apply revision {revision + 1}</Button></AlertDialogFooter></AlertDialogContent></AlertDialog>
 
-      <section className="mt-7 overflow-hidden rounded-2xl bg-[#102f25] text-white ring-1 ring-black/10">
-        <div className="grid sm:grid-cols-2 xl:grid-cols-5">
-          <ControlStatus label="Release state" value={canManage ? "Administrator" : "Read only"} detail={canManage ? "Validated save access" : "Review access only"} />
-          <ControlStatus label="Studio" value={`${enabledStudioModuleCount} of ${studioModules.length} workspaces`} detail="Permission checks still apply" />
-          <ControlStatus label="Runtime features" value={`${enabledFeatureCount} of ${totalFeatureCount} on`} detail="Shared availability flags" />
-          <ControlStatus label="Measurement" value={configuration.measurement.googleAnalytics.enabled ? "GA4 requested" : "First-party only"} detail={googleAnalyticsReady ? "Consent-gated ID present" : "External analytics off"} />
-          <ControlStatus label="Advertising" value={configuration.advertising.enabled ? configuration.advertising.previewMode ? "Preview" : "Live requested" : "Off"} detail={adsReady ? "Required fields present" : "Setup incomplete"} />
-        </div>
-        <div className="border-t border-white/10 px-5 py-3 text-[0.68rem] text-white/48 sm:px-6">
-          {updatedAt ? `Last production save ${new Date(updatedAt).toLocaleString()}` : "No production save timestamp is available."}
-        </div>
-      </section>
-
-      <Tabs defaultValue="publication" orientation="vertical" className="mt-7 gap-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]">
+      <Tabs defaultValue={initialTab} orientation="vertical" className="mt-7 gap-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]">
         <aside className="min-w-0">
           <div className="lg:sticky lg:top-24">
             <p className="mb-2 px-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-muted-foreground">Control areas</p>
@@ -377,13 +369,32 @@ export function SiteSettingsForm({
 
         <div className="min-w-0">
         <TabsContent value="design" className="space-y-6">
+          <section className="desk-section">
+            <header><h2>Reader design</h2></header>
+            <p className="desk-none">{environmentDesignOverride
+              ? `Hosting is forcing ${{ legacy: "Legacy", v2: "V2", v3: "V3" }[environmentDesignOverride]} for every reader. The choice below takes effect when SITE_DESIGN_OVERRIDE is removed.`
+              : `Readers see ${configuration.presentation.v3.state === "production" ? "V3" : configuration.presentation.designMode === "v2-production" ? "V2" : "Legacy"}${dirty ? " once you save" : ""}.`}</p>
+            <div className="composer__choices">
+              {([
+                ["production", "V3 is live", "Every reader gets V3."],
+                ["preview", "V3 for staff", "Readers keep the earlier design. Staff open V3 with the preview link."],
+                ["off", "V3 is off", "Readers get the V2 or Legacy choice below. Use this to go back."],
+              ] as const).map(([value, label, detail]) => (
+                <label key={value}><input type="radio" name="v3-state" disabled={!canManage} checked={configuration.presentation.v3.state === value} onChange={() => updatePresentation("v3", { ...configuration.presentation.v3, state: value })} /><span><strong>{label}</strong><small>{detail}</small></span></label>
+              ))}
+            </div>
+            <div className="composer__row">
+              <a className="font-semibold underline" href="/api/v1/studio/settings/design-preview?design=v3&returnTo=/" target="_blank" rel="noopener noreferrer">Preview V3 for four hours</a>
+              <a className="font-semibold underline" href="/studio/homepage">Arrange the V3 homepage</a>
+            </div>
+          </section>
           <Card>
-            <CardHeader><CardTitle>Public presentation version</CardTitle><CardDescription>Content, URLs, accounts and analytics stay shared. Administrators control the production rendering system; other approved Studio roles retain signed preview access.</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Design when V3 is not live</CardTitle><CardDescription>Stories, addresses and accounts are the same in every design. This choice is what readers return to if V3 is turned off.</CardDescription></CardHeader>
             <CardContent className="space-y-4">
               {environmentDesignOverride ? (
                 <div className="flex gap-3 rounded-lg border border-amber-400/50 bg-amber-400/10 p-4 text-sm" role="status">
                   <ShieldAlert className="mt-0.5 size-5 shrink-0 text-amber-700 dark:text-amber-300" />
-                  <p><strong>Environment override active: {environmentDesignOverride === "v2" ? "V2" : "Legacy"}.</strong> Ordinary public requests use this renderer regardless of the saved release state until <code>SITE_DESIGN_OVERRIDE</code> is removed. Signed staff preview links can still compare either renderer.</p>
+                  <p><strong>Environment override active: {{ legacy: "Legacy", v2: "V2", v3: "V3" }[environmentDesignOverride]}.</strong> Ordinary public requests use this renderer regardless of the saved release state until <code>SITE_DESIGN_OVERRIDE</code> is removed. Signed staff preview links can still compare either renderer.</p>
                 </div>
               ) : null}
               {([

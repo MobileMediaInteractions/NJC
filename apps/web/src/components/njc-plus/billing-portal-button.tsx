@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { CreditCard, LoaderCircle } from "lucide-react";
 
 export function BillingPortalButton() {
   const [busy, setBusy] = useState(false);
@@ -36,15 +35,14 @@ export function BillingPortalButton() {
     <div>
       <button
         type="button"
-        className="plus-checkout-button"
+        className="plus-button"
         disabled={busy}
         onClick={() => void openPortal()}
       >
-        {busy ? <LoaderCircle className="animate-spin" /> : <CreditCard />}
-        Manage billing, invoices and cancellation
+                {busy ? "Opening" : "Manage billing or cancel"}
       </button>
       {message ? (
-        <p className="plus-checkout-error" role="alert">
+        <p className="plus-error" role="alert">
           {message}
         </p>
       ) : null}

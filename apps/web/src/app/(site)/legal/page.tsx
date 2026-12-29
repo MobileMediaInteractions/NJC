@@ -1,6 +1,7 @@
+import { pageMetadata } from "@/lib/social/pages";
 import type { Metadata } from "next"; import Link from "next/link"; import { InfoPage } from "@/components/info-page";
 import { getPublishedLegalEntries } from "@/lib/legal-center";
-export const metadata: Metadata = { title: "Legal center" };
+export const metadata = pageMetadata("legal");
 export const dynamic = "force-dynamic";
 const links = [['Privacy policy','/privacy'],['Terms of use','/terms'],['Cookie policy','/cookies'],['Community guidelines','/community-guidelines'],['DMCA / copyright','/dmca'],['API terms','/api-terms'],['Developer agreement','/developer-agreement'],['Data requests','/data-requests'],['Accessibility','/accessibility']];
 export default async function LegalPage() {
@@ -8,7 +9,7 @@ export default async function LegalPage() {
   return (
     <InfoPage
       title="Legal and trust center"
-      intro="Policies, reader rights and launch-readiness requirements for The New Jersey Courier’s website, apps, newsroom and developer platform."
+      intro="Policies and reader rights for The New Jersey Courier’s website, apps and developer platform."
     >
       <div className="grid gap-3 sm:grid-cols-2">
         {links.map(([label, href]) => (
@@ -46,18 +47,6 @@ export default async function LegalPage() {
           </p>
         </section>
       ))}
-      <section>
-        <h2 className="text-2xl font-black text-brand-navy">
-          Before a real launch
-        </h2>
-        <p className="mt-3">
-          Form the operating entity, name a privacy lead, appoint and register
-          a DMCA agent if seeking safe-harbor protection, confirm insurance and
-          employment policies, inventory vendors and data, approve retention
-          schedules, establish incident response, and obtain counsel review in
-          every served jurisdiction.
-        </p>
-      </section>
     </InfoPage>
   );
 }

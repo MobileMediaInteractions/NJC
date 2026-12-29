@@ -1,20 +1,25 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import Link from "next/link";
 import { AlertTriangle, CloudRain, Droplets, Wind } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { getResolvedSiteDesign } from "@/lib/site-design";
+import { getSiteConfiguration } from "@/lib/site-settings";
+import { WeatherV3 } from "@/components/site-v3/weather-v3";
 import { getWeatherSnapshot } from "@/lib/weather";
 
-export const metadata: Metadata = { title: "Weather" };
+export const metadata = pageMetadata("weather");
 export const revalidate = 900;
 
 export default async function WeatherPage() {
+  const v3 = await getResolvedSiteDesign(await getSiteConfiguration()) === "v3";
   let weather;
   try {
     weather = await getWeatherSnapshot();
   } catch (error) {
     console.error("Weather page lookup failed", error);
-    return <WeatherUnavailable />;
+    return v3 ? <WeatherV3 weather={null} /> : <WeatherUnavailable />;
   }
+  if (v3) return <WeatherV3 weather={weather} />;
 
   const updated = weather.observedAt
     ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" }).format(new Date(weather.observedAt))

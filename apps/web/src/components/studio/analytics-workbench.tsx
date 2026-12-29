@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicLink } from "@/components/studio/public-link";
 import { useMemo, useState } from "react";
 import {
   Activity,
@@ -51,14 +52,14 @@ type View =
   | "audit";
 type AnalyticsTimeRange = "7d" | "30d" | "all";
 
-const views: Array<{ id: View; label: string; icon: typeof Gauge }> = [
-  { id: "overview", label: "Overview", icon: Gauge },
-  { id: "content", label: "Content", icon: Newspaper },
-  { id: "acquisition", label: "Acquisition", icon: Compass },
-  { id: "platforms", label: "Platforms", icon: Users },
-  { id: "versions", label: "Versions", icon: AppWindow },
-  { id: "archives", label: "Archives", icon: Archive },
-  { id: "audit", label: "Audit", icon: ShieldCheck },
+const views: Array<{ id: View; label: string }> = [
+  { id: "overview", label: "Overview" },
+  { id: "content", label: "Content" },
+  { id: "acquisition", label: "Acquisition" },
+  { id: "platforms", label: "Platforms" },
+  { id: "versions", label: "Versions" },
+  { id: "archives", label: "Archives" },
+  { id: "audit", label: "Audit" },
 ];
 
 const number = new Intl.NumberFormat("en-US");
@@ -101,12 +102,12 @@ export function AnalyticsWorkbench({
 
   return (
     <section className="space-y-4" aria-labelledby="analytics-title">
-      <div className="grid min-h-[42rem] grid-rows-[auto_auto_minmax(0,1fr)] gap-3 xl:h-[calc(100dvh-8.75rem)]">
-        <header className="flex min-w-0 items-center justify-between gap-5">
+      <div className="grid min-h-[42rem] grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)] gap-3 xl:h-[calc(100dvh-8.75rem)]">
+        <header className="flex min-w-0 flex-wrap items-end justify-between gap-x-5 gap-y-1">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 id="analytics-title" className="truncate text-2xl font-bold tracking-tight">
-                Audience intelligence
+              <h1 id="analytics-title">
+                Analytics
               </h1>
               <Badge
                 variant={provisional ? "outline" : "secondary"}
@@ -118,7 +119,7 @@ export function AnalyticsWorkbench({
                 {provisional ? "Provisional" : "Verified v2"}
               </Badge>
             </div>
-            <p className="truncate text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               People, installations, application versions and readership are
               separate measurements.
             </p>
@@ -132,26 +133,18 @@ export function AnalyticsWorkbench({
           </p>
         </header>
 
-        <div className="flex items-center gap-2">
-        <nav className="grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-xl border bg-card p-1 sm:grid-cols-4 xl:grid-cols-7" aria-label="Analytics views">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <nav className="desk-tabs min-w-0 flex-1" aria-label="Analytics views">
           {views.map((item) => {
-            const Icon = item.icon;
             const active = item.id === view;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setView(item.id)}
-                className={cn(
-                  "flex h-9 items-center justify-center gap-2 rounded-lg px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
                 aria-pressed={active}
               >
-                <Icon className="size-3.5" />
-                <span className="truncate">{item.label}</span>
+                {item.label}
               </button>
             );
           })}
@@ -613,7 +606,7 @@ function Metric({
           </p>
           <p className="mt-1 text-2xl font-bold">{number.format(value)}</p>
         </div>
-        <span className="rounded-lg bg-primary/10 p-2 text-primary">
+        <span className="hidden" aria-hidden="true">
           <Icon className="size-4" />
         </span>
       </CardContent>
@@ -857,13 +850,13 @@ function StoryRow({
         gridTemplateColumns: "minmax(0,1fr) 6rem 5rem",
       }}
     >
-      <a
+      <PublicLink
         href={`/story/${story.slug}`}
         className="truncate font-semibold hover:text-primary"
         title={story.headline}
       >
         {story.headline}
-      </a>
+      </PublicLink>
       <Cell value={views} />
       <span className="text-right font-mono">
         {total ? `${((views / total) * 100).toFixed(1)}%` : "0%"}

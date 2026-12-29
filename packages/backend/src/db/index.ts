@@ -1,4 +1,4 @@
-import { Pool } from "@neondatabase/serverless";
+import { neonConfig, Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import * as schema from "./schema";
 
@@ -20,6 +20,15 @@ function createDb() {
 
   if (!databaseUrl) {
     throw new Error("DATABASE_URL is not configured");
+  }
+
+  // Neon's driver speaks Postgres over WebSockets. A loopback database needs a
+  // local bridge; this can never apply to a remote (production) hostname.
+  const proxy = process.env.LOCAL_DATABASE_WS_PROXY?.trim();
+  if (proxy && ["localhost", "127.0.0.1"].includes(new URL(databaseUrl).hostname)) {
+    neonConfig.wsProxy = () => proxy;
+    neonConfig.useSecureWebSocket = false;
+    neonConfig.pipelineConnect = false;
   }
 
   // Editorial and employee workflows use atomic callback transactions. The

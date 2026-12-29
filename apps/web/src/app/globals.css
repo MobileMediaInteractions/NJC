@@ -3,6 +3,10 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "./site-v2.css";
+@import "./site-v3.css";
+@import "./site-v3-pages.css";
+@import "./games.css";
+@import "./account.css";
 @import "./site-footer.css";
 
 @custom-variant dark (&:is(.dark *));

@@ -8,7 +8,7 @@ import { brandAssets } from "@/lib/assets";
 
 export type SiteFooterProps = {
   publication: SiteConfiguration["publication"];
-  features: SiteConfiguration["features"];
+  features: SiteConfiguration["features"] & { games?: boolean };
   staffPageEnabled?: boolean;
   easterEggEnabled?: boolean;
 };

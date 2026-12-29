@@ -1,22 +1,56 @@
-import { eq } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { z } from "zod";
 import { getDb, hasDatabase } from "@harborline/backend/db";
-import { premiumContent } from "@harborline/backend/schema";
+import { premiumContent, premiumContentRevisions, stories } from "@harborline/backend/schema";
 import { NjcPlusContentEditor } from "@/components/studio/njc-plus-content-editor";
-import { NjcPlusStudioHeading } from "@/components/studio/njc-plus-nav";
 import { getStudioUser } from "@/lib/auth";
-import { getNjcPlusEditorOptions } from "@/lib/njc-plus-studio-options";
-import { canPublishStory } from "@/lib/story-workflow";
+import { premiumStatusLabel } from "@/lib/njc-plus-contract";
+import { plusKindName } from "@/lib/njc-plus-item";
 import { getActivePlatformIntro } from "@/lib/njc-plus-preview";
-export default async function EditContentPage({ params }: { params: Promise<{ id: string }> }) {
-  if (!hasDatabase()) notFound();
-  const { id } = await params;
-  const [viewer, record, options, platformIntro] = await Promise.all([
-    getStudioUser(),
-    getDb().select().from(premiumContent).where(eq(premiumContent.id, id)).limit(1),
-    getNjcPlusEditorOptions(id),
+import { getNjcPlusEditorOptions } from "@/lib/njc-plus-studio-options";
+import { siteConfig } from "@/lib/site";
+import { loadStaffNames } from "@/lib/staff-names";
+import { canPublishStory } from "@/lib/story-workflow";
+
+export const metadata = { title: "Edit title" };
+
+export default async function EditTitlePage({ params }: { params: Promise<{ id: string }> }) {
+  const viewer = await getStudioUser();
+  if (!viewer) return null;
+  const id = z.uuid().safeParse((await params).id);
+  if (!hasDatabase() || !id.success) notFound();
+  const db = getDb();
+  const [[record], options, platformIntro, children, revisions] = await Promise.all([
+    db.select().from(premiumContent).where(eq(premiumContent.id, id.data)).limit(1),
+    getNjcPlusEditorOptions(id.data),
     getActivePlatformIntro(),
+    db.select({ id: premiumContent.id, title: premiumContent.title, kind: premiumContent.kind, season: premiumContent.seasonNumber, episode: premiumContent.episodeNumber, status: premiumContent.status })
+      .from(premiumContent).where(eq(premiumContent.parentId, id.data)).orderBy(asc(premiumContent.seasonNumber), asc(premiumContent.episodeNumber), asc(premiumContent.createdAt)),
+    db.select().from(premiumContentRevisions).where(eq(premiumContentRevisions.contentId, id.data)).orderBy(desc(premiumContentRevisions.version)).limit(12),
   ]);
-  if (!record[0]) notFound();
-  return <><NjcPlusStudioHeading eyebrow={`${record[0].kind.replaceAll("_", " ")} · ${record[0].status}`} title={record[0].title} description={`Last edited ${record[0].updatedAt.toLocaleString()}. Server saves create revisions and audit history.`} /><NjcPlusContentEditor initial={record[0]} canPublish={Boolean(viewer && canPublishStory(viewer.role))} canManagePreviews={Boolean(viewer && ["admin", "editor", "producer"].includes(viewer.role))} options={options} platformIntro={platformIntro} /></>;
+  if (!record) notFound();
+  const storyIds = record.presentation.storyIds ?? [];
+  const [names, connected] = await Promise.all([
+    loadStaffNames(revisions.map((revision) => revision.editorClerkId)),
+    storyIds.length ? db.select({ id: stories.id, headline: stories.headline }).from(stories).where(inArray(stories.id, storyIds)) : [],
+  ]);
+  const time = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: siteConfig.timezone });
+  return (
+    <>
+      <div className="desk-head"><div><h1>{record.title}</h1><p>{plusKindName(record.kind)}, last saved {time.format(record.updatedAt)}</p></div></div>
+      <NjcPlusContentEditor
+        key={record.id} initial={record} canPublish={canPublishStory(viewer.role)} canArchive={["admin", "editor"].includes(viewer.role)} options={options} platformIntro={platformIntro} episodes={children}
+        storyTitles={Object.fromEntries(connected.map((story) => [story.id, story.headline]))}
+        history={revisions.map((revision) => ({ version: revision.version, note: revisionNote(revision.note ?? ""), by: names.get(revision.editorClerkId) ?? "Former colleague", at: time.format(revision.createdAt), record: revision.snapshot }))}
+      />
+    </>
+  );
+}
+
+/** Notes written by the server read "draft → review". */
+function revisionNote(note: string) {
+  const [from, to] = note.split(" → ");
+  if (!to) return note || "Saved";
+  return from === to ? "Saved changes" : `Moved to ${premiumStatusLabel(to).toLowerCase()}`;
 }

@@ -1,11 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import { ArrowRight, Landmark, Mail, MapPinned, ShieldCheck } from "lucide-react";
+import { GamesBand } from "@/components/games/games-band";
 import { AdSlot } from "@/components/ad-slot";
 import { JsonLd } from "@/components/json-ld";
 import { LiveCoverageCard } from "@/components/live-coverage-card";
 import { HomeV2 } from "@/components/site-v2/home-v2";
+import { HomeV3 } from "@/components/site-v3/home-v3";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { SectionHeading } from "@/components/section-heading";
 import { StoryCard } from "@/components/story-card";
@@ -13,17 +16,31 @@ import { CommunityHomeSection } from "@/components/community-home-section";
 import { getPublishedStories } from "@/lib/content";
 import { getPublicLiveEvents } from "@/lib/live-coverage";
 import { timeAgo } from "@/lib/format";
+import { loadHomePage } from "@/lib/home-page";
 import { homePageJsonLd } from "@/lib/seo";
 import { getSiteConfiguration } from "@/lib/site-settings";
 import { getResolvedSiteDesign } from "@/lib/site-design";
 import { getPublicCommunityBulletins } from "@/lib/public-community";
 import type { Story } from "@/lib/types";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export async function generateMetadata(): Promise<Metadata> {
+  const { publication } = await getSiteConfiguration();
+  return pageMetadata("home", { title: `${publication.name} | ${publication.region} & ${publication.state} News`, exactTitle: true, description: publication.description });
+}
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const configurationPromise = getSiteConfiguration();
+  const design = await configurationPromise.then(getResolvedSiteDesign);
+  if (design === "v3") {
+    const configuration = await configurationPromise;
+    return (
+      <>
+        <JsonLd data={homePageJsonLd(configuration.publication)} />
+        <HomeV3 {...await loadHomePage(configuration)} configuration={configuration} />
+      </>
+    );
+  }
   const [stories, configuration, liveEvents, community] = await Promise.all([
     getPublishedStories({ limit: 24 }),
     configurationPromise,
@@ -44,13 +61,13 @@ export default async function HomePage() {
     year: "numeric",
     timeZone: configuration.publication.timezone,
   }).format(new Date());
-  const design = await getResolvedSiteDesign(configuration);
 
   if (design === "v2") {
     return (
       <>
         <JsonLd data={homePageJsonLd(configuration.publication)} />
         <HomeV2 stories={stories} configuration={configuration} liveEvent={liveEvent} date={date} community={community} />
+        <GamesBand />
       </>
     );
   }
@@ -125,6 +142,7 @@ export default async function HomePage() {
           <div className="bg-card p-5 text-foreground sm:p-7"><NewsletterForm /></div>
         </div>
       </section> : null}
+      <GamesBand />
     </>
   );
 }

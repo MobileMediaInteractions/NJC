@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import nextConfig from "../next.config";
-import { studioNavigationHubs } from "../src/lib/studio-navigation";
+import { studioNavigationHubs, publicHref } from "../src/lib/studio-navigation";
 
 test("production subdomains have explicit host-aware routes", async () => {
   const redirects = await nextConfig.redirects?.();
@@ -61,44 +61,6 @@ test("production subdomains have explicit host-aware routes", async () => {
     )
   ));
   assert.ok(rewrites.beforeFiles?.some((route) =>
-    route.source === "/" &&
-    route.destination === "/plus" &&
-    route.has?.some((condition) =>
-      condition.type === "host" &&
-      condition.value === "plus.thejerseycourier.com"
-    )
-  ));
-  assert.ok(rewrites.beforeFiles?.some((route) =>
-    route.source === "/" &&
-    route.destination === "/courier-cut" &&
-    route.has?.some((condition) =>
-      condition.type === "host" &&
-      condition.value === "cut.thejerseycourier.com"
-    )
-  ));
-  assert.ok(rewrites.beforeFiles?.some((route) =>
-    route.source === "/:slug" &&
-    route.destination === "/plus/:slug?courier_cut=1" &&
-    route.has?.some((condition) =>
-      condition.type === "host" &&
-      condition.value === "cut.thejerseycourier.com"
-    )
-  ));
-  const plusSlugRewriteIndex = rewrites.beforeFiles?.findIndex((route) =>
-    route.source === "/:slug" &&
-    route.destination === "/plus/:slug"
-  ) ?? -1;
-  const plusRootRewriteIndex = rewrites.beforeFiles?.findIndex((route) =>
-    route.source === "/" &&
-    route.destination === "/plus" &&
-    route.has?.some((condition) =>
-      condition.type === "host" &&
-      condition.value === "plus.thejerseycourier.com"
-    )
-  ) ?? -1;
-  assert.ok(plusSlugRewriteIndex >= 0);
-  assert.ok(plusRootRewriteIndex > plusSlugRewriteIndex);
-  assert.ok(rewrites.beforeFiles?.some((route) =>
     route.source === "/v1/:path*" &&
     route.destination === "/api/v1/:path*" &&
     route.has?.some((condition) =>
@@ -148,17 +110,6 @@ test("production subdomains have explicit host-aware routes", async () => {
       condition.value === "www.thejerseycourier.com"
     )
   ));
-  assert.ok(rewrites.beforeFiles?.some((route) =>
-    route.source === "/" &&
-    route.destination === "/press-portal" &&
-    route.has?.some((condition) => condition.type === "host" && condition.value === "press.thejerseycourier.com")
-  ));
-  assert.equal(redirects.some((route) =>
-    route.source === "/press-portal" &&
-    route.destination === "https://press.thejerseycourier.com" &&
-    route.permanent === true &&
-    route.has?.some((condition) => condition.type === "host" && condition.value === "www.thejerseycourier.com")
-  ), false, "the main-domain fallback must remain available until DNS is explicitly activated");
   assert.ok(rewrites.beforeFiles?.some((route) =>
     route.source === "/" &&
     route.destination === "/link-in-bio" &&
@@ -217,4 +168,68 @@ test("every clean Studio navigation section has a host rewrite", async () => {
       `Missing clean Studio-host rewrite for /${section}`,
     );
   }
+});
+
+/** Follows the configured redirects the way the server applies them. */
+async function follow(address: string) {
+  // @ts-expect-error The bundled router ships without types.
+  const { pathToRegexp, compile } = await import("next/dist/compiled/path-to-regexp");
+  const redirects = (await nextConfig.redirects?.())!;
+  const seen: string[] = [];
+  let url = new URL(address);
+  for (let step = 0; step < 6; step += 1) {
+    const rule = redirects.find((entry) => (entry.has ?? []).every((condition) => condition.type === "host" && new RegExp(`^${condition.value}$`).test(url.hostname)) && pathToRegexp(entry.source, [], { strict: true, sensitive: false, delimiter: "/" }).test(url.pathname));
+    if (!rule) return { url, hops: seen.length };
+    const keys: { name: string | number }[] = [];
+    const match = pathToRegexp(rule.source, keys as never, { strict: true, sensitive: false, delimiter: "/" }).exec(url.pathname)!;
+    const target = new URL(rule.destination.replace(/:[a-z]+\*?/g, "x"));
+    const values = Object.fromEntries(keys.map((key, index) => [key.name, rule.source.includes(`:${key.name}*`) ? (match[index + 1] ?? "").split("/").filter(Boolean) : match[index + 1]]));
+    const path = rule.destination.slice(target.origin.length).split("?")[0] || "/";
+    const next = new URL(compile(path, { validate: false })(values as never) || "/", target.origin);
+    next.search = rule.destination.split("?")[1] ?? "";
+    assert.ok(!seen.includes(next.href), `loop at ${next.href}`);
+    seen.push(next.href);
+    url = next;
+  }
+  throw new Error(`Too many redirects from ${address}`);
+}
+
+test("retired hostnames reach their new address in one step", async () => {
+  const site = "https://www.thejerseycourier.com";
+  for (const [from, to] of [
+    ["https://plus.thejerseycourier.com/", "/plus"],
+    ["https://plus.thejerseycourier.com/my-list", "/plus/my-list"],
+    ["https://plus.thejerseycourier.com/join/success", "/plus/join/success"],
+    ["https://plus.thejerseycourier.com/plus/watch", "/plus/watch"],
+    ["https://plus.thejerseycourier.com/sign-in", "/sign-in"],
+    ["https://plus.thejerseycourier.com/login/quick", "/login/quick"],
+    ["https://cut.thejerseycourier.com/", "/courier-cut"],
+    ["https://cut.thejerseycourier.com/a-film", "/plus/a-film"],
+    ["https://press.thejerseycourier.com/", "/press/request"],
+    ["https://www.thejerseycourier.com/press-portal", "/press/request"],
+  ] as const) {
+    const { url, hops } = await follow(from);
+    assert.equal(url.origin + url.pathname, site + to, from);
+    assert.equal(hops, 1, from);
+  }
+});
+
+test("main-domain sections stay put and service calls are never forwarded", async () => {
+  for (const address of [
+    "https://www.thejerseycourier.com/plus", "https://www.thejerseycourier.com/plus/watch", "https://www.thejerseycourier.com/courier-cut", "https://www.thejerseycourier.com/press/request",
+    "https://plus.thejerseycourier.com/api/v1/plus/progress", "https://cut.thejerseycourier.com/api/v1/plus/media", "https://plus.thejerseycourier.com/_next/static/a.js", "https://press.thejerseycourier.com/api/v1/press-portal/assets", "https://plus.thejerseycourier.com/robots.txt",
+  ]) assert.equal((await follow(address)).hops, 0, address);
+});
+
+test("a remembered redirect from an earlier release cannot loop", async () => {
+  // Browsers may hold www/plus -> plus. forever, so the way back must differ.
+  const { url } = await follow("https://plus.thejerseycourier.com/");
+  assert.equal(url.search, "?moved=1");
+  const redirects = (await nextConfig.redirects?.())!;
+  for (const rule of redirects.filter((entry) => entry.destination.includes("moved=1"))) assert.equal("permanent" in rule && rule.permanent, false);
+});
+
+test("links from the Studio address to public pages carry the full address", () => {
+  assert.equal(publicHref("/games", false), "/games");
+  assert.match(publicHref("/games", true), /^https?:\/\/[^/]+\/games$/);
 });

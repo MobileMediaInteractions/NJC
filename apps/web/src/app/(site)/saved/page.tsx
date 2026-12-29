@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function SavedStoriesPage() {
   return (
     <section className="v2-saved-page container-news">
-      <header><p>Your Courier</p><h1>Saved Stories</h1><span>Bookmarks stay private in this browser until account synchronization is introduced.</span></header>
+      <header><p>Your Courier</p><h1>Saved Stories</h1><span>Kept in this browser only. Clearing your browser’s data removes them.</span></header>
       <SavedStoriesLibrary />
     </section>
   );

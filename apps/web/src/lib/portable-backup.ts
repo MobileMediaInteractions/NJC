@@ -20,6 +20,8 @@ function sanitize(name: string, rows: Record<string, unknown>[]) {
   if (name === "api_keys") return rows.map((row) => ({ ...row, keyHash: "DISABLED_AFTER_RESTORE", revokedAt: row.revokedAt ?? new Date().toISOString() }));
   if (name === "data_requests") return rows.map((row) => ({ ...row, verificationTokenHash: null }));
   if (name === "device_pairing_requests") return rows.map((row) => ({ ...row, deviceSecretHash: "REMOVED", claimNonceHash: "REMOVED", userCodeHash: "REMOVED", requesterIpHash: "REMOVED", status: "expired" }));
+  if (name === "premium_beta_keys") return rows.map((row) => ({ ...row, keyHash: `REMOVED:${row.id}`, revokedAt: row.redeemedAt ? row.revokedAt : row.revokedAt ?? new Date().toISOString() }));
+  if (name === "game_result_links") return rows.map((row) => ({ ...row, tokenHash: `REMOVED:${row.id}`, revokedAt: row.revokedAt ?? new Date().toISOString() }));
   if (name === "device_sessions") return rows.map((row) => ({ ...row, tokenHash: "REMOVED", revokedAt: row.revokedAt ?? new Date().toISOString() }));
   if (name === "push_devices" || name === "employee_push_devices") return rows.map((row) => ({ ...row, token: "REMOVED", isActive: false }));
   if (name === "web_push_subscriptions") return rows.map((row) => ({
@@ -68,6 +70,9 @@ async function readDatasets(): Promise<Dataset[]> {
     db.select().from(schema.platformActivations), db.select().from(schema.platformOfflineLeases), db.select().from(schema.platformSigningKeys),
     db.select().from(schema.platformLicenseAudit), db.select().from(schema.platformWebhooks), db.select().from(schema.platformIdempotencyRecords),
     db.select().from(schema.platformUsageReports),
+    db.select().from(schema.storyPackages), db.select().from(schema.storyPackageItems),
+    db.select().from(schema.premiumBetaKeyBatches), db.select().from(schema.premiumBetaKeys), db.select().from(schema.premiumWatchlist),
+    db.select().from(schema.gameEditions), db.select().from(schema.gameEditionRevisions), db.select().from(schema.gamePlays), db.select().from(schema.gameResultLinks), db.select().from(schema.gameSettings), db.select().from(schema.gameCounts), db.select().from(schema.rewardLedger), db.select().from(schema.rewardCatalog), db.select().from(schema.rewardRedemptions), db.select().from(schema.playerAchievements), db.select().from(schema.publishedTips),
   ]);
   const definitions = [
     ["users", schema.users], ["categories", schema.categories], ["stories", schema.stories], ["story_revisions", schema.storyRevisions], ["story_authors", schema.storyAuthors], ["link_in_bio_entries", schema.linkInBioEntries], ["pseudonym_moderation_events", schema.pseudonymModerationEvents], ["story_approvals", schema.storyApprovals], ["story_publication_jobs", schema.storyPublicationJobs], ["site_configuration_revisions", schema.siteConfigurationRevisions],
@@ -96,6 +101,9 @@ async function readDatasets(): Promise<Dataset[]> {
     ["platform_activations", schema.platformActivations], ["platform_offline_leases", schema.platformOfflineLeases], ["platform_signing_keys", schema.platformSigningKeys],
     ["platform_license_audit", schema.platformLicenseAudit], ["platform_webhooks", schema.platformWebhooks], ["platform_idempotency_records", schema.platformIdempotencyRecords],
     ["platform_usage_reports", schema.platformUsageReports],
+    ["story_packages", schema.storyPackages], ["story_package_items", schema.storyPackageItems],
+    ["premium_beta_key_batches", schema.premiumBetaKeyBatches], ["premium_beta_keys", schema.premiumBetaKeys], ["premium_watchlist", schema.premiumWatchlist],
+    ["game_editions", schema.gameEditions], ["game_edition_revisions", schema.gameEditionRevisions], ["game_plays", schema.gamePlays], ["game_result_links", schema.gameResultLinks], ["game_settings", schema.gameSettings], ["game_counts", schema.gameCounts], ["reward_ledger", schema.rewardLedger], ["reward_catalog", schema.rewardCatalog], ["reward_redemptions", schema.rewardRedemptions], ["player_achievements", schema.playerAchievements], ["published_tips", schema.publishedTips],
   ] as const;
   return definitions.map(([name, table], index) => ({ name, table, rows: sanitize(name, toRecordRows(data[index] as unknown[])) }));
 }

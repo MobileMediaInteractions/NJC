@@ -6,6 +6,11 @@ import { apiAuditLogs, deviceSessions } from "@harborline/backend/schema";
 const codeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 export const pairingCodeLifetimeSeconds = 60;
 export const pairingProcessingLifetimeSeconds = 120;
+/** Time a scanned request waits while its owner signs in on the phone. */
+export const pairingSignInLifetimeSeconds = 300;
+/** New codes one connection may ask for in ten minutes. A screen left open uses about ten. */
+export const pairingStartsPerTenMinutes = 30;
+export const deviceSessionLifetimeDays = 90;
 
 export function isValidPairingQrValue(value: string, qrOrigin: string) {
   try {
@@ -23,11 +28,12 @@ export function isValidPairingQrValue(value: string, qrOrigin: string) {
     if (!validPayload) return false;
     if (parsed.protocol === "harborline:")
       return parsed.host === "pair" && target === "web";
+    const local = ["localhost", "127.0.0.1"].includes(parsed.hostname);
     return (
-      parsed.protocol === "https:" &&
+      (parsed.protocol === "https:" || (parsed.protocol === "http:" && local)) &&
       parsed.origin === new URL(qrOrigin).origin &&
-      parsed.pathname === "/login/tv" &&
-      ["tv", "androidtv", "roku"].includes(target)
+      ((parsed.pathname === "/login/tv" && ["tv", "androidtv", "roku"].includes(target)) ||
+        (parsed.pathname === "/login/approve" && target === "web"))
     );
   } catch {
     return false;
@@ -109,6 +115,25 @@ export function pairingRequestExpired(
   return pairing.status === "processing"
     ? !pairing.processingExpiresAt || pairing.processingExpiresAt <= now
     : pairing.expiresAt <= now;
+}
+
+/** Names the browser asking to sign in, from its own user agent. */
+export function describeBrowser(userAgent: string | null) {
+  const agent = userAgent ?? "";
+  const browser = /Edg\//.test(agent) ? "Edge" : /OPR\//.test(agent) ? "Opera" : /SamsungBrowser/.test(agent) ? "Samsung Internet" : /Firefox\/|FxiOS/.test(agent) ? "Firefox" : /Chrome\/|CriOS/.test(agent) ? "Chrome" : /Safari\//.test(agent) ? "Safari" : "A browser";
+  const system = /iPhone/.test(agent) ? "iPhone" : /iPad/.test(agent) ? "iPad" : /Android/.test(agent) ? "Android" : /CrOS/.test(agent) ? "Chromebook" : /Mac OS X|Macintosh/.test(agent) ? "Mac" : /Windows/.test(agent) ? "Windows" : /Linux/.test(agent) ? "Linux" : "";
+  return system ? `${browser} on ${system}` : browser;
+}
+
+const regionNames: Record<string, string> = { NJ: "New Jersey", NY: "New York", PA: "Pennsylvania", CT: "Connecticut", DE: "Delaware" };
+
+/** City-level place supplied by the hosting network, or null. Used so people can spot a stranger's request. */
+export function requesterPlace(headers: Headers) {
+  const read = (name: string) => { try { return decodeURIComponent(headers.get(name) ?? "").replace(/[^\p{L}\p{M}\s.'-]/gu, "").trim().slice(0, 60); } catch { return ""; } };
+  const country = read("x-vercel-ip-country");
+  const region = (headers.get("x-vercel-ip-country-region") ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 6);
+  const area = country === "US" ? regionNames[region] ?? region : country;
+  return [read("x-vercel-ip-city"), area].filter(Boolean).join(", ") || null;
 }
 
 export function createDeviceAccessToken() {

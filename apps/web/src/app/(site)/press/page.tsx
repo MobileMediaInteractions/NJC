@@ -1,20 +1,14 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/social/pages";
 import Image from "next/image";
 import Link from "next/link";
 import { Check, FileArchive, FileText, ShieldCheck } from "lucide-react";
 import { PressKitForm } from "@/components/press-kit-form";
 import { brandAssets } from "@/lib/assets";
 
-export const metadata: Metadata = {
-  title: "Press kit",
-  description: "Request and instantly generate an official New Jersey Courier media package with logos, publication background and editorial artwork.",
-  alternates: { canonical: "/press" },
-};
+export const metadata = pageMetadata("press");
 
 export default function PressPage() {
-  const pressPortalUrl = process.env.PRESS_SUBDOMAIN_ENABLED === "true"
-    ? process.env.NEXT_PUBLIC_PRESS_URL ?? "https://press.thejerseycourier.com"
-    : "/press-portal";
+  const pressPortalUrl = "/press/request";
   return (
     <div>
       <section className="border-b bg-brand-navy text-white">
@@ -30,7 +24,7 @@ export default function PressPage() {
           <Feature icon={<FileArchive />} title="One organized ZIP" detail="Brand, editorial, publication and request folders use stable filenames." />
           <Feature icon={<FileText />} title="Editorial background" detail="Boilerplate, fact sheet, brand guide and request summary are plain-text and easy to quote or share internally." />
           <Feature icon={<ShieldCheck />} title="Verification built in" detail="A JSON manifest records the request ID, creation time, selected groups, file sizes and SHA-256 checksums." />
-          <div className="border-l-4 border-brand-yellow bg-brand-sky/60 p-5 text-sm leading-6 text-brand-navy"><strong>Operational notice:</strong> A monitored press contact and final legal-entity details have not yet been configured. Generated packages disclose that status and do not invent contact information.</div>
+          <div className="border-l-4 border-brand-yellow bg-brand-sky/60 p-5 text-sm leading-6 text-brand-navy">Packages don’t include a press contact or legal-entity details yet. Each one says so.</div>
         </div>
         <PressKitForm />
       </section>

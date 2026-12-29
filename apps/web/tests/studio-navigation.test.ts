@@ -87,7 +87,8 @@ test("every Studio navigation destination resolves to an implemented page", () =
     const page = fileURLToPath(
       new URL(`../src/app${item.href}/page.tsx`, import.meta.url),
     );
-    assert.equal(existsSync(page), true, `Missing page for ${item.href}`);
+    const sections = fileURLToPath(new URL(`../src/app${item.href}/[[...section]]/page.tsx`, import.meta.url));
+    assert.equal(existsSync(page) || existsSync(sections), true, `Missing page for ${item.href}`);
   }
 });
 

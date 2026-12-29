@@ -208,7 +208,7 @@ export function SiteNotificationControl() {
               </p>
             ) : state === "unavailable" ? (
               <p className="text-sm text-white/70">
-                Site notifications are not active yet. Email briefings remain available below.
+                Site notifications are not active yet. Email newsletters are available on this page.
               </p>
             ) : state === "denied" ? (
               <p className="text-sm text-white/70">

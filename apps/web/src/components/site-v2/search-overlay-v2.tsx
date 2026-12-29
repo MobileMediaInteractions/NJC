@@ -77,7 +77,8 @@ function parseGroups(value: unknown): PublicSearchSuggestionGroups | null {
   };
 }
 
-export function SearchOverlayV2() {
+export function SearchOverlayV2({ skin = "v2", label }: { skin?: "v2" | "v3"; label?: string }) {
+  const css = (name: string) => `${skin}-${name}`;
   const router = useRouter();
   const reactId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -202,14 +203,14 @@ export function SearchOverlayV2() {
       }}
     >
       <DialogPrimitive.Trigger asChild>
-        <button type="button" className="v2-icon-link" aria-label="Search">
-          <Search />
+        <button type="button" className={css("icon-link")} aria-label="Search">
+          <Search />{label ? <span>{label}</span> : null}
         </button>
       </DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="v2-search-overlay" />
+        <DialogPrimitive.Overlay className={css("search-overlay")} />
         <DialogPrimitive.Content
-          className="v2-search-dialog"
+          className={css("search-dialog")}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             inputRef.current?.focus();
@@ -222,7 +223,7 @@ export function SearchOverlayV2() {
 
           <form
             action="/search"
-            className="v2-search-dialog__form"
+            className={css("search-dialog__form")}
             onSubmit={(event) => {
               if (!normalizedQuery) event.preventDefault();
             }}
@@ -248,13 +249,13 @@ export function SearchOverlayV2() {
                 activeIndex >= 0 ? `${reactId}-option-${activeIndex}` : undefined
               }
             />
-            <span className="v2-search-dialog__shortcut" aria-hidden="true">⌘K</span>
+            <span className={css("search-dialog__shortcut")} aria-hidden="true">⌘K</span>
             <DialogPrimitive.Close asChild>
               <button type="button" aria-label="Close search"><X /></button>
             </DialogPrimitive.Close>
           </form>
 
-          <div className="v2-search-dialog__status" role="status" aria-live="polite">
+          <div className={css("search-dialog__status")} role="status" aria-live="polite">
             {searchState === "loading" ? "Finding suggestions" : null}
             {searchState === "ready" && normalizedQuery.length >= 2
               ? `${suggestions.length} suggestion${suggestions.length === 1 ? "" : "s"}`
@@ -263,20 +264,20 @@ export function SearchOverlayV2() {
           </div>
 
           {normalizedQuery.length < 2 ? (
-            <div className="v2-search-dialog__prompt">
+            <div className={css("search-dialog__prompt")}>
               <p>Search stories, topics and public bylines.</p>
               <span>Type at least two characters for suggestions.</span>
             </div>
           ) : (
-            <div className="v2-search-suggestions">
+            <div className={css("search-suggestions")}>
               <h2>Top Results</h2>
               {searchState === "loading" ? (
-                <div className="v2-search-suggestions__loading" aria-hidden="true">
+                <div className={css("search-suggestions__loading")} aria-hidden="true">
                   <LoaderCircle />
                 </div>
               ) : null}
               {searchState === "ready" && suggestions.length === 0 ? (
-                <p className="v2-search-suggestions__empty">
+                <p className={css("search-suggestions__empty")}>
                   No quick matches. Press Return to search the full archive.
                 </p>
               ) : null}
@@ -324,7 +325,7 @@ export function SearchOverlayV2() {
               </div>
               <Link
                 href={`/search?q=${encodeURIComponent(normalizedQuery)}`}
-                className="v2-search-dialog__all"
+                className={css("search-dialog__all")}
                 onClick={() => setOpen(false)}
               >
                 Search all results for “{normalizedQuery}” <span aria-hidden="true">→</span>

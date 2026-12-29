@@ -1,14 +1,16 @@
-import { count, desc, eq } from "drizzle-orm";
+import { count, desc, eq, inArray } from "drizzle-orm";
 import { Inbox, ShieldAlert } from "lucide-react";
 import { getDb, hasDatabase } from "@harborline/backend/db";
-import { newsTips } from "@harborline/backend/schema";
+import { newsTips, publishedTips } from "@harborline/backend/schema";
 import { StudioGate } from "@/components/studio/studio-gate";
 import { StudioShell } from "@/components/studio/studio-shell";
+import { TipPublisher } from "@/components/studio/tip-publisher";
+import { draftFromTip } from "@/lib/tip-text";
 import { TipStatusControl } from "@/components/studio/tip-status-control";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getStudioUser } from "@/lib/auth";
-import { canViewNewsTips, tipCategories, type TipStatus } from "@/lib/newsroom-tips";
+import { canPublishTips, canViewNewsTips, tipCategories, type TipStatus } from "@/lib/newsroom-tips";
 import { siteConfig } from "@/lib/site";
 
 export default async function StudioTipsPage() {
@@ -34,6 +36,7 @@ export default async function StudioTipsPage() {
   let databaseConnected = hasDatabase();
   let rows: Array<typeof newsTips.$inferSelect> = [];
   let newCount = 0;
+  let publicTips = new Map<string, typeof publishedTips.$inferSelect>();
   if (databaseConnected) {
     try {
       const [tipRows, [summary]] = await Promise.all([
@@ -41,6 +44,8 @@ export default async function StudioTipsPage() {
         getDb().select({ value: count() }).from(newsTips).where(eq(newsTips.status, "new")),
       ]);
       rows = tipRows;
+      const closed = tipRows.filter((tip) => tip.status === "closed").map((tip) => tip.id);
+      publicTips = new Map((closed.length ? await getDb().select().from(publishedTips).where(inArray(publishedTips.tipId, closed)) : []).map((row) => [row.tipId, row]));
       newCount = Number(summary?.value ?? 0);
     } catch (error) {
       console.error("Studio news tips page lookup failed", error);
@@ -53,8 +58,7 @@ export default async function StudioTipsPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-primary">Assignment desk</p>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight">News tips</h1>
+            <h1>News tips</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
               Review reader-submitted leads from the production database. Treat
               names, contact details and allegations as sensitive source material.
@@ -62,9 +66,7 @@ export default async function StudioTipsPage() {
           </div>
           <div className="flex gap-2">
             <Badge variant="destructive">{newCount} new</Badge>
-            <Badge variant={databaseConnected ? "secondary" : "outline"}>
-              {databaseConnected ? "Live database" : "Database not connected"}
-            </Badge>
+            {databaseConnected ? null : <Badge variant="outline">Database not connected</Badge>}
           </div>
         </div>
 
@@ -81,7 +83,8 @@ export default async function StudioTipsPage() {
             <CardTitle>Submission queue</CardTitle>
             <CardDescription>
               Newest 200 submissions. Change a tip to Reviewing when assigned and
-              Closed when no further badge attention is needed.
+              Closed when no further badge attention is needed. A closed tip can
+              be published to the News tips page.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -124,6 +127,7 @@ export default async function StudioTipsPage() {
                     initialStatus={tip.status as TipStatus}
                   />
                 </div>
+                {tip.status === "closed" && canPublishTips(viewer.role) ? <Publisher tip={tip} saved={publicTips.get(tip.id)} /> : null}
               </article>
             ))}
             {!rows.length ? (
@@ -144,6 +148,11 @@ export default async function StudioTipsPage() {
       </div>
     </StudioShell>
   );
+}
+
+function Publisher({ tip, saved }: { tip: typeof newsTips.$inferSelect; saved?: typeof publishedTips.$inferSelect }) {
+  const { removed, ...draft } = draftFromTip(tip);
+  return <TipPublisher key={saved ? `${saved.status}${saved.updatedAt.getTime()}` : "new"} id={tip.id} removed={saved ? [] : removed} draft={saved ? { headline: saved.headline, body: saved.body, links: saved.links, images: saved.images } : draft} live={saved ? { slug: saved.slug, public: saved.status === "published" } : null} />;
 }
 
 function formatTipDate(value: Date) {

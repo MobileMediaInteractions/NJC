@@ -3,6 +3,8 @@ import "server-only";
 import { desc, isNull, ne } from "drizzle-orm";
 import { getDb, hasDatabase } from "@harborline/backend/db";
 import { mediaAssets, premiumContent, premiumTiers } from "@harborline/backend/schema";
+import { plusKindName } from "@/lib/njc-plus-item";
+import { premiumStatusLabel } from "@/lib/njc-plus-contract";
 import type { GuidedOption } from "@/components/studio/guided-selectors";
 
 export type NjcPlusEditorOptions = {
@@ -50,7 +52,8 @@ export async function getNjcPlusEditorOptions(
   const content = contentRecords.map((item) => ({
     value: item.id,
     label: item.title,
-    description: `${item.kind} · ${item.status}`,
+    description: `${plusKindName(item.kind)}, ${premiumStatusLabel(item.status).toLowerCase()}`,
+    metadata: { kind: item.kind, status: item.status },
   }));
   const tiers = tierRecords.map((item) => ({
     value: item.id,

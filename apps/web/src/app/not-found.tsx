@@ -1,5 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { BrandMark } from "@/components/brand-mark";
 
-export default function NotFound() { return <div className="grid min-h-screen place-items-center bg-brand-navy p-6 text-white"><div className="max-w-xl text-center"><div className="mb-10 flex justify-center"><BrandMark inverse /></div><p className="eyebrow text-brand-yellow">404 · Off the chart</p><h1 className="mt-3 text-5xl font-black tracking-[-0.055em]">We couldn’t find that page.</h1><p className="mt-4 text-white/60">The story may have moved, or the tide took this link out.</p><Button asChild className="mt-7 bg-brand-yellow text-brand-navy hover:bg-brand-yellow/90"><Link href="/">Return to the front page</Link></Button></div></div>; }
+export const metadata: Metadata = { title: "Page not found", robots: { index: false } };
+
+export default function NotFound() {
+  return (
+    <main className="lost">
+      <Link href="/" className="lost__name">The New Jersey Courier</Link>
+      <h1>We can’t find that page</h1>
+      <p>The address may be wrong, or the page may have moved.</p>
+      <form action="/search" role="search"><label htmlFor="lost-search">Search the Courier</label><div><input id="lost-search" name="q" type="search" required /><button>Search</button></div></form>
+      <p><Link href="/">Front page</Link> <Link href="/latest">Latest news</Link></p>
+    </main>
+  );
+}

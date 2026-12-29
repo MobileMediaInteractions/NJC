@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import { AppProviders } from "@/components/app-providers";
 import { themeBootstrapScript } from "@/lib/theme";
-import { brandAssets } from "@/lib/assets";
+import { socialCardPath } from "@/lib/social/pages";
 import { getSiteOrigin } from "@/lib/origin";
 import { isSearchIndexingEnabled } from "@/lib/seo";
 import { getSiteConfiguration } from "@/lib/site-settings";
@@ -85,28 +85,9 @@ export async function generateMetadata(): Promise<Metadata> {
       "Statehouse",
       "local government",
     ],
-    openGraph: {
-      type: "website",
-      locale: "en_US",
-      siteName: publication.name,
-      title: `${publication.name} | ${publication.tagline}`,
-      description: publication.description,
-      url: getSiteOrigin(),
-      images: [
-        {
-          url: brandAssets.gardenStateEngraving,
-          width: 1731,
-          height: 909,
-          alt: `${publication.name} — ${publication.tagline}`,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: publication.name,
-      description: publication.description,
-      images: [brandAssets.gardenStateEngraving],
-    },
+    // Only for pages with nothing public to show, such as sign-in. Every public page writes its own.
+    openGraph: { type: "website", locale: "en_US", siteName: publication.name, title: publication.name, description: publication.description, images: [{ url: socialCardPath("page", "home"), width: 1200, height: 630, alt: `${publication.name}. ${publication.tagline}` }] },
+    twitter: { card: "summary_large_image", title: publication.name, description: publication.description, images: [socialCardPath("page", "home")] },
     robots: {
       index: indexingEnabled,
       follow: indexingEnabled,

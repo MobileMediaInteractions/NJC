@@ -1,75 +1,337 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
-import { Archive, ExternalLink, Library, LoaderCircle, Save, Sparkles } from "lucide-react";
+
+import type { PlatformIntroPresentation } from "@harborline/media-player";
+import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  GuidedEntityMultiPicker,
-  GuidedEntityPicker,
-} from "@/components/studio/guided-selectors";
+import { useEffect, useMemo, useState } from "react";
+import { z } from "zod";
+import { Check, DateInput, Field, NumberInput } from "@/components/studio/desk-form";
 import { EditableList } from "@/components/studio/editable-list";
-import { NjcPlusTimelineEditor } from "@/components/studio/njc-plus-timeline-editor";
+import { GuidedEntityMultiPicker, GuidedEntityPicker, type GuidedOption } from "@/components/studio/guided-selectors";
 import { NjcPlusPreviewManager } from "@/components/studio/njc-plus-preview-manager";
-import type { PlatformIntroPresentation } from "@/lib/njc-plus-timeline";
-import { premiumContentInput, premiumContentKinds, premiumContentStatuses, premiumKindFormat, premiumKindLabel, premiumPaywallPolicies, type PremiumContentInput, type PremiumContentRecord } from "@/lib/njc-plus-contract";
+import { NjcPlusTimelineEditor } from "@/components/studio/njc-plus-timeline-editor";
+import { StoryPicker } from "@/components/studio/story-picker";
+import { TitleOrder, TitlePicker } from "@/components/studio/title-picker";
+import { Button } from "@/components/ui/button";
+import { premiumContainerKinds, premiumContentInput, premiumKindFormat, premiumPaywallPolicies, premiumPublishProblems, premiumStatusLabel, type PremiumContentRecord } from "@/lib/njc-plus-contract";
+import { plusKindName } from "@/lib/njc-plus-item";
 import type { NjcPlusEditorOptions } from "@/lib/njc-plus-studio-options";
 
-type Form = PremiumContentInput;
-const empty: Form = { kind: "article", status: "draft", slug: "", title: "", eyebrow: "NJC+ Original", summary: "", body: [], authors: [], speakers: [], categories: [], tags: [], relatedIds: [], paywallPolicy: "njc_plus", requiredTierIds: [], previewSeconds: 0, commentsEnabled: false, isLive: false, isBreaking: false, isFeatured: false, isOriginal: false, globalIntroEnabled: true, noIndex: false };
+type Form = z.output<typeof premiumContentInput> & { presentation: NonNullable<z.output<typeof premiumContentInput>["presentation"]>; announced: boolean };
+type Look = Form["presentation"];
+type Status = Form["status"];
+export type TitleChild = { id: string; title: string; kind: string; season: number | null; episode: number | null; status: string };
+export type TitleVersion = { version: number; note: string; by: string; at: string; record: unknown };
+export type TitleStart = { parentId: string; kind: Form["kind"]; seasonNumber: number | null; episodeNumber: number | null };
 
-export function NjcPlusContentEditor({ initial, canPublish, canManagePreviews, options, platformIntro }: { initial?: PremiumContentRecord; canPublish: boolean; canManagePreviews: boolean; options: NjcPlusEditorOptions; platformIntro?: PlatformIntroPresentation | null }) {
+const kindGroups: Array<[string, Form["kind"][]]> = [
+  ["Watch", ["film", "documentary", "episode", "video", "clip", "live", "investigation", "breaking"]],
+  ["Listen", ["podcast_episode", "audio"]],
+  ["Read", ["article", "story"]],
+  ["Holds other titles", ["show", "series", "miniseries", "podcast", "collection", "topic"]],
+];
+const policyNames: Record<Form["paywallPolicy"], string> = {
+  free: "Anyone inside NJC+", registration: "Anyone signed in", njc_plus: "NJC+ members", specific_tier: "Members of chosen tiers", direct_payment: "People who buy it",
+  access_credits: "People who redeem credits", money_or_credits: "People who pay or redeem credits", rental: "People who rent it", promotion: "People with a promotion",
+};
+const fieldNames: Record<string, string> = {
+  title: "Title", slug: "Address", summary: "Summary", body: "Text", mediaUrl: "Video or audio", imageAlt: "Picture description", scheduledAt: "Publish time", availableUntil: "Last day available",
+  presentation: "Artwork, trailer or credits", captionsUrl: "Captions", socialImageUrl: "Sharing picture", authors: "Authors", speakers: "Hosts and guests", rentalHours: "Rental length", previewSeconds: "Free preview",
+};
+const blank: Form = { ...premiumContentInput.parse({ kind: "film", slug: "new", title: "New title" }), slug: "", title: "", presentation: emptyLook(), announced: false };
+
+export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, options, platformIntro, episodes = [], history = [], storyTitles = {} }: {
+  initial?: PremiumContentRecord; start?: TitleStart; canPublish: boolean; canArchive: boolean; options: NjcPlusEditorOptions; platformIntro?: PlatformIntroPresentation | null;
+  episodes?: TitleChild[]; history?: TitleVersion[]; storyTitles?: Record<string, string>;
+}) {
   const router = useRouter();
-  const draftKey = `njc-plus-editor-${initial?.id ?? "new"}`;
-  const [form, setForm] = useState<Form>(() => initial ? fromRecord(initial) : empty);
+  const draftKey = `njc-plus-title-${initial?.id ?? "new"}`;
+  const [opened] = useState<Form>(() => initial ? fromRecord(initial) : { ...blank, ...start });
+  const [form, setForm] = useState(opened);
+  const [saved, setSaved] = useState(opened);
+  const [revision, setRevision] = useState(initial?.revision);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const [autosaveAt, setAutosaveAt] = useState<Date | null>(null);
-  const previewHref = initial ? `/plus/${form.slug}?preview=studio` : null;
-  const generatedSlug = useMemo(() => slugify(form.title), [form.title]);
+  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string; items?: string[] } | null>(null);
+  const [recovery, setRecovery] = useState<Form | null>(null);
+  const [scheduling, setScheduling] = useState(false);
+  const [stories, setStories] = useState(storyTitles);
+  const dirty = JSON.stringify(form) !== JSON.stringify(saved);
 
   useEffect(() => {
-    if (initial) return;
-    const timer = setTimeout(() => {
-      try { const saved = localStorage.getItem(draftKey); if (saved) setForm(JSON.parse(saved) as Form); } catch { /* Invalid local recovery data is ignored. */ }
+    // Offered rather than applied, so an old local copy never replaces newer work silently.
+    const timer = window.setTimeout(() => {
+      try {
+        const stored = JSON.parse(localStorage.getItem(draftKey) ?? "null") as { form: Form; revision?: number } | null;
+        if (stored && stored.revision === initial?.revision && JSON.stringify(stored.form) !== JSON.stringify(opened)) setRecovery(stored.form);
+      } catch { /* An unreadable local copy is ignored. */ }
     }, 0);
-    return () => clearTimeout(timer);
-  // This recovery only runs once for this editor identity.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    return () => window.clearTimeout(timer);
+  }, [draftKey, initial?.revision, opened]);
   useEffect(() => {
-    const timer = setTimeout(() => { try { localStorage.setItem(draftKey, JSON.stringify(form)); setAutosaveAt(new Date()); } catch { /* Browser storage may be unavailable. */ } }, 1_000);
-    return () => clearTimeout(timer);
-  }, [draftKey, form]);
+    if (!dirty) return;
+    const timer = window.setTimeout(() => { try { localStorage.setItem(draftKey, JSON.stringify({ form, revision })); } catch { /* Storage can be full or blocked. */ } }, 800);
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => { window.clearTimeout(timer); window.removeEventListener("beforeunload", warn); };
+  }, [dirty, draftKey, form, revision]);
 
-  function patch<K extends keyof Form>(key: K, value: Form[K]) { setForm((current) => ({ ...current, [key]: value })); }
-  async function save() {
-    setBusy(true); setMessage("");
-    const response = await fetch(initial ? `/api/v1/studio/njc-plus/content/${initial.id}` : "/api/v1/studio/njc-plus/content", { method: initial ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-    const payload = await response.json() as { data?: PremiumContentRecord; error?: { message?: string; details?: unknown } };
-    if (!response.ok || !payload.data) { setMessage(payload.error?.message || "The NJC+ production could not be saved."); setBusy(false); return; }
-    localStorage.removeItem(draftKey);
-    setMessage("Saved with a new revision and audit event.");
-    if (!initial) router.replace(`/studio/njc-plus/content/${payload.data.id}`);
-    router.refresh(); setBusy(false);
+  const patch = (change: Partial<Form>) => { setForm((current) => ({ ...current, ...change })); setMessage(null); };
+  const look = (change: Partial<Look>) => patch({ presentation: { ...form.presentation, ...change } });
+  const container = (premiumContainerKinds as readonly string[]).includes(form.kind);
+  const gathers = form.kind === "collection" || form.kind === "topic";
+  const format = premiumKindFormat(form.kind);
+  const locked = !canPublish && (Boolean(initial && !["draft", "review"].includes(initial.status)) || Boolean(initial?.announced));
+  const problems = useMemo(() => premiumPublishProblems(form).map((problem) => problem.message), [form]);
+  const images = options.images.filter((asset) => asset.metadata?.visibility === "public");
+  const videos = options.media.filter((asset) => asset.metadata?.visibility === "public" && String(asset.metadata?.mimeType).startsWith("video/"));
+
+  async function save(status: Status = form.status, change: Partial<Form> = {}) {
+    const next = { ...form, ...change, status };
+    if (status === "published") next.scheduledAt = null;
+    setBusy(true); setMessage(null);
+    try {
+      const response = await fetch(initial ? `/api/v1/studio/njc-plus/content/${initial.id}` : "/api/v1/studio/njc-plus/content", { method: initial ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(initial ? { ...next, expectedRevision: revision } : next) });
+      const payload = await response.json().catch(() => null) as { data?: PremiumContentRecord; error?: { message?: string; details?: { fieldErrors?: Record<string, string[]> } } } | null;
+      if (!response.ok || !payload?.data) {
+        const items = Object.entries(payload?.error?.details?.fieldErrors ?? {}).map(([field, errors]) => `${fieldNames[field] ?? field}: ${errors[0]}`);
+        setMessage({ tone: "error", text: items.length ? "This title wasn’t saved. Fix these first:" : payload?.error?.message ?? "This title could not be saved.", items });
+        return;
+      }
+      setForm(next); setSaved(next); setScheduling(false); setRecovery(null);
+      setRevision(payload.data.revision);
+      try { localStorage.removeItem(draftKey); } catch { /* Nothing stored. */ }
+      setMessage({ tone: "ok", text: status === form.status ? "Saved." : status === "published" ? "Published." : status === "scheduled" ? "Scheduled." : `Saved. Now ${premiumStatusLabel(status).toLowerCase()}.` });
+      if (!initial) router.replace(`/studio/njc-plus/content/${payload.data.id}`);
+      router.refresh();
+    } catch { setMessage({ tone: "error", text: "Studio could not be reached. Your changes are kept in this browser." }); }
+    finally { setBusy(false); }
   }
-  return <div className="grid gap-6 xl:grid-cols-[1fr_22rem]"><div className="space-y-6"><Card><CardHeader><CardTitle>Production identity</CardTitle><CardDescription>One model supports every editorial and media format.</CardDescription></CardHeader><CardContent className="grid gap-5 sm:grid-cols-2"><Field label="Format"><Select value={form.kind} onValueChange={(value) => patch("kind", value as Form["kind"])}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{premiumContentKinds.map((kind) => <SelectItem key={kind} value={kind}>{premiumKindLabel(kind)}</SelectItem>)}</SelectContent></Select></Field><Field label="Workflow status"><Select value={form.status} onValueChange={(value) => patch("status", value as Form["status"])}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{premiumContentStatuses.map((status) => <SelectItem key={status} value={status} disabled={!canPublish && ["approved","scheduled","published"].includes(status)} className="capitalize">{status}</SelectItem>)}</SelectContent></Select></Field><Field label="Title" className="sm:col-span-2"><Input value={form.title} onChange={(event) => { patch("title", event.target.value); if (!initial && (!form.slug || form.slug === generatedSlug)) patch("slug", slugify(event.target.value)); }} maxLength={240} /></Field><Field label="URL slug"><Input value={form.slug} onChange={(event) => patch("slug", slugify(event.target.value))} className="font-mono" /></Field><Field label="Eyebrow"><Input value={form.eyebrow} onChange={(event) => patch("eyebrow", event.target.value)} /></Field><Field label="Scheduled publish"><Input type="datetime-local" value={toLocalDateTime(form.scheduledAt)} onChange={(event) => patch("scheduledAt", event.target.value ? new Date(event.target.value).toISOString() : null)} /></Field><Field label="Summary" className="sm:col-span-2"><Textarea value={form.summary} onChange={(event) => patch("summary", event.target.value)} rows={4} maxLength={600} /></Field></CardContent></Card>
-    <Card><CardHeader><CardTitle>Credits & relationships</CardTitle><CardDescription>Reuse the same hierarchy for shows, seasons, episodes, podcasts, collections and related reporting.</CardDescription></CardHeader><CardContent className="grid gap-5 sm:grid-cols-2"><Field label="Parent production"><GuidedEntityPicker label="Parent production" value={form.parentId ?? null} options={options.content} onChange={(parentId) => patch("parentId", parentId)} placeholder="No parent production" /></Field><div className="grid grid-cols-2 gap-3"><Field label="Season"><Input type="number" min={0} value={form.seasonNumber ?? ""} onChange={(event) => patch("seasonNumber", event.target.value ? Number(event.target.value) : null)} /></Field><Field label="Episode"><Input type="number" min={0} value={form.episodeNumber ?? ""} onChange={(event) => patch("episodeNumber", event.target.value ? Number(event.target.value) : null)} /></Field></div><Field label="Authors"><EditableList values={form.authors.map((author) => author.name)} onChange={(values) => patch("authors", values.map((name) => ({ name })))} placeholder="Add an author" /></Field><Field label="Hosts / speakers"><EditableList values={form.speakers.map((speaker) => speaker.name)} onChange={(values) => patch("speakers", values.map((name) => ({ name })))} placeholder="Add a host or speaker" /></Field><Field label="Related productions" className="sm:col-span-2"><GuidedEntityMultiPicker label="Related productions" values={form.relatedIds} options={options.content} onChange={(relatedIds) => patch("relatedIds", relatedIds)} placeholder="No related productions" /></Field></CardContent></Card>
-    <Card><CardHeader><CardTitle>Story & transcript</CardTitle><CardDescription>Paragraphs are separated by a blank line. Transcripts are indexed only when public search is enabled.</CardDescription></CardHeader><CardContent className="space-y-5"><Field label="Article / supporting copy"><Textarea value={form.body.join("\n\n")} onChange={(event) => patch("body", event.target.value.split(/\n{2,}/).map((item) => item.trim()).filter(Boolean))} rows={14} /></Field><Field label="Accessible transcript"><Textarea value={form.transcript ?? ""} onChange={(event) => patch("transcript", event.target.value || null)} rows={12} /></Field></CardContent></Card>
-    <Card><CardHeader><div className="flex items-center justify-between gap-4"><div><CardTitle>Media</CardTitle><CardDescription>Choose Blob-backed assets from the central library. Their URL and media metadata populate automatically.</CardDescription></div><Button variant="outline" size="sm" asChild><a href="/studio/media" target="_blank"><Library /> Media library</a></Button></div></CardHeader><CardContent className="grid gap-5 sm:grid-cols-2"><Field label="Poster / lead image"><GuidedEntityPicker label="Poster or lead image" value={form.imageAssetId ?? null} options={options.images} onChange={(imageAssetId) => { const asset = options.images.find((item) => item.value === imageAssetId); setForm((current) => ({ ...current, imageAssetId, imageUrl: typeof asset?.metadata?.url === "string" ? asset.metadata.url : null, imageAlt: current.imageAlt || (typeof asset?.metadata?.altText === "string" ? asset.metadata.altText : null) })); }} placeholder="Choose an image from Media" /></Field><Field label="Image alt text"><Input value={form.imageAlt ?? ""} onChange={(event) => patch("imageAlt", event.target.value || null)} /></Field><Field label="Video or audio asset"><GuidedEntityPicker label="Video or audio asset" value={form.mediaAssetId ?? null} options={options.media} onChange={(mediaAssetId) => { const asset = options.media.find((item) => item.value === mediaAssetId); setForm((current) => ({ ...current, mediaAssetId, mediaUrl: typeof asset?.metadata?.url === "string" ? asset.metadata.url : null, mediaMimeType: typeof asset?.metadata?.mimeType === "string" ? asset.metadata.mimeType : null, durationMs: typeof asset?.metadata?.durationMs === "number" ? asset.metadata.durationMs : current.durationMs })); }} placeholder="Choose video or audio from Media" /></Field><Field label="Captions URL"><Input value={form.captionsUrl ?? ""} onChange={(event) => patch("captionsUrl", event.target.value || null)} /></Field><Field label="Duration (minutes)"><Input type="number" min={0} value={form.durationMs ? form.durationMs / 60_000 : ""} onChange={(event) => patch("durationMs", event.target.value ? Math.round(Number(event.target.value) * 60_000) : null)} /></Field></CardContent></Card>
-    <Card><CardHeader><CardTitle>Original presentation</CardTitle><CardDescription>Original titles inherit the currently active global NJC+ intro at playback time. Source media and source markers remain unchanged.</CardDescription></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2"><Toggle label="NJC+ original production" checked={form.isOriginal} onChange={(value) => patch("isOriginal", value)} /><Toggle label="Play global platform intro" checked={form.globalIntroEnabled} onChange={(value) => patch("globalIntroEnabled", value)} disabled={!form.isOriginal} />{form.isOriginal && form.globalIntroEnabled ? <div className="rounded-md border bg-muted/30 p-4 text-sm sm:col-span-2"><strong>{platformIntro?.title ?? "No active intro selected"}</strong><p className="mt-1 text-xs text-muted-foreground">{platformIntro ? `${(platformIntro.durationMs / 1000).toFixed(2)}s ident + ${(platformIntro.blackGapMs / 1000).toFixed(1)}s black/silence. Changing the global selection updates this title automatically.` : "This title is ready to inherit an intro once Studio activates one."}</p></div> : null}</CardContent></Card>
-    {initial && premiumKindFormat(form.kind) === "video" ? <NjcPlusTimelineEditor contentId={initial.id} mediaUrl={form.mediaUrl ?? null} durationMs={form.durationMs ?? null} inheritedIntro={form.isOriginal && form.globalIntroEnabled && platformIntro ? platformIntro : null} /> : null}
-    {initial && canManagePreviews && premiumKindFormat(form.kind) === "video" ? <NjcPlusPreviewManager contentId={initial.id} /> : null}
-    <Card><CardHeader><CardTitle>Access & discovery</CardTitle><CardDescription>Policy is enforced server-side. Public lock treatments never reveal protected media URLs.</CardDescription></CardHeader><CardContent className="grid gap-5 sm:grid-cols-2"><Field label="Paywall policy"><Select value={form.paywallPolicy} onValueChange={(value) => patch("paywallPolicy", value as Form["paywallPolicy"])}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{premiumPaywallPolicies.map((policy) => <SelectItem key={policy} value={policy}>{policy.replaceAll("_", " ")}</SelectItem>)}</SelectContent></Select></Field><Field label="Required tiers"><GuidedEntityMultiPicker label="Required NJC+ tiers" values={form.requiredTierIds} options={options.tiers} onChange={(requiredTierIds) => patch("requiredTierIds", requiredTierIds)} placeholder="No specific tier required" /></Field><Field label="Preview seconds"><Input type="number" min={0} value={form.previewSeconds} onChange={(event) => patch("previewSeconds", Math.max(0, Number(event.target.value)))} /></Field><Field label="Rental hours"><Input type="number" min={1} value={form.rentalHours ?? ""} onChange={(event) => patch("rentalHours", event.target.value ? Number(event.target.value) : null)} /></Field><Field label="Tags"><EditableList values={form.tags} onChange={(tags) => patch("tags", tags)} placeholder="Add a discovery tag" /></Field><Field label="Categories"><EditableList values={form.categories} onChange={(categories) => patch("categories", categories)} placeholder="Add a category" /></Field><Field label="SEO title"><Input value={form.seoTitle ?? ""} onChange={(event) => patch("seoTitle", event.target.value || null)} /></Field><Field label="Social image URL"><Input value={form.socialImageUrl ?? ""} onChange={(event) => patch("socialImageUrl", event.target.value || null)} /></Field><Field label="Search description" className="sm:col-span-2"><Textarea value={form.seoDescription ?? ""} onChange={(event) => patch("seoDescription", event.target.value || null)} rows={3} /></Field><Toggle label="Featured" checked={form.isFeatured} onChange={(value) => patch("isFeatured", value)} /><Toggle label="Breaking treatment" checked={form.isBreaking} onChange={(value) => patch("isBreaking", value)} /><Toggle label="Live now" checked={form.isLive} onChange={(value) => patch("isLive", value)} /><Toggle label="Comments eligible" checked={form.commentsEnabled} onChange={(value) => patch("commentsEnabled", value)} /><Toggle label="Keep out of search" checked={form.noIndex} onChange={(value) => patch("noIndex", value)} /></CardContent></Card></div>
-    <aside><Card className="sticky top-20"><CardHeader><Sparkles className="size-5 text-primary" /><CardTitle>Production controls</CardTitle><CardDescription>Browser recovery autosaves locally. Server saves create immutable revisions.</CardDescription></CardHeader><CardContent className="space-y-4"><Button className="w-full" onClick={() => void save()} disabled={busy || form.title.length < 3 || form.slug.length < 2}>{busy ? <LoaderCircle className="animate-spin" /> : <Save />} Save production</Button>{previewHref ? <Button variant="outline" className="w-full" asChild><a href={previewHref} target="_blank" rel="noreferrer"><ExternalLink /> Private preview</a></Button> : null}<div className="rounded-md bg-muted p-3 text-xs text-muted-foreground"><p>Recovery {autosaveAt ? `saved at ${autosaveAt.toLocaleTimeString()}` : "waiting for changes"}</p><p className="mt-1">Database status: {initial?.status ?? "not created"}</p></div>{message ? <p className="rounded-md border p-3 text-xs" role="status">{message}</p> : null}{initial ? <Button variant="ghost" className="w-full text-destructive" onClick={async () => { if (!confirm("Archive this NJC+ production?")) return; await fetch(`/api/v1/studio/njc-plus/content/${initial.id}`, { method: "DELETE" }); router.push("/studio/njc-plus/content"); router.refresh(); }}><Archive /> Archive</Button> : null}</CardContent></Card></aside></div>;
+  async function archive() {
+    if (!initial || !window.confirm(`Archive “${form.title}”? It leaves NJC+ straight away. You can bring it back from the library.`)) return;
+    setBusy(true);
+    const response = await fetch(`/api/v1/studio/njc-plus/content/${initial.id}`, { method: "DELETE" }).catch(() => null);
+    if (response?.ok) { router.push("/studio/njc-plus/content"); router.refresh(); return; }
+    setMessage({ tone: "error", text: "This title could not be archived." }); setBusy(false);
+  }
+
+  const parts: Array<[string, string]> = [
+    ["basics", "Title"], ...(container && !gathers ? [["episodes", "Episodes"] as [string, string]] : []), ...(gathers ? [["contents", "Titles inside"] as [string, string]] : []),
+    ...(!container && format !== "article" ? [["media", "Media"] as [string, string]] : []), ["artwork", "Artwork"], ["trailer", "Trailer"], ["text", "Text"], ["credits", "Credits"], ["connections", "Connections"],
+    ["release", "Release"], ["access", "Access"], ["finding", "Finding it"], ...(initial ? [["history", "History"] as [string, string]] : []), ...(initial && canPublish && format === "video" && !container ? [["courier-cut", "Courier Cut"] as [string, string]] : []),
+  ];
+
+  return (
+    <div className="title-editor">
+      <nav className="title-editor__index" aria-label="Parts of this title"><ul>{parts.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul></nav>
+
+      <fieldset className="title-editor__main" disabled={locked || busy}>
+        <legend className="sr-only">Title details</legend>
+        {locked ? <p className="desk-notice">This title is {premiumStatusLabel(initial!.status).toLowerCase()}, so only someone who can publish can change it.</p> : null}
+        {recovery ? <p className="desk-notice">This browser has changes to this title that were never saved. <span className="composer__row"><button type="button" onClick={() => { setForm(recovery); setRecovery(null); }}>Bring them back</button><button type="button" onClick={() => { localStorage.removeItem(draftKey); setRecovery(null); }}>Discard them</button></span></p> : null}
+
+        <Part id="basics" title="Title">
+          <Field label="Name" wide><input value={form.title} maxLength={240} onChange={(event) => patch({ title: event.target.value, ...(!initial && (!form.slug || form.slug === slugify(form.title)) ? { slug: slugify(event.target.value) } : {}) })} /></Field>
+          <Field label="Format"><select value={form.kind} onChange={(event) => patch({ kind: event.target.value as Form["kind"] })}>{kindGroups.map(([group, kinds]) => <optgroup key={group} label={group}>{kinds.map((kind) => <option key={kind} value={kind}>{plusKindName(kind)}</option>)}</optgroup>)}</select></Field>
+          <Field label="Address" hint={`/plus/${form.slug || "…"}`}><input value={form.slug} maxLength={180} spellCheck={false} onChange={(event) => patch({ slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-") })} onBlur={() => patch({ slug: slugify(form.slug) })} /></Field>
+          <Field label="Summary" hint={`${form.summary.length} of 600 characters`} wide><textarea rows={3} maxLength={600} value={form.summary} onChange={(event) => patch({ summary: event.target.value })} /></Field>
+          <div className="desk-checks is-wide">
+            <Check label="NJC+ original" checked={form.isOriginal} onChange={(isOriginal) => patch({ isOriginal })} />
+            <Check label="Live now" checked={form.isLive} onChange={(isLive) => patch({ isLive })} />
+            <Check label="Breaking coverage" checked={form.isBreaking} onChange={(isBreaking) => patch({ isBreaking })} />
+          </div>
+          {!container ? (
+            <>
+              <div className="desk-field is-wide"><span>Belongs to</span><GuidedEntityPicker label="Show, series or podcast" value={form.parentId ?? null} options={options.content.filter((option) => (premiumContainerKinds as readonly unknown[]).includes(option.metadata?.kind))} onChange={(parentId) => patch({ parentId })} placeholder="Stands on its own" /></div>
+              {form.parentId ? <><Field label="Season"><NumberInput value={form.seasonNumber ?? null} onChange={(seasonNumber) => patch({ seasonNumber })} /></Field><Field label="Episode"><NumberInput value={form.episodeNumber ?? null} onChange={(episodeNumber) => patch({ episodeNumber })} /></Field></> : null}
+            </>
+          ) : null}
+        </Part>
+
+        {container && !gathers ? <Episodes id={initial?.id} kind={form.kind} episodes={episodes} /> : null}
+        {gathers ? (
+          <Part id="contents" title="Titles inside" plain>
+            {form.relatedIds.length ? <TitleOrder ids={form.relatedIds} options={options.content} onChange={(relatedIds) => patch({ relatedIds })} /> : <p className="desk-none">Add the titles this collection brings together.</p>}
+            <TitlePicker label="Add a title" options={options.content} exclude={form.relatedIds} onPick={(id) => patch({ relatedIds: [...form.relatedIds, id] })} />
+          </Part>
+        ) : null}
+
+        {!container && format !== "article" ? (
+          <Part id="media" title="Media">
+            <div className="desk-field is-wide"><span>{format === "audio" ? "Audio" : "Video"} file</span><GuidedEntityPicker label="Media file" value={form.mediaAssetId ?? null} options={options.media.map((asset) => asset.metadata?.visibility === "public" ? asset : { ...asset, description: `${asset.description}, private` })} placeholder="Choose from the media library" onChange={(mediaAssetId) => { const asset = options.media.find((item) => item.value === mediaAssetId); patch({ mediaAssetId, mediaUrl: text(asset?.metadata?.url), mediaMimeType: text(asset?.metadata?.mimeType), durationMs: typeof asset?.metadata?.durationMs === "number" ? asset.metadata.durationMs : form.durationMs }); }} /><small>Upload files in the <Link href="/studio/media" target="_blank">media library</Link>. {form.mediaUrl && !form.mediaAssetId ? "This title uses a file from outside the library." : ""}</small></div>
+            <Field label="Length in minutes"><NumberInput step="any" value={form.durationMs ? Math.round(form.durationMs / 600) / 100 : null} onChange={(minutes) => patch({ durationMs: minutes === null ? null : Math.round(minutes * 60_000) })} /></Field>
+            <Field label="Captions file address"><input type="url" value={form.captionsUrl ?? ""} placeholder="https://" onChange={(event) => patch({ captionsUrl: event.target.value || null })} /></Field>
+            <Field label="Transcript" hint="Leave a blank line between paragraphs." wide><textarea rows={8} value={form.transcript ?? ""} onChange={(event) => patch({ transcript: event.target.value || null })} /></Field>
+            <div className="desk-checks is-wide">
+              <Check label="Has audio description" checked={form.presentation.audioDescription} onChange={(audioDescription) => look({ audioDescription })} />
+              <Check label="Has sign language" checked={form.presentation.signLanguage} onChange={(signLanguage) => look({ signLanguage })} />
+              {form.isOriginal ? <Check label={platformIntro ? `Open with the NJC+ intro (${platformIntro.title})` : "Open with the NJC+ intro, once one is active"} checked={form.globalIntroEnabled} onChange={(globalIntroEnabled) => patch({ globalIntroEnabled })} /> : null}
+            </div>
+            {initial && format === "video" ? <div className="is-wide"><h3>Chapters and markers</h3><p className="composer__hint">Chapters appear in the player. Marking the intro, recap and credits lets viewers skip them.</p><NjcPlusTimelineEditor contentId={initial.id} mediaUrl={form.mediaUrl ?? null} durationMs={form.durationMs ?? null} inheritedIntro={form.isOriginal && form.globalIntroEnabled && platformIntro ? platformIntro : null} /></div> : null}
+          </Part>
+        ) : null}
+
+        <Part id="artwork" title="Artwork">
+          <ArtField label="Main picture" hint="Wide. Used wherever this title is listed." options={images} url={form.imageUrl ?? null} alt={form.imageAlt ?? ""} onPick={(url, asset) => patch({ imageUrl: url, imageAssetId: asset?.value ?? null, imageAlt: url ? form.imageAlt || text(asset?.metadata?.altText) : null })} onAlt={(imageAlt) => patch({ imageAlt })} />
+          <ArtField label="Backdrop" hint="Fills the top of the title’s page. The main picture is used if this is empty." options={images} url={form.presentation.backdropUrl} alt={form.presentation.backdropAlt ?? ""} onPick={(backdropUrl, asset) => look({ backdropUrl, backdropAlt: backdropUrl ? form.presentation.backdropAlt || text(asset?.metadata?.altText) : null })} onAlt={(backdropAlt) => look({ backdropAlt })} />
+          <ArtField label="Title artwork" hint="The name drawn as artwork, on a transparent background. Replaces the plain name." options={images} url={form.presentation.titleLogoUrl} alt={form.presentation.titleLogoAlt ?? ""} altLabel="Words in the artwork" onPick={(titleLogoUrl) => look({ titleLogoUrl, titleLogoAlt: titleLogoUrl ? form.presentation.titleLogoAlt || form.title : null })} onAlt={(titleLogoAlt) => look({ titleLogoAlt })} />
+          <ArtField label="Poster" hint="Upright, for TV and app shelves." options={images} url={form.presentation.posterUrl} alt={form.presentation.posterAlt ?? ""} onPick={(posterUrl, asset) => look({ posterUrl, posterAlt: posterUrl ? form.presentation.posterAlt || text(asset?.metadata?.altText) : null })} onAlt={(posterAlt) => look({ posterAlt })} />
+        </Part>
+
+        <Part id="trailer" title="Trailer">
+          <div className="desk-field is-wide"><span>Trailer file</span><UrlAssetPicker label="Trailer" options={videos} url={form.presentation.trailerUrl} placeholder="No trailer" onPick={(trailerUrl) => look({ trailerUrl, ...(trailerUrl ? {} : { trailerPosterUrl: null, trailerCaptionsUrl: null }) })} /><small>Anyone who can open the title’s page can play the trailer, even without access to the title.</small></div>
+          {form.presentation.trailerUrl ? <><div className="desk-field"><span>Picture before it plays</span><UrlAssetPicker label="Trailer picture" options={images} url={form.presentation.trailerPosterUrl} placeholder="Use the backdrop" onPick={(trailerPosterUrl) => look({ trailerPosterUrl })} /></div><Field label="Captions file address"><input type="url" value={form.presentation.trailerCaptionsUrl ?? ""} placeholder="https://" onChange={(event) => look({ trailerCaptionsUrl: event.target.value || null })} /></Field></> : null}
+        </Part>
+
+        <Part id="text" title={format === "article" ? "Story" : "About"}>
+          <Field label={format === "article" ? "Story text" : "Longer description"} hint="Leave a blank line between paragraphs." wide><BodyInput value={form.body} rows={format === "article" ? 22 : 7} onChange={(body) => patch({ body })} /></Field>
+          <Field label="Language"><input value={form.presentation.language ?? ""} maxLength={80} placeholder="English" onChange={(event) => look({ language: event.target.value || null })} /></Field>
+          <Field label="Content notes" hint="Flashing lights, strong language and similar."><input value={form.presentation.contentNotes ?? ""} maxLength={300} onChange={(event) => look({ contentNotes: event.target.value || null })} /></Field>
+        </Part>
+
+        <Part id="credits" title="Credits" plain>
+          <PeopleRows label="credit" rolePlaceholder="Directed by" people={form.presentation.credits} onChange={(credits) => look({ credits: credits.map((person) => ({ name: person.name, role: person.role ?? "" })) })} />
+          <h3>Authors</h3><PeopleRows label="author" rolePlaceholder="Reporter" people={form.authors} onChange={(authors) => patch({ authors })} />
+          <h3>Hosts and guests</h3><PeopleRows label="host or guest" rolePlaceholder="Host" people={form.speakers} onChange={(speakers) => patch({ speakers })} />
+        </Part>
+
+        <Part id="connections" title="Connections" plain>
+          {!gathers ? <><h3>Related titles</h3>{form.relatedIds.length ? <TitleOrder ids={form.relatedIds} options={options.content} onChange={(relatedIds) => patch({ relatedIds })} /> : null}<TitlePicker label="Add a related title" options={options.content} exclude={form.relatedIds} onPick={(id) => patch({ relatedIds: [...form.relatedIds, id] })} /></> : null}
+          <h3>Courier reporting</h3>
+          {form.presentation.storyIds.length ? <TitleOrder ids={form.presentation.storyIds} options={Object.entries(stories).map(([value, label]) => ({ value, label }))} onChange={(storyIds) => look({ storyIds })} /> : null}
+          <StoryPicker label="Add a published story" exclude={form.presentation.storyIds} onPick={(story) => { setStories((current) => ({ ...current, [story.id]: story.title })); look({ storyIds: [...form.presentation.storyIds, story.id] }); }} />
+        </Part>
+
+        <Part id="release" title="Release">
+          <Field label="Available from" hint="Hidden until then, even once published."><DateInput value={form.availableFrom} onChange={(availableFrom) => patch({ availableFrom })} /></Field>
+          <Field label="Available until" hint="Leaves NJC+ at this time."><DateInput value={form.availableUntil} onChange={(availableUntil) => patch({ availableUntil })} /></Field>
+          <div className="is-wide"><Check label="List under Coming soon until it can be watched" checked={form.announced} disabled={!canPublish} onChange={(announced) => patch({ announced })} /><p className="composer__hint">Shows the name, artwork, summary and date. Nothing else can be opened.</p></div>
+          {form.announced ? <Field label="Release wording" hint="Shown when no date is set." wide><input value={form.presentation.releaseNote ?? ""} maxLength={120} placeholder="Arrives this spring" onChange={(event) => look({ releaseNote: event.target.value || null })} /></Field> : null}
+        </Part>
+
+        <Part id="access" title="Access">
+          <Field label="Who can open it"><select value={form.paywallPolicy} onChange={(event) => patch({ paywallPolicy: event.target.value as Form["paywallPolicy"] })}>{premiumPaywallPolicies.map((policy) => <option key={policy} value={policy}>{policyNames[policy]}</option>)}</select></Field>
+          {form.paywallPolicy === "rental" ? <Field label="Rental length in hours"><NumberInput value={form.rentalHours ?? null} onChange={(rentalHours) => patch({ rentalHours })} /></Field> : null}
+          {form.paywallPolicy === "specific_tier" ? <div className="desk-field is-wide"><span>Tiers</span><GuidedEntityMultiPicker label="Tiers" values={form.requiredTierIds} options={options.tiers} onChange={(requiredTierIds) => patch({ requiredTierIds })} placeholder="Choose tiers" /></div> : null}
+          <div className="desk-checks is-wide"><Check label="Allow comments" checked={form.commentsEnabled} onChange={(commentsEnabled) => patch({ commentsEnabled })} /></div>
+        </Part>
+
+        <Part id="finding" title="Finding it">
+          <div className="desk-field"><span>Subjects</span><EditableList values={form.categories} onChange={(categories) => patch({ categories })} placeholder="Add a subject" /></div>
+          <div className="desk-field"><span>Search words</span><EditableList values={form.tags} onChange={(tags) => patch({ tags })} placeholder="Add a word" /></div>
+          <Field label="Name in search results"><input value={form.seoTitle ?? ""} maxLength={180} placeholder={form.title} onChange={(event) => patch({ seoTitle: event.target.value || null })} /></Field>
+          <div className="desk-field"><span>Picture when shared</span><UrlAssetPicker label="Sharing picture" options={images} url={form.socialImageUrl ?? null} placeholder="Use the backdrop" onPick={(socialImageUrl) => patch({ socialImageUrl })} /></div>
+          <Field label="Description in search results" wide><textarea rows={2} maxLength={320} value={form.seoDescription ?? ""} placeholder={form.summary} onChange={(event) => patch({ seoDescription: event.target.value || null })} /></Field>
+          <div className="desk-checks is-wide"><Check label="Feature it across NJC+" checked={form.isFeatured} onChange={(isFeatured) => patch({ isFeatured })} /><Check label="Keep it out of search engines" checked={form.noIndex} onChange={(noIndex) => patch({ noIndex })} /></div>
+        </Part>
+      </fieldset>
+
+      {initial ? (
+        <div className="title-editor__after">
+          <section className="desk-section" id="history">
+            <header><h2>History</h2></header>
+            {history.length ? <ul className="desk-list">{history.map((version) => <li key={version.version}><strong>{version.note}</strong>{locked ? null : <button type="button" onClick={() => { const earlier = parseRecord(version.record); if (earlier) { patch({ ...earlier, status: form.status, slug: form.slug }); setMessage({ tone: "ok", text: `Version ${version.version} is loaded. Save to keep it.` }); } else setMessage({ tone: "error", text: "That version is too old to load here." }); }}>Load<span className="sr-only"> version {version.version}</span></button>}<span>{version.by}, {version.at}</span></li>)}</ul> : <p className="desk-none">Each save is kept here.</p>}
+          </section>
+          {canPublish && format === "video" && !container ? <NjcPlusPreviewManager contentId={initial.id} /> : null}
+        </div>
+      ) : null}
+
+      <aside className="title-editor__side" aria-label="Status and saving">
+        <p className="title-editor__status"><strong>{premiumStatusLabel(form.status)}</strong>{form.status === "scheduled" && form.scheduledAt ? <span suppressHydrationWarning>{when(form.scheduledAt)}</span> : null}</p>
+        <Button disabled={busy || locked || form.title.trim().length < 3 || form.slug.length < 2 || (!dirty && Boolean(initial))} onClick={() => void save()}>{busy ? "Saving" : initial ? "Save changes" : "Create title"}</Button>
+        {initial && !locked ? (
+          <div className="title-editor__moves">
+            {form.status === "draft" ? <Button variant="outline" disabled={busy} onClick={() => void save("review")}>Send for review</Button> : null}
+            {canPublish && form.status === "review" ? <Button variant="outline" disabled={busy} onClick={() => void save("approved")}>Approve</Button> : null}
+            {canPublish && !["published", "archived"].includes(form.status) ? <Button variant="outline" disabled={busy || problems.length > 0} onClick={() => void save("published")}>Publish now</Button> : null}
+            {canPublish && !["published", "archived"].includes(form.status) && !scheduling ? <Button variant="outline" disabled={busy || problems.length > 0} onClick={() => setScheduling(true)}>{form.status === "scheduled" ? "Change the time" : "Schedule"}</Button> : null}
+            {scheduling ? <div className="desk-field"><label htmlFor="publish-at">Publish at</label><DateInput id="publish-at" value={form.scheduledAt} onChange={(scheduledAt) => patch({ scheduledAt })} /><small>Due titles go out when the schedule next runs, which can be a few hours later.</small><Button disabled={busy || !form.scheduledAt} onClick={() => { if (Date.parse(form.scheduledAt!) <= Date.now()) setMessage({ tone: "error", text: "Choose a time that hasn’t passed, or publish now." }); else void save("scheduled"); }}>Set the time</Button></div> : null}
+            {canPublish && form.status === "scheduled" ? <Button variant="outline" disabled={busy} onClick={() => void save("approved", { scheduledAt: null })}>Cancel the schedule</Button> : null}
+            {canPublish && form.status === "published" ? <Button variant="outline" disabled={busy} onClick={() => void save("unpublished")}>Take down</Button> : null}
+            {["review", "archived", "unpublished", "approved"].includes(form.status) && (canPublish || form.status === "review") ? <Button variant="outline" disabled={busy} onClick={() => void save("draft")}>Return to draft</Button> : null}
+          </div>
+        ) : null}
+        {message ? <div className="desk-notice" data-tone={message.tone} role={message.tone === "error" ? "alert" : "status"}><p>{message.text}</p>{message.items?.length ? <ul>{message.items.map((item) => <li key={item}>{item}</li>)}</ul> : null}</div> : <p className="composer__hint" role="status">{dirty ? "You have unsaved changes. This browser keeps a copy." : ""}</p>}
+        {problems.length && form.status !== "archived" ? <div><h3>Before it can go out</h3><ul className="title-editor__todo">{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul></div> : null}
+        {initial ? <div className="composer__row"><a href={`/plus/${saved.slug}?preview=studio`} target="_blank" rel="noreferrer">Open the saved page</a>{canArchive && form.status !== "archived" ? <button type="button" disabled={busy} onClick={() => void archive()}>Archive</button> : null}</div> : null}
+      </aside>
+    </div>
+  );
 }
-function Field({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) { return <Label className={`block space-y-2 ${className}`}><span>{label}</span>{children}</Label>; }
-function Toggle({ label, checked, onChange, disabled = false }: { label: string; checked: boolean; onChange: (value: boolean) => void; disabled?: boolean }) { return <Label className="flex items-center justify-between rounded-md border p-3">{label}<Switch checked={checked} onCheckedChange={onChange} disabled={disabled} /></Label>; }
-function slugify(value: string) { return value.toLowerCase().trim().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 180); }
-function toLocalDateTime(value?: string | null) { if (!value) return ""; const date = new Date(value); const offset = date.getTimezoneOffset() * 60_000; return new Date(date.getTime() - offset).toISOString().slice(0, 16); }
-function fromRecord(record: PremiumContentRecord): Form { return premiumContentInput.parse({ ...record, parentId: record.parentId, seasonNumber: record.seasonNumber, episodeNumber: record.episodeNumber, durationMs: record.durationMs, imageAssetId: record.imageAssetId, imageUrl: record.imageUrl, imageAlt: record.imageAlt, mediaAssetId: record.mediaAssetId, mediaUrl: record.mediaUrl, mediaMimeType: record.mediaMimeType, captionsUrl: record.captionsUrl, transcript: record.transcript, scheduledAt: record.scheduledAt?.toISOString() ?? null, seoTitle: record.seoTitle, seoDescription: record.seoDescription, socialImageUrl: record.socialImageUrl, rentalHours: record.rentalHours }); }
+
+function Episodes({ id, kind, episodes }: { id?: string; kind: Form["kind"]; episodes: TitleChild[] }) {
+  const child = kind === "podcast" ? "podcast_episode" : "episode";
+  const seasons = [...new Set(episodes.filter((item) => item.kind !== "clip").map((item) => item.season))].sort((a, b) => (a ?? 0) - (b ?? 0));
+  const last = seasons.at(-1) ?? null;
+  const nextEpisode = Math.max(0, ...episodes.filter((item) => item.season === last).map((item) => item.episode ?? 0)) + 1;
+  const start = (nextKind: string, season: number | null, episode: number | null) => `/studio/njc-plus/content/new?parent=${id}&kind=${nextKind}${season !== null ? `&season=${season}` : ""}${episode !== null ? `&episode=${episode}` : ""}`;
+  const extras = episodes.filter((item) => item.kind === "clip");
+  return (
+    <Part id="episodes" title="Episodes" plain>
+      {!id ? <p className="desk-none">Create this title first, then add its episodes.</p> : (
+        <>
+          {!episodes.length ? <p className="desk-none">No episodes yet.</p> : null}
+          {seasons.map((season) => <div key={season ?? "none"}>{season !== null ? <h3>Season {season}</h3> : null}<ul className="desk-list">{episodes.filter((item) => item.kind !== "clip" && item.season === season).map((item) => <li key={item.id}><Link href={`/studio/njc-plus/content/${item.id}`}>{item.episode !== null ? `${item.episode}. ` : ""}{item.title}</Link><span>{premiumStatusLabel(item.status)}</span></li>)}</ul></div>)}
+          {extras.length ? <><h3>Extras</h3><ul className="desk-list">{extras.map((item) => <li key={item.id}><Link href={`/studio/njc-plus/content/${item.id}`}>{item.title}</Link><span>{premiumStatusLabel(item.status)}</span></li>)}</ul></> : null}
+          <div className="composer__row"><Link href={start(child, last, nextEpisode)}>Add {last !== null && seasons.length > 1 ? `season ${last}, ` : ""}episode {nextEpisode}</Link>{last !== null && child === "episode" ? <Link href={start(child, last + 1, 1)}>Start season {last + 1}</Link> : null}<Link href={start("clip", null, null)}>Add an extra</Link></div>
+        </>
+      )}
+    </Part>
+  );
+}
+
+function Part({ id, title, plain = false, children }: { id: string; title: string; plain?: boolean; children: React.ReactNode }) {
+  return <section className="desk-section" id={id}><header><h2>{title}</h2></header>{plain ? <div className="title-editor__plain">{children}</div> : <div className="desk-form__grid">{children}</div>}</section>;
+}
+/** Keeps the raw text while typing, so a blank line does not vanish before the next paragraph starts. */
+function BodyInput({ value, rows, onChange }: { value: string[]; rows: number; onChange: (value: string[]) => void }) {
+  const [draft, setDraft] = useState(() => value.join("\n\n"));
+  const split = (input: string) => input.split(/\n{2,}/).map((paragraph) => paragraph.trim()).filter(Boolean);
+  const shown = JSON.stringify(split(draft)) === JSON.stringify(value.map((paragraph) => paragraph.trim()).filter(Boolean)) ? draft : value.join("\n\n");
+  return <textarea rows={rows} value={shown} onChange={(event) => { setDraft(event.target.value); onChange(split(event.target.value)); }} />;
+}
+function UrlAssetPicker({ label, options, url, placeholder, onPick }: { label: string; options: GuidedOption[]; url: string | null; placeholder: string; onPick: (url: string | null, asset?: GuidedOption) => void }) {
+  const known = options.find((option) => option.metadata?.url === url);
+  const list = url && !known ? [{ value: url, label: "A file from outside the library", description: url }, ...options] : options;
+  return <GuidedEntityPicker label={label} value={known?.value ?? url} options={list} placeholder={placeholder} onChange={(value) => { const asset = options.find((option) => option.value === value); onPick(asset ? text(asset.metadata?.url) : value, asset); }} />;
+}
+function ArtField({ label, hint, options, url, alt, altLabel = "Describe the picture", onPick, onAlt }: { label: string; hint: string; options: GuidedOption[]; url: string | null; alt: string; altLabel?: string; onPick: (url: string | null, asset?: GuidedOption) => void; onAlt: (value: string) => void }) {
+  return (
+    <div className="desk-field title-editor__art">
+      <span>{label}</span>
+      {url ? <Image src={url} alt="" width={320} height={180} unoptimized /> : null}
+      <UrlAssetPicker label={label} options={options} url={url} placeholder="Choose a picture" onPick={onPick} />
+      <small>{hint}</small>
+      {url ? <label className="desk-field"><span>{altLabel}</span><input value={alt} maxLength={240} onChange={(event) => onAlt(event.target.value)} /></label> : null}
+    </div>
+  );
+}
+type Person = { id?: string; name: string; role?: string };
+function PeopleRows({ label, rolePlaceholder, people, onChange }: { label: string; rolePlaceholder: string; people: Person[]; onChange: (people: Person[]) => void }) {
+  const [name, setName] = useState(""); const [role, setRole] = useState("");
+  const change = (index: number, next: Partial<Person>) => onChange(people.map((person, position) => position === index ? { ...person, ...next } : person));
+  const add = () => { if (!name.trim()) return; onChange([...people, { name: name.trim(), ...(role.trim() || label === "credit" ? { role: role.trim() || "With" } : {}) }]); setName(""); setRole(""); };
+  return (
+    <div className="title-editor__people">
+      {people.map((person, index) => <div key={index}><input aria-label={`Role of ${label} ${index + 1}`} value={person.role ?? ""} maxLength={100} onChange={(event) => change(index, { role: event.target.value })} /><input aria-label={`Name of ${label} ${index + 1}`} value={person.name} maxLength={100} onChange={(event) => change(index, { name: event.target.value })} /><span className="composer__order"><button type="button" disabled={index === 0} aria-label={`Move ${person.name} up`} onClick={() => { const next = [...people]; next.splice(index - 1, 0, next.splice(index, 1)[0]!); onChange(next); }}>Up</button><button type="button" aria-label={`Remove ${person.name}`} onClick={() => onChange(people.filter((_, position) => position !== index))}>Remove</button></span></div>)}
+      <div><input aria-label={`Role of new ${label}`} placeholder={rolePlaceholder} value={role} maxLength={100} onChange={(event) => setRole(event.target.value)} /><input aria-label={`Name of new ${label}`} placeholder="Name" value={name} maxLength={100} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); add(); } }} /><span className="composer__order"><button type="button" disabled={!name.trim()} onClick={add}>Add</button></span></div>
+    </div>
+  );
+}
+
+function when(value: string) { return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)); }
+function text(value: unknown) { return typeof value === "string" && value ? value : null; }
+function slugify(value: string) { return value.toLowerCase().trim().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 180).replace(/-$/, ""); }
+function emptyLook(): Look { return { titleLogoUrl: null, titleLogoAlt: null, backdropUrl: null, backdropAlt: null, posterUrl: null, posterAlt: null, trailerUrl: null, trailerPosterUrl: null, trailerCaptionsUrl: null, credits: [], contentNotes: null, language: null, audioDescription: false, signLanguage: false, releaseNote: null, storyIds: [] }; }
+/** Every stored field is carried through, including people's roles, so saving never drops what this screen does not show. */
+function fromRecord(record: PremiumContentRecord): Form {
+  const known = Object.fromEntries(Object.keys(premiumContentInput.shape).map((key) => [key, (record as Record<string, unknown>)[key]])) as unknown as Form;
+  const time = (value: Date | string | null) => value ? new Date(value).toISOString() : null;
+  return { ...known, scheduledAt: time(record.scheduledAt), availableFrom: time(record.availableFrom), availableUntil: time(record.availableUntil), presentation: { ...emptyLook(), ...record.presentation } };
+}
+function parseRecord(value: unknown) {
+  const base = value as PremiumContentRecord | null;
+  if (!base || typeof base !== "object" || typeof base.title !== "string" || !Array.isArray(base.body)) return null;
+  const parsed = premiumContentInput.safeParse({ ...fromRecord(base), status: "draft" });
+  return parsed.success ? { ...parsed.data, presentation: { ...emptyLook(), ...parsed.data.presentation }, announced: parsed.data.announced ?? false } : null;
+}

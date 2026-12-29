@@ -1,13 +1,14 @@
+import { plusMetadata } from "@/lib/social/pages";
 import { and, eq, gt, isNull, lte, or } from "drizzle-orm";
-import { Check, ShieldCheck } from "lucide-react";
 import { getDb, hasDatabase } from "@harborline/backend/db";
 import { premiumOffers } from "@harborline/backend/schema";
 import { NjcPlusHeader } from "@/components/njc-plus/brand";
 import { CheckoutButton } from "@/components/njc-plus/checkout-button";
-import { isNjcPlusFeatureEnabled } from "@/lib/feature-flags";
+import { isNjcPlusFeatureEnabled, isNjcPlusPublicEnabled } from "@/lib/feature-flags";
 import { getVisiblePremiumTiers, resolveNjcPlusSurface } from "@/lib/njc-plus";
-import { njcPlusBetaDisclosure } from "@/lib/njc-plus-beta-contract";
 import { redirectUnavailableNjcPlus } from "@/lib/njc-plus-routing";
+
+export const generateMetadata = async () => plusMetadata("join", await isNjcPlusPublicEnabled());
 
 export default async function JoinPage({ searchParams }: { searchParams: Promise<{ preview?: string }> }) {
   const { preview } = await searchParams;
@@ -26,9 +27,29 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
   ]);
   const trialsEnabled = surface.studioPreview || trialsFlag;
   const checkoutEnabled = surface.studioPreview || checkoutFlag;
-  return <><NjcPlusHeader studioPreview={surface.studioPreview} /><main className="plus-join"><header className="plus-shell"><p>Membership</p><h1>One signal. The whole story.</h1><span>Choose the access that fits. Every price, renewal and trial term is shown before checkout.</span></header><section className="plus-shell plus-tier-grid">{tiers.map((tier) => {
-    const offer = trialsEnabled ? offers.find((item) => item.tierId === tier.id) : undefined;
-    return <article key={tier.id} className="plus-tier"><p>{tier.name}</p><h2>{formatMoney(tier.priceCents, tier.currency)}<small>/{tier.interval}</small></h2><span>{tier.description}</span>{offer ? <div className="plus-trial"><strong>{formatMoney(offer.priceCents, tier.currency)} for {offer.durationDays} days</strong><p>{offer.promotionalText}</p><small>{offer.autoRenews ? `Then ${formatMoney(offer.renewalPriceCents ?? tier.priceCents, tier.currency)}/${tier.interval} until cancelled.` : "Does not renew automatically."}</small></div> : null}<ul>{tier.benefits.map((benefit) => <li key={benefit}><Check /> {benefit}</li>)}</ul>{checkoutEnabled || surface.studioPreview ? <CheckoutButton tierId={tier.id} offerId={offer?.id} /> : <p className="plus-checkout-paused">Checkout remains closed during setup.</p>}</article>;
-  })}{!tiers.length ? <div className="plus-empty-library"><h2>Membership is not on sale yet.</h2><p>Studio must make at least one tier visible and available. No placeholder price is presented.</p></div> : null}</section><div className="plus-shell plus-trust"><ShieldCheck /><p>Server-verified access</p><span>Membership, trial, grant and content access are checked on the backend—not inferred from a button or badge.</span><small>{njcPlusBetaDisclosure}</small></div></main></>;
+  return (
+    <>
+      <NjcPlusHeader studioPreview={surface.studioPreview} />
+      <main id="main-content" className="plus-form-page">
+        <h1>Membership</h1>
+        <p>{tiers.length ? "Prices, renewals and trial terms are shown in full before you pay." : "Memberships are not on sale yet."}</p>
+        {tiers.length ? (
+          <div className="tiers">{tiers.map((tier) => {
+            const offer = trialsEnabled ? offers.find((item) => item.tierId === tier.id) : undefined;
+            return (
+              <article key={tier.id}>
+                <h2>{tier.name}</h2>
+                <strong>{formatMoney(tier.priceCents, tier.currency)} a {tier.interval}</strong>
+                {tier.description ? <p>{tier.description}</p> : null}
+                {offer ? <p>{formatMoney(offer.priceCents, tier.currency)} for the first {offer.durationDays} days. {offer.autoRenews ? `Then ${formatMoney(offer.renewalPriceCents ?? tier.priceCents, tier.currency)} a ${tier.interval} until you cancel.` : "It ends by itself."} {offer.promotionalText}</p> : null}
+                {tier.benefits.length ? <ul>{tier.benefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul> : null}
+                {checkoutEnabled ? <CheckoutButton tierId={tier.id} offerId={offer?.id} /> : <small>Checkout is closed for now.</small>}
+              </article>
+            );
+          })}</div>
+        ) : null}
+      </main>
+    </>
+  );
 }
-function formatMoney(cents: number, currency: string) { return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100); }
+function formatMoney(cents: number, currency: string) { return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase(), minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100); }

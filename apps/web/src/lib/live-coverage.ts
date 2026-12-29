@@ -48,7 +48,8 @@ export const liveEventUpdateInput = z.object({
   transition: z
     .enum(["schedule", "start", "pause", "resume", "end", "archive"])
     .optional(),
-  confirmation: z.string().trim().max(80).optional(),
+  // Ending a desk repeats its title, so this must allow a full-length title.
+  confirmation: z.string().trim().max(180).optional(),
 });
 
 export const liveTimelineUpdateInput = z.object({
@@ -205,7 +206,8 @@ export async function getPublicLiveEvent(
     .limit(1);
   if (!event) return null;
 
-  const publishedRows = await getDb()
+  // The newest 500, oldest first, so a long event never stops showing new updates.
+  const publishedRows = (await getDb()
     .select()
     .from(liveEventUpdates)
     .where(
@@ -214,8 +216,8 @@ export async function getPublicLiveEvent(
         eq(liveEventUpdates.status, "published"),
       ),
     )
-    .orderBy(asc(liveEventUpdates.publishedAt), asc(liveEventUpdates.createdAt))
-    .limit(500);
+    .orderBy(desc(liveEventUpdates.publishedAt), desc(liveEventUpdates.createdAt))
+    .limit(500)).reverse();
   const changedRows = options?.after
     ? await getDb()
         .select()
