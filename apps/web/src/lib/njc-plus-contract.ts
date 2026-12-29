@@ -79,6 +79,10 @@ export const reservedPremiumSlugs = [
 const optionalUrl = z.url().or(z.literal("")).nullable().optional().transform((value) => value || null);
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional().transform((value) => value || null);
 
+/** Media still held privately is addressed through Studio. It can be saved, never published. */
+const privateStudioMedia = /^\/api\/v1\/studio\/media\/[0-9a-f-]{36}\/content$/;
+const mediaAddress = z.url().or(z.literal("")).or(z.string().regex(privateStudioMedia));
+
 export const premiumPresentationInput = z.object({
   titleLogoUrl: optionalUrl,
   titleLogoAlt: optionalText(160),
@@ -116,6 +120,7 @@ export function premiumPublishProblems(value: {
       problems.push({ path: "mediaUrl", message: "Published audio and video require a media source" });
     }
   }
+  if (value.mediaUrl && privateStudioMedia.test(value.mediaUrl)) problems.push({ path: "mediaUrl", message: "The media file is still private. Choose a public release file before publishing" });
   if (value.imageUrl && !value.imageAlt?.trim()) problems.push({ path: "imageAlt", message: "Lead media requires accessible alternative text" });
   return problems;
 }
@@ -136,7 +141,7 @@ export const premiumContentInput = z.object({
   imageUrl: z.url().or(z.literal("")).nullable().optional(),
   imageAlt: z.string().trim().max(240).nullable().optional(),
   mediaAssetId: z.uuid().nullable().optional(),
-  mediaUrl: z.url().or(z.literal("")).nullable().optional(),
+  mediaUrl: mediaAddress.nullable().optional(),
   mediaMimeType: z.string().trim().max(100).nullable().optional(),
   captionsUrl: z.url().or(z.literal("")).nullable().optional(),
   transcript: z.string().max(500_000).nullable().optional(),
@@ -189,6 +194,10 @@ const audioKinds = new Set(["audio", "podcast", "podcast_episode"]);
 export function premiumKindLabel(kind: string) {
   if (kind === "podcast_episode") return "Podcast episode";
   return kind.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+export function premiumStatusLabel(status: string) {
+  return { draft: "Draft", review: "In review", approved: "Approved", scheduled: "Scheduled", published: "Published", unpublished: "Taken down", archived: "Archived" }[status] ?? status;
 }
 
 export function premiumKindFormat(kind: string) {

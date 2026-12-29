@@ -15,15 +15,15 @@ export function NjcPlusLogo() {
   return <Image src={njcPlusAssets.primaryDark} width={176} height={50} alt="NJC+" priority unoptimized />;
 }
 
-export async function NjcPlusHeader({ studioPreview = false, surface = "njc-plus" }: { studioPreview?: boolean; surface?: "njc-plus" | "courier-cut" }) {
+export async function NjcPlusHeader({ studioPreview = false, surface = "njc-plus", as }: { studioPreview?: boolean; surface?: "njc-plus" | "courier-cut"; /** Shows the navigation someone with these features would see. */ as?: readonly string[] }) {
   const [storedFlags, betaGrant, account] = await Promise.all([
     getNjcPlusFlags(),
     studioPreview ? null : getActiveBetaTesterGrant(),
     studioPreview ? null : getAccountIdentity(),
   ]);
   const flags = new Map<string, boolean>(storedFlags.map((flag) => [flag.key, flag.effective]));
-  const visible = (key: string) => studioPreview || flags.get(key) === true || betaGrant?.featureKeys.includes(key) === true;
-  const hasCourierCut = studioPreview || (account && visible("njc_plus_preview_club") ? (await listAccountPreviews(account.clerkId)).length > 0 : false);
+  const visible = (key: string) => studioPreview || as?.includes(key) || flags.get(key) === true || betaGrant?.featureKeys.includes(key) === true;
+  const hasCourierCut = as ? false : studioPreview || (account && visible("njc_plus_preview_club") ? (await listAccountPreviews(account.clerkId)).length > 0 : false);
   const courierCut = surface === "courier-cut";
   const accountHref = courierCut ? `${njcPlusOrigin}/account` : "/plus/account";
   const link = (path: string) => plusHref(path, studioPreview);

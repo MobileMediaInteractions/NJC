@@ -26,7 +26,7 @@ export type BetaOverview = {
 };
 
 /** Names for account ids. An account deleted from Clerk still has history here. */
-async function loadPeople(ids: string[]) {
+export async function loadPeople(ids: string[]) {
   const wanted = [...new Set(ids.filter(Boolean))];
   const people = new Map<string, BetaPerson>(wanted.map((id) => [id, { id, name: "Unknown account", email: null }]));
   try {

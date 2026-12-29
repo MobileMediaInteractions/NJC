@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { PreviewFrame } from "@/components/studio/preview-frame";
 import { StoryPicker } from "@/components/studio/story-picker";
 import type { V3HomepageModuleKey, V3LeadArrangement, V3Presentation } from "@/lib/site-settings";
 import { toLocalDateTimeInput } from "@/lib/local-datetime";
@@ -146,7 +147,7 @@ export function HomepageComposer({ initial, revision: initialRevision, titles: i
           <label>Preview at <input type="datetime-local" value={at} onChange={(event) => setAt(event.target.value)} /></label>
           {at ? <button type="button" onClick={() => setAt("")}>Now</button> : null}
         </div>
-        <PreviewFrame src={`${previewPath}?draft=${encodeURIComponent(frame.draft)}${frame.at ? `&at=${encodeURIComponent(new Date(frame.at).toISOString())}` : ""}`} width={width} />
+        <PreviewFrame title="Homepage preview" src={`${previewPath}?draft=${encodeURIComponent(frame.draft)}${frame.at ? `&at=${encodeURIComponent(new Date(frame.at).toISOString())}` : ""}`} width={width} />
         <div className="composer__save">
           <label className="desk-field"><span className="sr-only">What changed</span><input value={note} maxLength={200} placeholder="What changed? Optional" onChange={(event) => setNote(event.target.value)} /></label>
           <Button variant="outline" disabled={!dirty} onClick={() => change(saved)}>Undo changes</Button>
@@ -156,20 +157,6 @@ export function HomepageComposer({ initial, revision: initialRevision, titles: i
       </div>
     </div>
   );
-}
-
-function PreviewFrame({ src, width }: { src: string; width: "desktop" | "phone" }) {
-  const [box, setBox] = useState<HTMLDivElement | null>(null);
-  const [size, setSize] = useState({ width: 900, height: 700 });
-  useEffect(() => {
-    if (!box) return;
-    const observer = new ResizeObserver(([entry]) => entry && setSize({ width: entry.contentRect.width, height: entry.contentRect.height }));
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, [box]);
-  const target = width === "desktop" ? 1360 : 390;
-  const scale = Math.min(1, size.width / target);
-  return <div ref={setBox} className="composer__frame"><iframe title="Homepage preview" src={src} style={{ width: target, height: size.height / scale, transform: `scale(${scale})`, marginLeft: Math.max(0, (size.width - target * scale) / 2) }} /></div>;
 }
 
 function Order({ index, total, name, canRemove = true, onMove, onRemove }: { index: number; total: number; name: string; canRemove?: boolean; onMove: (by: number) => void; onRemove: () => void }) {

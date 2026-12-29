@@ -112,28 +112,32 @@ export async function POST(request: Request) {
       const [content] = await getDb().select({ id: premiumContent.id }).from(premiumContent).where(eq(premiumContent.id, value.scopeId)).limit(1);
       if (!content) return NextResponse.json({ error: { code: "invalid_scope", message: "That NJC+ content record does not exist" } }, { status: 400 });
     }
-    const [record] = await getDb().insert(premiumEntitlements).values({
-      userClerkId: value.userClerkId,
-      scopeType: value.scopeType,
-      scopeId: value.scopeId,
-      sourceType: value.sourceType,
-      startsAt: value.startsAt ? new Date(value.startsAt) : new Date(),
-      endsAt: value.endsAt ? new Date(value.endsAt) : null,
-      metadata: { reason: value.reason, grantedBy: viewer.id },
-    }).returning();
-    if (value.scopeType !== "content") {
-      await getDb().update(premiumBetaTesterGrants).set({
-        status: "converted",
-        revokedAt: new Date(),
-        revokedByClerkId: viewer.id,
-        updatedAt: new Date(),
-        metadata: { convertedTo: value.sourceType, conversionReason: value.reason },
-      }).where(and(
-        eq(premiumBetaTesterGrants.userClerkId, value.userClerkId),
-        inArray(premiumBetaTesterGrants.status, ["active", "paused"]),
-      ));
-    }
-    await writePremiumAudit({ request, actorClerkId: viewer.id, action: "access.granted", targetType: "entitlement", targetId: record.id, reason: value.reason, metadata: { userClerkId: value.userClerkId, scopeType: value.scopeType, scopeId: value.scopeId } });
+    // The grant, the end of any beta place and the audit entry stand or fall together.
+    const record = await getDb().transaction(async (tx) => {
+      const [created] = await tx.insert(premiumEntitlements).values({
+        userClerkId: value.userClerkId,
+        scopeType: value.scopeType,
+        scopeId: value.scopeId,
+        sourceType: value.sourceType,
+        startsAt: value.startsAt ? new Date(value.startsAt) : new Date(),
+        endsAt: value.endsAt ? new Date(value.endsAt) : null,
+        metadata: { reason: value.reason, grantedBy: viewer.id },
+      }).returning();
+      if (value.scopeType !== "content") {
+        await tx.update(premiumBetaTesterGrants).set({
+          status: "converted",
+          revokedAt: new Date(),
+          revokedByClerkId: viewer.id,
+          updatedAt: new Date(),
+          metadata: { convertedTo: value.sourceType, conversionReason: value.reason },
+        }).where(and(
+          eq(premiumBetaTesterGrants.userClerkId, value.userClerkId),
+          inArray(premiumBetaTesterGrants.status, ["active", "paused"]),
+        ));
+      }
+      await writePremiumAudit({ tx, request, actorClerkId: viewer.id, action: "access.granted", targetType: "entitlement", targetId: created!.id, reason: value.reason, metadata: { userClerkId: value.userClerkId, scopeType: value.scopeType, scopeId: value.scopeId } });
+      return created!;
+    });
     return NextResponse.json({ data: record, meta: { apiVersion: "1" } }, { status: 201 });
   }
   if (value.action === "credit_transaction") {

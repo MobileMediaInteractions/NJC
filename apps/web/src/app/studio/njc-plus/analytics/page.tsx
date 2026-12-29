@@ -1,56 +1,73 @@
-import { count, desc, like, sql } from "drizzle-orm";
-import { Activity, CheckCircle2, Eye, Play } from "lucide-react";
+import { and, count, countDistinct, desc, eq, gte, isNotNull, like, or, sql } from "drizzle-orm";
+import Link from "next/link";
 import { getDb, hasDatabase } from "@harborline/backend/db";
-import {
-  analyticsDailyViews,
-  premiumContent,
-  premiumPlaybackProgress,
-} from "@harborline/backend/schema";
-import { NjcPlusStudioHeading } from "@/components/studio/njc-plus-nav";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { analyticsDailyViews, premiumContent, premiumPlaybackProgress, premiumWatchlist } from "@harborline/backend/schema";
+import { getStudioUser } from "@/lib/auth";
+import { plusKindName } from "@/lib/njc-plus-item";
+
+export const metadata = { title: "NJC+ analytics" };
+
+const number = new Intl.NumberFormat("en-US");
 
 export default async function NjcPlusAnalyticsPage() {
-  const metrics = await loadMetrics();
-  return <><NjcPlusStudioHeading eyebrow="Premium intelligence" title="NJC+ analytics" description="First-party NJC+ traffic and authenticated playback progress. No demo events or third-party audience profiles are created." />
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <Metric icon={<Eye />} label="NJC+ page views" value={metrics.views} detail="All consented /plus routes" />
-      <Metric icon={<Play />} label="Playback records" value={metrics.plays} detail="Signed-in watch and listen progress" />
-      <Metric icon={<CheckCircle2 />} label="Completed media" value={metrics.completions} detail="Progress greater than the completion threshold" />
-      <Metric icon={<Activity />} label="Active productions" value={metrics.content} detail="All non-archived NJC+ records" />
-    </div>
-    <Card className="mt-6"><CardHeader><CardTitle>Most engaged programming</CardTitle><CardDescription>Ranked by unique account/content progress records. Page traffic continues to appear in the shared Studio analytics archive.</CardDescription></CardHeader><CardContent className="p-0">{metrics.top.length ? <div className="divide-y">{metrics.top.map((item, index) => <div className="grid grid-cols-[2rem_1fr_auto] gap-3 p-5" key={item.id}><span className="font-mono text-muted-foreground">{index + 1}</span><div><strong>{item.title}</strong><p className="mt-1 text-xs capitalize text-muted-foreground">{item.kind.replaceAll("_", " ")} · /plus/{item.slug}</p></div><span className="font-mono">{Number(item.plays).toLocaleString()} plays</span></div>)}</div> : <div className="py-20 text-center"><p className="font-semibold">No playback activity yet</p><p className="mt-1 text-sm text-muted-foreground">Metrics begin only after the parent release flag is enabled and signed-in members play real content.</p></div>}</CardContent></Card>
-  </>;
+  const viewer = await getStudioUser();
+  if (!viewer) return null;
+  const data = hasDatabase() ? await load() : null;
+  return (
+    <>
+      <div className="desk-head"><div><h1>Analytics</h1><p>What signed-in people have opened, finished and saved. Page visits count only readers who allowed measurement.</p></div></div>
+      {!data ? <p className="desk-notice" data-tone="error">The NJC+ library could not be reached.</p> : (
+        <>
+          <dl className="desk-facts">
+            <div><dt>People who started something</dt><dd>{number.format(data.people)}</dd></div>
+            <div><dt>In the last 28 days</dt><dd>{number.format(data.recentPeople)}</dd></div>
+            <div><dt>Titles started</dt><dd>{number.format(data.starts)}</dd></div>
+            <div><dt>Finished</dt><dd>{data.finished ? `${number.format(data.finished)}, ${Math.round(data.finished / data.starts * 100)}%` : "0"}</dd></div>
+            <div><dt>Page visits, 28 days</dt><dd>{number.format(data.views)}</dd></div>
+          </dl>
+          <section className="desk-section">
+            <header><h2>By title</h2></header>
+            {data.titles.length ? (
+              <div className="queue"><div className="queue__table"><table>
+                <thead><tr><th scope="col">Title</th><th scope="col">Started by</th><th scope="col">Finished by</th><th scope="col">Typically reach</th><th scope="col">On a My List</th></tr></thead>
+                <tbody>{data.titles.map((title) => (
+                  <tr key={title.id}>
+                    <td><Link href={`/studio/njc-plus/content/${title.id}`}>{title.title}</Link><small>{plusKindName(title.kind)}</small></td>
+                    <td>{number.format(title.starts)}</td><td>{number.format(title.finished)}</td><td>{title.reach === null ? "" : `${title.reach}%`}</td><td>{number.format(title.saves)}</td>
+                  </tr>
+                ))}</tbody>
+              </table></div></div>
+            ) : <p className="desk-none">Nobody has started a title yet. Figures appear once testers or members begin watching and listening.</p>}
+          </section>
+        </>
+      )}
+    </>
+  );
 }
 
-async function loadMetrics() {
-  if (!hasDatabase()) return { views: 0, plays: 0, completions: 0, content: 0, top: [] as Array<{ id: string; title: string; slug: string; kind: string; plays: number }> };
+async function load() {
   const db = getDb();
-  const [[viewRow], [playRow], [completionRow], [contentRow], top] = await Promise.all([
-    db.select({ value: sql<number>`coalesce(sum(${analyticsDailyViews.views}), 0)::int` }).from(analyticsDailyViews).where(like(analyticsDailyViews.pathname, "/plus%")),
-    db.select({ value: count() }).from(premiumPlaybackProgress),
-    db.select({ value: count() }).from(premiumPlaybackProgress).where(sql`${premiumPlaybackProgress.completed} = true`),
-    db.select({ value: count() }).from(premiumContent).where(sql`${premiumContent.status} <> 'archived'`),
+  const since = new Date(Date.now() - 28 * 86_400_000);
+  const progress = premiumPlaybackProgress;
+  const [[people], [recent], [totals], [views], plays, saves] = await Promise.all([
+    db.select({ value: countDistinct(progress.userClerkId) }).from(progress),
+    db.select({ value: countDistinct(progress.userClerkId) }).from(progress).where(gte(progress.updatedAt, since)),
+    db.select({ starts: count(), finished: sql<number>`count(*) filter (where ${progress.completed})::int` }).from(progress),
+    db.select({ value: sql<number>`coalesce(sum(${analyticsDailyViews.views}), 0)::int` }).from(analyticsDailyViews)
+      .where(and(gte(analyticsDailyViews.day, since.toISOString().slice(0, 10)), or(eq(analyticsDailyViews.pathname, "/plus"), like(analyticsDailyViews.pathname, "/plus/%")))),
     db.select({
-      id: premiumContent.id,
-      title: premiumContent.title,
-      slug: premiumContent.slug,
-      kind: premiumContent.kind,
-      plays: count(premiumPlaybackProgress.id),
-    }).from(premiumContent)
-      .leftJoin(premiumPlaybackProgress, sql`${premiumPlaybackProgress.contentId} = ${premiumContent.id}`)
-      .groupBy(premiumContent.id, premiumContent.title, premiumContent.slug, premiumContent.kind)
-      .orderBy(desc(count(premiumPlaybackProgress.id)))
-      .limit(50),
+      id: premiumContent.id, title: premiumContent.title, kind: premiumContent.kind, starts: count(), finished: sql<number>`count(*) filter (where ${progress.completed})::int`,
+      reach: sql<number | null>`round(100 * percentile_cont(0.5) within group (order by case when ${progress.completed} then 1 else least(1, ${progress.positionMs}::float / nullif(${progress.durationMs}, 0)) end))::int`,
+    }).from(progress).innerJoin(premiumContent, eq(premiumContent.id, progress.contentId)).where(isNotNull(progress.contentId)).groupBy(premiumContent.id).orderBy(desc(count())).limit(50),
+    db.select({ id: premiumWatchlist.contentId, title: premiumContent.title, kind: premiumContent.kind, value: count() }).from(premiumWatchlist).innerJoin(premiumContent, eq(premiumContent.id, premiumWatchlist.contentId)).groupBy(premiumWatchlist.contentId, premiumContent.id).orderBy(desc(count())).limit(200),
   ]);
+  const saved = new Map(saves.map((row) => [row.id, Number(row.value)]));
+  const started = new Set(plays.map((row) => row.id));
   return {
-    views: Number(viewRow?.value ?? 0),
-    plays: Number(playRow?.value ?? 0),
-    completions: Number(completionRow?.value ?? 0),
-    content: Number(contentRow?.value ?? 0),
-    top: top.filter((item) => Number(item.plays) > 0).map((item) => ({ ...item, plays: Number(item.plays) })),
+    people: Number(people?.value ?? 0), recentPeople: Number(recent?.value ?? 0), starts: Number(totals?.starts ?? 0), finished: Number(totals?.finished ?? 0), views: Number(views?.value ?? 0),
+    titles: [
+      ...plays.map((row) => ({ id: row.id, title: row.title, kind: row.kind, starts: Number(row.starts), finished: Number(row.finished), reach: row.reach === null ? null : Number(row.reach), saves: saved.get(row.id) ?? 0 })),
+      ...saves.filter((row) => !started.has(row.id)).slice(0, 20).map((row) => ({ id: row.id, title: row.title, kind: row.kind, starts: 0, finished: 0, reach: null, saves: Number(row.value) })),
+    ],
   };
-}
-
-function Metric({ icon, label, value, detail }: { icon: React.ReactNode; label: string; value: number; detail: string }) {
-  return <Card><CardContent className="p-5"><span className="text-primary [&_svg]:size-5">{icon}</span><p className="mt-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</p><p className="mt-1 text-3xl font-bold">{value.toLocaleString()}</p><p className="mt-1 text-xs text-muted-foreground">{detail}</p></CardContent></Card>;
 }

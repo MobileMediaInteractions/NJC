@@ -1,27 +1,36 @@
-import { count, desc, eq } from "drizzle-orm";
+import { countDistinct, desc, eq } from "drizzle-orm";
 import Link from "next/link";
-import { Eye, MessageSquareText, UsersRound } from "lucide-react";
-import { notFound } from "next/navigation";
 import { getDb, hasDatabase } from "@harborline/backend/db";
 import { premiumContent, premiumPreviewConfigurations, premiumPreviewInvitations, premiumPreviewResponses } from "@harborline/backend/schema";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { NjcPlusStudioHeading } from "@/components/studio/njc-plus-nav";
 import { getStudioUser } from "@/lib/auth";
+import { premiumStatusLabel } from "@/lib/njc-plus-contract";
+import { plusKindName } from "@/lib/njc-plus-item";
+import { canPublishStory } from "@/lib/story-workflow";
+
+export const metadata = { title: "The Courier Cut" };
 
 export default async function CourierCutPage() {
   const viewer = await getStudioUser();
-  if (!viewer || !["admin", "editor", "producer"].includes(viewer.role)) notFound();
+  if (!viewer) return null;
+  if (!canPublishStory(viewer.role)) return <div className="desk-head"><div><h1>The Courier Cut</h1><p>Only people who can publish can run private screenings.</p></div></div>;
   const rows = hasDatabase() ? await getDb().select({
-    configuration: premiumPreviewConfigurations,
-    content: premiumContent,
-    invitations: count(premiumPreviewInvitations.id),
-    feedback: count(premiumPreviewResponses.id),
+    id: premiumContent.id, title: premiumContent.title, kind: premiumContent.kind, status: premiumContent.status, enabled: premiumPreviewConfigurations.enabled,
+    // Distinct, because joining both tables repeats each invitation once per response.
+    invited: countDistinct(premiumPreviewInvitations.id), answered: countDistinct(premiumPreviewResponses.id),
   }).from(premiumPreviewConfigurations)
     .innerJoin(premiumContent, eq(premiumContent.id, premiumPreviewConfigurations.contentId))
     .leftJoin(premiumPreviewInvitations, eq(premiumPreviewInvitations.previewId, premiumPreviewConfigurations.id))
     .leftJoin(premiumPreviewResponses, eq(premiumPreviewResponses.invitationId, premiumPreviewInvitations.id))
-    .groupBy(premiumPreviewConfigurations.id, premiumContent.id)
-    .orderBy(desc(premiumPreviewConfigurations.updatedAt)) : [];
-  return <><NjcPlusStudioHeading eyebrow="Early access review" title="The Courier Cut" description="Private unreleased productions, invited viewers, viewing state and feedback in one server-authorized workspace." /><div className="grid gap-4 md:grid-cols-3"><Metric icon={<Eye />} label="Configured cuts" value={rows.length} /><Metric icon={<UsersRound />} label="Invitations" value={rows.reduce((sum, row) => sum + Number(row.invitations), 0)} /><Metric icon={<MessageSquareText />} label="Responses" value={rows.reduce((sum, row) => sum + Number(row.feedback), 0)} /></div><Card className="mt-6"><CardHeader><CardTitle>Courier Cut productions</CardTitle><CardDescription>Open a production to manage its source timeline, global-intro inheritance, invitations and survey.</CardDescription></CardHeader><CardContent>{rows.length ? <div className="divide-y">{rows.map((row) => <Link key={row.configuration.id} href={`/studio/njc-plus/content/${row.content.id}`} className="grid gap-2 py-4 hover:text-primary md:grid-cols-[1fr_auto]"><div><p className="font-semibold">{row.content.title}</p><p className="text-xs capitalize text-muted-foreground">{row.content.kind.replaceAll("_", " ")} · {row.content.status} · {row.configuration.enabled ? "Accepting authorized viewers" : "Disabled"}</p></div><p className="text-xs text-muted-foreground">{Number(row.invitations)} invited · {Number(row.feedback)} responded</p></Link>)}</div> : <div className="py-12 text-center"><UsersRound className="mx-auto text-muted-foreground" /><h2 className="mt-3 font-semibold">No Courier Cut productions</h2><p className="text-sm text-muted-foreground">Create or open NJC+ content, then enable The Courier Cut.</p></div>}</CardContent></Card></>;
+    .groupBy(premiumPreviewConfigurations.id, premiumContent.id).orderBy(desc(premiumPreviewConfigurations.updatedAt)) : [];
+  return (
+    <>
+      <div className="desk-head"><div><h1>The Courier Cut</h1><p>Private early screenings. Set one up from a video title’s page, then invite people and read what they thought.</p></div></div>
+      {rows.length ? (
+        <div className="queue"><div className="queue__table"><table>
+          <thead><tr><th scope="col">Title</th><th scope="col">Screening</th><th scope="col">Invited</th><th scope="col">Answered</th></tr></thead>
+          <tbody>{rows.map((row) => <tr key={row.id}><td><Link href={`/studio/njc-plus/content/${row.id}#courier-cut`}>{row.title}</Link><small>{plusKindName(row.kind)}, {premiumStatusLabel(row.status).toLowerCase()}</small></td><td>{row.enabled ? "Open" : "Closed"}</td><td>{Number(row.invited)}</td><td>{Number(row.answered)}</td></tr>)}</tbody>
+        </table></div></div>
+      ) : <p className="desk-none">No screenings have been set up.</p>}
+    </>
+  );
 }
-function Metric({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) { return <Card><CardContent className="p-5"><span className="text-primary [&_svg]:size-5">{icon}</span><p className="mt-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</p><p className="mt-1 text-3xl font-bold">{value}</p></CardContent></Card>; }
