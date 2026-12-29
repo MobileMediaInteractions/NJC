@@ -9,7 +9,9 @@ type Context = { params: Promise<{ game: string; edition: string }> };
 
 export async function POST(request: Request, { params }: Context) {
   if (!sameSite(request)) return failure("forbidden", "Share from the Courier’s own site.", 403);
-  const allowed = await limitAction({ name: "game-result", max: 30, window: "1 h" }, requestAddress(request));
+  // Counted by network address, which a whole school or office can share.
+  const allowed = await limitAction({ name: "game-result", max: 300, window: "1 h" }, requestAddress(request));
+  if (!allowed.ok && allowed.reason === "unavailable") return failure("unavailable", "Result pages can’t be made right now. You can still share the picture.", 503);
   if (!allowed.ok) return failure("slow_down", "That’s a lot of result pages. Try again later, or share the picture instead.", 429);
   try {
     const found = await loadEdition(params);

@@ -20,7 +20,7 @@ export function SiteFooterV3({ publication, features, staffPageEnabled = false, 
           {groups.map((group) => (
             <div key={group.title}>
               <h2>{group.title}</h2>
-              <ul>{group.links.map(([label, href]) => <li key={href}><Link href={href}>{label}</Link></li>)}</ul>
+              <ul>{group.links.map(([label, href]) => <li key={href}>{href === "/developers" ? <a href={href}>{label}</a> /* Moves to the API address, so it can’t be loaded in place. */ : <Link href={href}>{label}</Link>}</li>)}</ul>
             </div>
           ))}
         </nav>
