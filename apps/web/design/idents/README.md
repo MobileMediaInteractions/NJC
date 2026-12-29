@@ -1,6 +1,7 @@
 # Idents
 
-Three openers for original content, 1920 x 1080 at 30 frames a second with stereo sound.
+Three openers for original content in cinema scope, 2.39:1 at 24 frames a second with stereo sound.
+The masters are 4096 x 1716. The site plays 2048 x 858 copies, which start quickly on phones.
 
 | File | Seconds | Picture | Place in Studio |
 | --- | --- | --- | --- |
@@ -14,10 +15,12 @@ They share one theme: A, E, D for N, J, C, over B flat, C and D major. NJC+ adds
 from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), public domain (CC0 1.0), so no
 credit or fee is required. Letters use Newsreader and Archivo, both under the SIL Open Font License.
 
-**Files.** Finished films are in `apps/cdn/public/assets/idents/v1`. Published files are cached for a year,
-so a change goes in `v2`, never over `v1`.
+**Files.** The site's copies are in `apps/cdn/public/assets/idents/v2`; `v1` holds the first 16:9 versions.
+Published files are cached for a year, so a change goes in `v3`, never over these. The 4K masters are too
+large for the repository and are kept on the project drive, in `NJC Intros`.
 
 **Making them again.** The samples (about 700 MB) are not in the repository. In a working folder, get the
 library's file list as `tree.json` from the GitHub API, run `fetch.py` and download `urls.txt` with curl.
-Put the fonts in `fonts/`, install `ffmpeg-static`, then run `score.py` for the music and
-`movie.sh <film> <name> <frames>` for the picture (221, 235 and 331 frames).
+Put the fonts in `fonts/`, install `ffmpeg-static`, set `PW` to a folder with
+Playwright installed, then run `score.py` for the music and
+`movie.sh <film> <name> <frames>` for the picture (177, 188 and 265 frames).
