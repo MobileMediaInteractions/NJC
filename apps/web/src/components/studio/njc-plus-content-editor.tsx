@@ -43,9 +43,9 @@ const fieldNames: Record<string, string> = {
 };
 const blank: Form = { ...premiumContentInput.parse({ kind: "film", slug: "new", title: "New title" }), slug: "", title: "", presentation: emptyLook(), announced: false };
 
-export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, options, platformIntro, episodes = [], history = [], storyTitles = {} }: {
+export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, options, platformIntro, episodes = [], companions = [], history = [], storyTitles = {} }: {
   initial?: PremiumContentRecord; start?: TitleStart; canPublish: boolean; canArchive: boolean; options: NjcPlusEditorOptions; platformIntro?: PlatformIntroPresentation | null;
-  episodes?: TitleChild[]; history?: TitleVersion[]; storyTitles?: Record<string, string>;
+  episodes?: TitleChild[]; companions?: Array<{ id: string; title: string; detail: string }>; history?: TitleVersion[]; storyTitles?: Record<string, string>;
 }) {
   const router = useRouter();
   const draftKey = `njc-plus-title-${initial?.id ?? "new"}`;
@@ -189,6 +189,7 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
           {form.kind === "clip" ? <Field label="What it is" hint="Trailers and teasers are listed first on the title’s page. Everything else is under More."><select value={form.presentation.extraType ?? ""} onChange={(event) => look({ extraType: (event.target.value || null) as Look["extraType"] })}><option value="">Extra</option>{premiumExtraTypes.map((type) => <option key={type} value={type}>{premiumExtraNames[type]}</option>)}</select></Field> : <>
           <div className="desk-field is-wide"><span>Main trailer</span><UrlAssetPicker label="Trailer" options={videos} url={form.presentation.trailerUrl} placeholder="No trailer" onPick={(trailerUrl) => look({ trailerUrl, ...(trailerUrl ? {} : { trailerPosterUrl: null, trailerCaptionsUrl: null }) })} /><small>Plays from the button at the top of the page. Left empty, the newest trailer below is used. Anyone who can open the page can play trailers, even without access to the title.</small></div>
           {form.presentation.trailerUrl ? <><div className="desk-field"><span>Picture before it plays</span><UrlAssetPicker label="Trailer picture" options={images} url={form.presentation.trailerPosterUrl} placeholder="Use the backdrop" onPick={(trailerPosterUrl) => look({ trailerPosterUrl })} /></div><Field label="Captions file address"><input type="url" value={form.presentation.trailerCaptionsUrl ?? ""} placeholder="https://" onChange={(event) => look({ trailerCaptionsUrl: event.target.value || null })} /></Field></> : null}
+          <div className="desk-field is-wide"><span>Preview on hover</span><UrlAssetPicker label="Preview on hover" options={videos} url={form.presentation.previewUrl} placeholder="Use the trailer" onPick={(previewUrl) => look({ previewUrl })} /><small>Plays silently in the title’s box after someone rests on it for a second. A clip of about 10 seconds and a few megabytes is best. YouTube trailers can’t be used here.</small></div>
           {!["collection", "topic"].includes(form.kind) ? <div className="is-wide"><TitleExtras parent={initial ? { id: initial.id, slug: saved.slug, title: saved.title, imageUrl: saved.imageUrl ?? null, imageAlt: saved.imageAlt ?? null } : undefined} canPublish={canPublish} extras={episodes.filter((item) => item.kind === "clip").map((item) => ({ id: item.id, title: item.title, status: item.status, type: item.extraType ?? null }))} /></div> : null}
           </>}
         </Part>
@@ -206,6 +207,10 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
         </Part>
 
         <Part id="connections" title="Connections" plain>
+          {form.kind !== "clip" ? <><h3>Companion to</h3><p className="desk-none">The film, series or reporting this goes with, such as the film a soundtrack is from. Each page links to the other.</p>
+            {form.presentation.companionToIds.length ? <TitleOrder ids={form.presentation.companionToIds} options={options.content} onChange={(companionToIds) => look({ companionToIds })} /> : null}
+            <TitlePicker label="Choose what this goes with" options={options.content} exclude={form.presentation.companionToIds} onPick={(id) => look({ companionToIds: [...form.presentation.companionToIds, id] })} /></> : null}
+          {companions.length ? <><h3>Companion pieces</h3><ol className="desk-list">{companions.map((piece) => <li key={piece.id}><strong><Link href={`/studio/njc-plus/content/${piece.id}`}>{piece.title}</Link></strong><span>{piece.detail}</span></li>)}</ol></> : null}
           {!gathers ? <><h3>Related titles</h3>{form.relatedIds.length ? <TitleOrder ids={form.relatedIds} options={options.content} onChange={(relatedIds) => patch({ relatedIds })} /> : null}<TitlePicker label="Add a related title" options={options.content} exclude={form.relatedIds} onPick={(id) => patch({ relatedIds: [...form.relatedIds, id] })} /></> : null}
           <h3>Courier reporting</h3>
           {form.presentation.storyIds.length ? <TitleOrder ids={form.presentation.storyIds} options={Object.entries(stories).map(([value, label]) => ({ value, label }))} onChange={(storyIds) => look({ storyIds })} /> : null}
@@ -337,7 +342,7 @@ function PeopleRows({ label, rolePlaceholder, people, onChange }: { label: strin
 function when(value: string) { return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)); }
 function text(value: unknown) { return typeof value === "string" && value ? value : null; }
 function slugify(value: string) { return value.toLowerCase().trim().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 180).replace(/-$/, ""); }
-function emptyLook(): Look { return { titleLogoUrl: null, titleLogoAlt: null, backdropUrl: null, backdropAlt: null, posterUrl: null, posterAlt: null, trailerUrl: null, trailerPosterUrl: null, trailerCaptionsUrl: null, credits: [], contentNotes: null, language: null, audioDescription: false, signLanguage: false, specialReport: false, releaseNote: null, storyIds: [], extraType: null }; }
+function emptyLook(): Look { return { titleLogoUrl: null, titleLogoAlt: null, backdropUrl: null, backdropAlt: null, posterUrl: null, posterAlt: null, trailerUrl: null, trailerPosterUrl: null, trailerCaptionsUrl: null, previewUrl: null, credits: [], contentNotes: null, language: null, audioDescription: false, signLanguage: false, specialReport: false, releaseNote: null, storyIds: [], companionToIds: [], extraType: null }; }
 /** Every stored field is carried through, including people's roles, so saving never drops what this screen does not show. */
 function fromRecord(record: PremiumContentRecord): Form {
   const known = Object.fromEntries(Object.keys(premiumContentInput.shape).map((key) => [key, (record as Record<string, unknown>)[key]])) as unknown as Form;

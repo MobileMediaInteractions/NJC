@@ -50,7 +50,7 @@ export function pageMetadata(id: SocialPageId, extra: Partial<SocialInput> = {})
 export const plusPages = {
   home: ["", "NJC+", "Films, shows, audio and reporting from The New Jersey Courier."], watch: ["/watch", "Watch", "Documentaries, films and shows on NJC+."], listen: ["/listen", "Listen", "Podcasts and audio on NJC+."], live: ["/live", "Live", "Live programming on NJC+."],
   shows: ["/shows", "Shows", "Shows and series on NJC+."], films: ["/films", "Films", "Films on NJC+."], documentaries: ["/documentaries", "Documentaries", "Documentaries on NJC+."], originals: ["/originals", "Originals", "Made by The New Jersey Courier for NJC+."], reporting: ["/reporting", "Reporting", "Investigations and stories on NJC+."],
-  collections: ["/collections", "Collections", "Collections on NJC+."], discover: ["/discover", "Discover", "Find something to watch, hear or read on NJC+."], "coming-soon": ["/coming-soon", "Coming soon", "What’s coming to NJC+."], search: ["/search", "Search", "Search NJC+."], join: ["/join", "Membership", "How to join NJC+ from The New Jersey Courier."],
+  games: ["/games", "Games", "Games are coming to NJC+."], collections: ["/collections", "Collections", "Collections on NJC+."], discover: ["/discover", "Discover", "Find something to watch, hear or read on NJC+."], "coming-soon": ["/coming-soon", "Coming soon", "What’s coming to NJC+."], search: ["/search", "Search", "Search NJC+."], join: ["/join", "Membership", "How to join NJC+ from The New Jersey Courier."],
 } as const;
 export type PlusPageId = keyof typeof plusPages;
 export function plusMetadata(id: PlusPageId, isPublic: boolean): Metadata {

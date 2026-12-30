@@ -7,7 +7,7 @@ import { premiumContent, premiumPlaybackProgress, premiumWatchlist, stories } fr
 import { getOptionalAccountId } from "@/lib/auth";
 import { filterPremiumContentByFlags, getPublishedPremiumContent } from "@/lib/njc-plus";
 import { isUpcomingPremiumContent, type PremiumContentRecord } from "@/lib/njc-plus-contract";
-import { plusItem, type PlusItem, type PlusProgress } from "@/lib/njc-plus-item";
+import { plusCompanions, plusItem, type PlusItem, type PlusProgress } from "@/lib/njc-plus-item";
 
 export type PlusSurface = { studioPreview: boolean; betaFeatureKeys: readonly string[] };
 
@@ -20,6 +20,8 @@ export type PlusCatalog = {
   titles: PlusItem[];
   byId: Map<string, PlusItem>;
   childrenOf: (id: string) => PlusItem[];
+  /** What a title accompanies, and what accompanies it. Includes announced titles. */
+  companionsOf: (item: PlusItem) => { to: PlusItem[]; pieces: PlusItem[] };
 };
 
 const loadAnnounced = cache(async () => {
@@ -42,9 +44,12 @@ export async function loadPlusCatalog(surface: PlusSurface): Promise<PlusCatalog
   }
   const all = visible.map((record) => plusItem(record, children.get(record.id), waiting.has(record.id)));
   const byId = new Map(all.map((item) => [item.id, item]));
+  const known = [...all, ...(await loadComingSoon(surface)).filter((item) => !byId.has(item.id))];
+  for (const item of all) item.companionTo = plusCompanions(item, known).to[0]?.title ?? null;
   return {
     all,
     byId,
+    companionsOf: (item) => plusCompanions(item, known),
     // A trailer for something not out yet belongs on that title's page, not in the listings by itself.
     titles: all.filter((item) => !item.parentId || (!present.has(item.parentId) && !waiting.has(item.parentId))),
     childrenOf: (id) => (children.get(id) ?? [])

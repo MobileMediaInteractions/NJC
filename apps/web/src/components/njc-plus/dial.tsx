@@ -3,6 +3,7 @@
 import Image from "@/components/njc-plus/plus-image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { HoverPreview } from "@/components/njc-plus/hover-preview";
 import { ListButton } from "@/components/njc-plus/list-button";
 import { plusAction, plusFacts, plusHref, type PlusItem } from "@/lib/njc-plus-item";
 
@@ -48,11 +49,12 @@ export function Dial({ items, savedIds, canSave, studioPreview, fallbackArt }: {
   }
 
   return (
-    <section className="dial" aria-label="On NJC+">
+    <section className="dial" aria-label="On NJC+" data-preview="">
       <div className="dial__art" aria-hidden="true">
         {items.map((entry, index) => seen.has(index) || index === tuned + 1 ? (
           <Image key={entry.id} src={entry.backdrop ?? entry.image ?? fallbackArt} alt="" fill sizes="(min-width: 60rem) 72vw, 100vw" priority={index === 0} data-on={index === tuned || undefined} />
         ) : null)}
+        {item.preview ? <HoverPreview key={item.id} src={item.preview} /> : null}
       </div>
       <div className="dial__copy" id="dial-programme" role={items.length > 1 ? "tabpanel" : undefined} aria-labelledby={items.length > 1 ? `dial-${item.id}` : undefined}>
         <PlusTitle item={item} as="h1" key={item.id} />

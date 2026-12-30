@@ -190,6 +190,7 @@ launched premium page.
 | `/plus/watch` | Premium video library |
 | `/plus/listen` | Premium audio library |
 | `/plus/live` | Premium live programming |
+| `/plus/games` | Games, coming soon |
 | `/plus/search` | Premium catalog search |
 | `/plus/join` | Membership selection and checkout handoff |
 | `/plus/join/success` | Verified checkout return |

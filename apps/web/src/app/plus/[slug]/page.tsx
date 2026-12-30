@@ -82,7 +82,9 @@ export default async function PremiumDetail({ params, searchParams }: { params: 
   const trailer = look.trailerUrl ? { src: look.trailerUrl, poster: look.trailerPosterUrl ?? null, captionsUrl: look.trailerCaptionsUrl ?? null }
     : lead?.mediaUrl && (surface.studioPreview || (await resolvePremiumAccess(lead)).allowed) ? { src: lead.mediaUrl, poster: lead.imageUrl, captionsUrl: lead.captionsUrl } : null;
   const members = ["collection", "topic"].includes(record.kind) ? connections.related.flatMap((entry) => catalog.byId.get(entry.id) ?? []) : [];
-  const related = members.length ? [] : connections.related.flatMap((entry) => catalog.byId.get(entry.id) ?? []);
+  const companions = invited ? { to: [], pieces: [] } : catalog.companionsOf(item);
+  const shown = new Set([...companions.to, ...companions.pieces].map((entry) => entry.id));
+  const related = members.length ? [] : connections.related.flatMap((entry) => catalog.byId.get(entry.id) ?? []).filter((entry) => !shown.has(entry.id));
   const parent = record.parentId ? catalog.byId.get(record.parentId) ?? (await loadComingSoon(surface)).find((entry) => entry.id === record.parentId) : undefined;
   const inCollections = catalog.titles.filter((entry) => ["collection", "topic"].includes(entry.kind) && entry.relatedIds.includes(record.id));
   const playable = access.allowed && Boolean(record.mediaUrl) && item.format !== "article" && !item.container;
@@ -121,6 +123,8 @@ export default async function PremiumDetail({ params, searchParams }: { params: 
         {hasCopy ? <article id="read" className="plus-read">{item.format === "article" ? null : <h2>About</h2>}{record.body.filter((paragraph) => paragraph.trim()).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</article> : null}
         <Band title="Trailers" form="row" items={trailers} studioPreview={surface.studioPreview} progress={progress} />
         <Band title="More" form="row" items={more} studioPreview={surface.studioPreview} progress={progress} />
+        <Band title="Companion to" form="row" items={companions.to} studioPreview={surface.studioPreview} progress={progress} />
+        <Band title="Companion pieces" form={companions.pieces.every((entry) => entry.format === "audio") ? "sound" : "row"} items={companions.pieces.map((entry) => ({ ...entry, companionTo: null }))} studioPreview={surface.studioPreview} progress={progress} />
         <Details record={record} allowed={access.allowed} arrives={upcoming ? plusArrival(plusItem(record, [], true)) : null} />
         {stories.length ? <section className="band"><header><h2>From the Courier newsroom</h2></header><ul className="words">{stories.map((story) => <li key={story.id}><h3><Link href={`${getSiteOrigin()}/story/${story.slug}`}>{story.headline}</Link></h3>{story.dek ? <p>{story.dek}</p> : null}</li>)}</ul></section> : null}
         {inCollections.length ? <section className="band"><header><h2>Part of</h2></header><ul className="words">{inCollections.map((entry) => <li key={entry.id}><h3><Link href={link(`/plus/${entry.slug}`)}>{entry.title}</Link></h3>{entry.summary ? <p>{entry.summary}</p> : null}</li>)}</ul></section> : null}

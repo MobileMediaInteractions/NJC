@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { getDb, hasDatabase } from "@harborline/backend/db";
@@ -21,12 +21,14 @@ export default async function EditTitlePage({ params }: { params: Promise<{ id: 
   const id = z.uuid().safeParse((await params).id);
   if (!hasDatabase() || !id.success) notFound();
   const db = getDb();
-  const [[record], options, children, revisions] = await Promise.all([
+  const [[record], options, children, revisions, companions] = await Promise.all([
     db.select().from(premiumContent).where(eq(premiumContent.id, id.data)).limit(1),
     getNjcPlusEditorOptions(id.data),
     db.select({ id: premiumContent.id, title: premiumContent.title, kind: premiumContent.kind, season: premiumContent.seasonNumber, episode: premiumContent.episodeNumber, status: premiumContent.status, presentation: premiumContent.presentation })
       .from(premiumContent).where(eq(premiumContent.parentId, id.data)).orderBy(asc(premiumContent.seasonNumber), asc(premiumContent.episodeNumber), asc(premiumContent.createdAt)),
     db.select().from(premiumContentRevisions).where(eq(premiumContentRevisions.contentId, id.data)).orderBy(desc(premiumContentRevisions.version)).limit(12),
+    db.select({ id: premiumContent.id, title: premiumContent.title, kind: premiumContent.kind, status: premiumContent.status }).from(premiumContent)
+      .where(and(isNull(premiumContent.archivedAt), sql`${premiumContent.presentation}->'companionToIds' @> ${JSON.stringify([id.data])}::jsonb`)).orderBy(asc(premiumContent.createdAt)).limit(50),
   ]);
   if (!record) notFound();
   const platformIntro = await getActivePlatformIntro(record.kind, record.presentation.specialReport || record.isBreaking);
@@ -41,6 +43,7 @@ export default async function EditTitlePage({ params }: { params: Promise<{ id: 
       <div className="desk-head"><div><h1>{record.title}</h1><p>{plusKindName(record.kind)}, last saved {time.format(record.updatedAt)}</p></div></div>
       <NjcPlusContentEditor
         key={record.id} initial={record} canPublish={canPublishStory(viewer.role)} canArchive={["admin", "editor"].includes(viewer.role)} options={options} platformIntro={platformIntro} episodes={children.map(({ presentation, ...child }) => ({ ...child, extraType: presentation.extraType ?? null }))}
+        companions={companions.map((piece) => ({ id: piece.id, title: piece.title, detail: `${plusKindName(piece.kind)}, ${premiumStatusLabel(piece.status).toLowerCase()}` }))}
         storyTitles={Object.fromEntries(connected.map((story) => [story.id, story.headline]))}
         history={revisions.map((revision) => ({ version: revision.version, note: revisionNote(revision.note ?? ""), by: names.get(revision.editorClerkId) ?? "Former colleague", at: time.format(revision.createdAt), record: revision.snapshot }))}
       />

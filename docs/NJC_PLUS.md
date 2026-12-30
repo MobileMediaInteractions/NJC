@@ -69,6 +69,16 @@ Trailers and promos are `clip` titles with a `parentId` and `presentation.extraT
 teasers appear under Trailers, everything else under More. Each is an uploaded file or a YouTube
 address, played from youtube-nocookie.com only after the viewer presses play.
 
+A companion piece, such as a soundtrack or podcast, names the titles it goes with in
+`presentation.companionToIds`. The link is stored once, on the companion, and shown on both pages.
+Titles the viewer cannot see are never named.
+
+Resting on a title's box for a second plays a silent preview inside it: `presentation.previewUrl`, or
+an open trailer that isn't on YouTube. The programme itself is never used. Touch screens, reduced
+motion and data saving keep the still picture.
+
+The Games tab is a coming soon page only. No games exist behind it.
+
 Uploads are capped at 500 MB (public) and 2 GB (private). The free Vercel plan has far less room than
 that in total, so long videos belong on YouTube. Built-in brand films go in `apps/cdn`.
 

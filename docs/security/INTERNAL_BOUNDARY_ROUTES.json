@@ -2,8 +2,8 @@
   "format": "njc-internal-boundary-register-v2",
   "source": "git tracked and pending repository files",
   "counts": {
-    "trackedFiles": 1798,
-    "routeSurfaces": 350,
+    "trackedFiles": 1804,
+    "routeSurfaces": 351,
     "databaseTables": 131,
     "workspaces": 22,
     "todoMarkerFiles": 9,
@@ -2468,6 +2468,15 @@
       "disposition": "retain-public-product"
     },
     {
+      "path": "/plus/games",
+      "kind": "page",
+      "workspace": "apps/web",
+      "file": "apps/web/src/app/plus/games/page.tsx",
+      "classification": "account-external",
+      "auth": "Clerk account plus NJC+ entitlement where required",
+      "disposition": "retain-public-product"
+    },
+    {
       "path": "/plus/history",
       "kind": "page",
       "workspace": "apps/web",
@@ -4560,6 +4569,15 @@
     },
     {
       "file": "apps/cdn/public/assets/twisted-ties/v1/last-call-card.jpg",
+      "owner": "brand-assets",
+      "classification": "public-static",
+      "disposition": "retain-public-no-private-assets",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/cdn/public/assets/twisted-ties/v1/last-call-preview.mp4",
       "owner": "brand-assets",
       "classification": "public-static",
       "disposition": "retain-public-no-private-assets",
@@ -7196,6 +7214,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/drizzle/0056_twisted_ties_preview.sql",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/drizzle/meta/_journal.json",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -7701,6 +7728,15 @@
     },
     {
       "file": "apps/web/drizzle/meta/0055_snapshot.json",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/meta/0056_snapshot.json",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -10418,6 +10454,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/app/plus/games/page.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/app/plus/history/page.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -11822,7 +11867,25 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/components/njc-plus/game-blocks.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/components/njc-plus/history-list.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/njc-plus/hover-preview.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",

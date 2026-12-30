@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { isTrailerExtra, isUpcomingPremiumContent, premiumContentInput } from "../src/lib/njc-plus-contract";
 import { composePlusHome } from "../src/lib/njc-plus-home";
-import { plusArrival, plusFacts, plusItem } from "../src/lib/njc-plus-item";
+import { plusArrival, plusCompanions, plusFacts, plusItem } from "../src/lib/njc-plus-item";
 import { createAnalyser, settle, signalBands, signalSize } from "../src/lib/signal";
 import { uploadProblem } from "../src/lib/studio-upload";
 import { youtubeVideoId } from "../src/lib/youtube";
@@ -33,11 +33,11 @@ test("release wording states a date and New Jersey time, a chosen phrase, or com
 });
 
 test("a coming soon title with a trailer opens the home page when nothing else is out", () => {
-  const item = upcoming({ presentation: { trailerUrl: "https://example.com/t.mp4" } });
-  const home = composePlusHome({ catalog: { all: [], titles: [], byId: new Map(), childrenOf: () => [] }, modules: [], progress: new Map(), comingSoon: [item] });
+  const item = upcoming({ mediaUrl: "https://example.com/film.mp4", mediaMimeType: "video/mp4", presentation: { trailerUrl: "https://example.com/t.mp4" } });
+  const home = composePlusHome({ catalog: { all: [], titles: [], byId: new Map(), childrenOf: () => [], companionsOf: () => ({ to: [], pieces: [] }) }, modules: [], progress: new Map(), comingSoon: [item] });
   assert.deepEqual(home.stations.map((entry) => entry.id), ["f"]);
   assert.deepEqual(home.bands, []);
-  assert.doesNotMatch(JSON.stringify(item), /t\.mp4/);
+  assert.doesNotMatch(JSON.stringify(item), /film\.mp4/);
 });
 
 test("trailers and teasers are trailers; other promotion is not", () => {
@@ -63,4 +63,22 @@ test("the listening visual hears pitch in the right place and silence as nothing
   for (const frequency of [440, 1_000, 4_000]) assert.ok(Math.abs(loudest(frequency) - place(frequency)) <= 1, `${frequency} Hz`);
   assert.ok(measure(new Float32Array(signalSize)).every((level) => level === 0));
   assert.ok(settle(0, 1, 0.016) > 1 - settle(1, 0, 0.016), "levels rise faster than they fall");
+});
+
+test("a companion piece links both ways and never names a hidden title", () => {
+  const film = upcoming({ id: "film" });
+  const score = plusItem(row({ id: "score", kind: "audio", presentation: { companionToIds: ["film", "hidden", "score"] } }) as never, [], false, now);
+  assert.deepEqual(plusCompanions(score, [film, score]).to.map((item) => item.id), ["film"]);
+  assert.deepEqual(plusCompanions(film, [film, score]).pieces.map((item) => item.id), ["score"]);
+  assert.deepEqual(plusCompanions(score, [score]), { to: [], pieces: [] });
+});
+
+test("a hover preview comes from a chosen clip or an open trailer, never the programme", () => {
+  const clip = (over: object = {}) => row({ id: "c", kind: "clip", paywallPolicy: "free", mediaMimeType: "video/mp4", mediaUrl: "https://example.com/t.mp4", presentation: { extraType: "trailer" }, ...over }) as never;
+  const film = (over: object = {}, ...children: never[]) => plusItem(row({ mediaUrl: "https://example.com/film.mp4", mediaMimeType: "video/mp4", paywallPolicy: "free", ...over }) as never, children, false, now).preview;
+  assert.equal(film(), null);
+  assert.equal(film({}, clip()), "https://example.com/t.mp4");
+  assert.equal(film({ presentation: { previewUrl: "https://example.com/p.mp4" } }, clip()), "https://example.com/p.mp4");
+  assert.equal(film({}, clip({ paywallPolicy: "njc_plus" })), null);
+  assert.equal(film({}, clip({ mediaUrl: "https://youtu.be/aqz-KE-bpKQ" })), null);
 });

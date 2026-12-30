@@ -28,7 +28,7 @@ const record = (id: string, over: object = {}) => plusItem({
   imageUrl: null, imageAlt: null, mediaUrl: "https://media.example/secret.mp4", transcript: "secret words", categories: [], tags: [], relatedIds: [], presentation: {}, isLive: false,
   isOriginal: false, isFeatured: false, isBreaking: false, publishedAt: null, scheduledAt: null, availableFrom: null, availableUntil: null, ...over,
 } as never);
-const catalog = (titles: PlusItem[]) => ({ all: titles, titles, byId: new Map(titles.map((item) => [item.id, item])), childrenOf: () => [] });
+const catalog = (titles: PlusItem[]) => ({ all: titles, titles, byId: new Map(titles.map((item) => [item.id, item])), childrenOf: () => [], companionsOf: () => ({ to: [], pieces: [] }) });
 
 test("what reaches the browser never includes media, copy or transcripts", () => {
   assert.doesNotMatch(JSON.stringify(record("a")), /secret/);

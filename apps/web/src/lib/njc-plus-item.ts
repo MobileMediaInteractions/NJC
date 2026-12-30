@@ -1,7 +1,8 @@
-import { premiumContainerKinds, premiumExtraNames, premiumKindFormat, type PremiumContentRecord, type PremiumExtraType } from "@/lib/njc-plus-contract";
+import { isTrailerExtra, premiumContainerKinds, premiumExtraNames, premiumKindFormat, type PremiumContentRecord, type PremiumExtraType } from "@/lib/njc-plus-contract";
 import { siteConfig } from "@/lib/site";
+import { youtubeVideoId } from "@/lib/youtube";
 
-/** The public face of a title. Never carries media addresses, body copy or transcripts. */
+/** The public face of a title. Never carries its own media address, body copy or transcripts. */
 export type PlusItem = {
   id: string; slug: string; kind: string; title: string; summary: string; parentId: string | null;
   format: "video" | "audio" | "article"; container: boolean;
@@ -14,6 +15,10 @@ export type PlusItem = {
   episodeCount: number; seasonCount: number; status: string;
   /** Announced and not out yet. Its page holds the trailer and extras, never the programme. */
   upcoming: boolean; hasTrailer: boolean; extraType: string | null;
+  /** Titles this one accompanies, and the name of the first one a viewer can open. */
+  companionToIds: string[]; companionTo: string | null;
+  /** A clip to play silently in the title's box: one chosen for this, or an open trailer. Never the programme. */
+  preview: string | null;
 };
 export type PlusProgress = { positionMs: number; durationMs: number | null; completed: boolean; updatedAt: string };
 
@@ -34,8 +39,16 @@ export function plusItem(record: PremiumContentRecord, children: PremiumContentR
     isLive: record.isLive, isOriginal: record.isOriginal, isFeatured: record.isFeatured, isBreaking: record.isBreaking,
     categories: record.categories, tags: record.tags, relatedIds: record.relatedIds,
     episodeCount: episodes.length, seasonCount: seasons.size, status: record.status,
-    upcoming, hasTrailer: Boolean(look.trailerUrl) || children.some((child) => child.kind === "clip" && ["trailer", "teaser"].includes(child.presentation?.extraType ?? "")), extraType: look.extraType ?? null,
+    upcoming, hasTrailer: Boolean(look.trailerUrl) || children.some((child) => child.kind === "clip" && isTrailerExtra(child.presentation?.extraType)), extraType: look.extraType ?? null,
+    companionToIds: look.companionToIds ?? [], companionTo: null,
+    preview: previewOf(record, children),
   };
+}
+
+function previewOf(record: PremiumContentRecord, children: PremiumContentRecord[]) {
+  const trailer = (entry: PremiumContentRecord) => entry.kind === "clip" && isTrailerExtra(entry.presentation?.extraType) && entry.paywallPolicy === "free" && entry.mediaMimeType?.startsWith("video/") ? entry.mediaUrl : null;
+  const choices = [record.presentation?.previewUrl, trailer(record), record.presentation?.trailerUrl, ...children.toReversed().map(trailer)];
+  return choices.find((url) => url && !youtubeVideoId(url)) ?? null;
 }
 
 const kindNames: Record<string, string> = {
@@ -96,6 +109,15 @@ export const plusBands = [
   { id: "video", title: "Video", kinds: ["video", "clip", "episode"], href: "/plus/watch" },
   { id: "collections", title: "Collections", kinds: ["collection", "topic"], href: "/plus/collections" },
 ] as const;
+
+/** Both ends of the companion link, from the titles a viewer can see. Nothing hidden is ever named. */
+export function plusCompanions(item: Pick<PlusItem, "id" | "companionToIds">, visible: PlusItem[]) {
+  const seen = new Map(visible.map((entry) => [entry.id, entry]));
+  return {
+    to: item.companionToIds.flatMap((id) => (id === item.id ? [] : seen.get(id) ?? [])),
+    pieces: [...seen.values()].filter((entry) => entry.id !== item.id && entry.companionToIds.includes(item.id)),
+  };
+}
 
 /** Keeps a staff preview inside the preview. */
 export function plusHref(path: string, studioPreview = false) {

@@ -72,7 +72,7 @@ export const premiumContainerKinds = ["show", "series", "miniseries", "podcast",
 
 /** Slugs that belong to NJC+ destinations, so a title can never hide one. */
 export const reservedPremiumSlugs = [
-  "account", "collections", "coming-soon", "courier-cut", "discover", "documentaries", "films", "history", "invite",
+  "account", "collections", "coming-soon", "courier-cut", "discover", "documentaries", "films", "games", "history", "invite",
   "join", "listen", "live", "my-list", "originals", "podcasts", "reporting", "search", "shows", "watch",
 ] as const;
 
@@ -99,6 +99,7 @@ export const premiumPresentationInput = z.object({
   trailerUrl: optionalUrl,
   trailerPosterUrl: optionalUrl,
   trailerCaptionsUrl: optionalUrl,
+  previewUrl: optionalUrl,
   credits: z.array(z.object({ name: z.string().trim().min(1).max(120), role: z.string().trim().min(1).max(120) })).max(120).default([]),
   contentNotes: optionalText(300),
   language: optionalText(80),
@@ -107,6 +108,7 @@ export const premiumPresentationInput = z.object({
   specialReport: z.boolean().default(false),
   releaseNote: optionalText(120),
   storyIds: z.array(z.uuid()).max(24).default([]),
+  companionToIds: z.array(z.uuid()).max(24).default([]),
   extraType: z.enum(premiumExtraTypes).nullable().default(null),
 }).superRefine((value, context) => {
   if (value.titleLogoUrl && !value.titleLogoAlt) context.addIssue({ code: "custom", path: ["titleLogoAlt"], message: "Write out the words in the title artwork" });

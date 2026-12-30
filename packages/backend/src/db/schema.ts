@@ -1987,6 +1987,8 @@ export type PremiumTitlePresentation = {
   trailerUrl?: string | null;
   trailerPosterUrl?: string | null;
   trailerCaptionsUrl?: string | null;
+  /** A short silent clip played in the title's box when someone rests on it. */
+  previewUrl?: string | null;
   credits?: Array<{ name: string; role: string }>;
   contentNotes?: string | null;
   language?: string | null;
@@ -1995,6 +1997,8 @@ export type PremiumTitlePresentation = {
   specialReport?: boolean;
   releaseNote?: string | null;
   storyIds?: string[];
+  /** The films, series or reporting this title goes with, as a soundtrack goes with its film. */
+  companionToIds?: string[];
   /** What a piece of promotional material is. Only used on titles of kind "clip". */
   extraType?: string | null;
 };

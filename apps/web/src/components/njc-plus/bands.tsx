@@ -1,5 +1,6 @@
 import Image from "@/components/njc-plus/plus-image";
 import Link from "next/link";
+import { HoverPreview } from "@/components/njc-plus/hover-preview";
 import { plusArrival, plusDuration, plusFacts, plusHref, plusKindName, type PlusItem, type PlusProgress } from "@/lib/njc-plus-item";
 
 export type BandForm = "feature" | "row" | "sound" | "words" | "dates";
@@ -46,9 +47,10 @@ export function Frames({ items, studioPreview, progress, compact }: { items: Plu
 
 export function Frame({ item, studioPreview, progress, summary }: { item: PlusItem; studioPreview: boolean; progress?: PlusProgress; summary?: boolean }) {
   return (
-    <article className="frame">
+    <article className="frame" data-preview={item.preview ? "" : undefined}>
       <div className="frame__art">
         {item.image ? <Image src={item.image} alt={item.imageAlt} fill sizes="(min-width: 75rem) 33vw, (min-width: 40rem) 50vw, 100vw" /> : <span aria-hidden="true">{item.title}</span>}
+        {item.preview ? <HoverPreview src={item.preview} /> : null}
         <ProgressLine progress={progress} />
       </div>
       <div className="frame__text">
@@ -65,7 +67,7 @@ export function SoundList({ items, studioPreview, progress }: { items: PlusItem[
     <ol className="sound">{items.map((item) => (
       <li key={item.id}>
         <div className="sound__art">{item.image ? <Image src={item.image} alt="" fill sizes="6rem" /> : null}</div>
-        <div><h3><Link href={plusHref(`/plus/${item.slug}`, studioPreview)}>{item.title}</Link></h3>{item.summary ? <p>{item.summary}</p> : null}</div>
+        <div><h3><Link href={plusHref(`/plus/${item.slug}`, studioPreview)}>{item.title}</Link></h3>{item.summary ? <p>{item.summary}</p> : null}{item.companionTo ? <p>Companion to {item.companionTo}</p> : null}</div>
         <span>{remaining(progress?.get(item.id)) ?? (item.container ? plusFacts(item) : plusDuration(item.durationMs) ?? plusFacts(item))}</span>
       </li>
     ))}</ol>

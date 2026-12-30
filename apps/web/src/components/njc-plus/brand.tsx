@@ -35,6 +35,7 @@ export async function NjcPlusHeader({ studioPreview = false, surface = "njc-plus
         ...(visible("njc_plus_audio") || visible("njc_plus_podcasts") ? [{ href: link("/plus/listen"), label: "Listen" }] : []),
         { href: link("/plus/reporting"), label: "Reporting" },
         ...(visible("njc_plus_live") ? [{ href: link("/plus/live"), label: "Live" }] : []),
+        { href: link("/plus/games"), label: "Games" },
         { href: link("/plus/discover"), label: "Discover" },
         ...(hasCourierCut ? [{ href: "/plus/courier-cut", label: "Courier Cut" }] : []),
       ];
