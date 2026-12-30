@@ -45,6 +45,7 @@ export function requiredFeatureForContent(kind: string): NjcPlusChildFlag | null
   if (kind === "live" || kind === "breaking") return "njc_plus_live";
   if (kind === "podcast" || kind === "podcast_episode") return "njc_plus_podcasts";
   if (kind === "audio") return "njc_plus_audio";
+  if (kind === "interactive") return "njc_plus_interactive";
   if (premiumKindFormat(kind) === "video") return "njc_plus_video";
   return null;
 }

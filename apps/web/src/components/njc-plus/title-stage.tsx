@@ -17,9 +17,9 @@ export type PlusPlayback = {
 };
 
 /** The top of a title page. Pressing play turns the same stage into the player. */
-export function TitleStage({ item, art, playback, trailer, readHref, primary, saved, canSave, next }: {
+export function TitleStage({ item, art, playback, trailer, readHref, primary, saved, canSave, next, notes = [] }: {
   item: PlusItem; art: string; playback: PlusPlayback | null; trailer: { src: string; poster: string | null; captionsUrl: string | null } | null;
-  readHref: string | null; primary: { href: string; label: string } | null; saved: boolean; canSave: boolean; next: { title: string; href: string; image: string | null } | null;
+  readHref: string | null; primary: { href: string; label: string } | null; saved: boolean; canSave: boolean; next: { title: string; href: string; image: string | null } | null; notes?: string[];
 }) {
   const [showing, setShowing] = useState<"program" | "trailer" | null>(null);
   const [restart, setRestart] = useState(false);
@@ -55,11 +55,12 @@ export function TitleStage({ item, art, playback, trailer, readHref, primary, sa
         <PlusTitle item={item} as="h1" />
         <p className="dial__facts" data-live={item.isLive || undefined}>{plusFacts(item)}</p>
         {item.summary ? <p className="dial__summary">{item.summary}</p> : null}
+        {notes.map((note) => <p key={note} className="dial__summary">{note}</p>)}
         <div className="dial__actions">
           {playback ? <button type="button" className="plus-button" onClick={() => { setRestart(false); setShowing("program"); }}>{item.isLive ? `${verb} live` : resume ? `Resume, ${plusDuration((item.durationMs ?? resume) - resume) ?? "a little"} left` : verb}</button> : null}
           {playback && resume && !item.isLive ? <button type="button" className="plus-button is-quiet" onClick={() => { setRestart(true); setShowing("program"); }}>Start over</button> : null}
-          {!playback && readHref && !item.upcoming ? <a className="plus-button" href={readHref}>Read</a> : null}
-          {!playback && !readHref && primary ? <Link className="plus-button" href={primary.href}>{primary.label}</Link> : null}
+          {!playback && readHref && !item.upcoming && item.format !== "interactive" ? <a className="plus-button" href={readHref}>Read</a> : null}
+          {!playback && (!readHref || item.format === "interactive") && primary ? <Link className="plus-button" href={primary.href}>{primary.label}</Link> : null}
           {trailer ? <button type="button" className={item.upcoming ? "plus-button" : "plus-button is-quiet"} onClick={() => setShowing("trailer")}>{item.upcoming ? "Watch the trailer" : "Trailer"}</button> : null}
           <ListButton contentId={item.id} title={item.title} saved={saved} enabled={canSave} />
         </div>

@@ -18,6 +18,7 @@ export const njcPlusChildFlags = [
   "njc_plus_comments",
   "njc_plus_membership_branding",
   "njc_plus_preview_club",
+  "njc_plus_interactive",
 ] as const;
 
 export type NjcPlusChildFlag = (typeof njcPlusChildFlags)[number];
@@ -35,6 +36,7 @@ export type FeatureFlagState = {
 };
 
 const descriptions: Record<NjcPlusFlag, string> = {
+  njc_plus_interactive: "Interactive films: their pages, saves and game files.",
   njc_plus_beta: "Master release control for every NJC+ public surface.",
   njc_plus_video: "Video catalog, player and viewing progress.",
   njc_plus_audio: "Audio stories, player and listening progress.",

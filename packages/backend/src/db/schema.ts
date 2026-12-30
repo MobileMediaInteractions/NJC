@@ -2001,6 +2001,8 @@ export type PremiumTitlePresentation = {
   companionToIds?: string[];
   /** What a piece of promotional material is. Only used on titles of kind "clip". */
   extraType?: string | null;
+  /** Which game the page opens. Only used on titles of kind "interactive". */
+  experienceId?: string | null;
 };
 
 export const premiumContent = pgTable(
@@ -2731,6 +2733,26 @@ export const premiumPlaybackProgress = pgTable(
     uniqueIndex("premium_playback_progress_user_content_idx").on(table.userClerkId, table.contentId),
     index("premium_playback_progress_user_updated_idx").on(table.userClerkId, table.updatedAt),
   ],
+);
+
+/** A member's place in an interactive film. The game owns the shape of `save`; the site only checks its size and version. */
+export const interactiveSaves = pgTable(
+  "interactive_saves",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userClerkId: text("user_clerk_id").notNull(),
+    contentId: uuid("content_id").notNull().references(() => premiumContent.id, { onDelete: "cascade" }),
+    /** Increments on every save so an old tab or device cannot overwrite newer play. */
+    revision: integer("revision").notNull().default(0),
+    format: integer("format"),
+    save: jsonb("save").$type<Record<string, unknown>>(),
+    settings: jsonb("settings").$type<Record<string, unknown>>(),
+    seconds: integer("seconds").notNull().default(0),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("interactive_saves_user_content_idx").on(table.userClerkId, table.contentId)],
 );
 
 export const premiumComments = pgTable(

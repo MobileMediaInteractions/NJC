@@ -1,5 +1,6 @@
 "use client";
 
+import { interactiveIds, interactiveNames, isInteractiveId } from "@/lib/interactive/registry";
 import { introSlotForKind, introSlotNames } from "@/lib/njc-plus-intros";
 import type { PlatformIntroPresentation } from "@harborline/media-player";
 import Image from "next/image";
@@ -30,6 +31,7 @@ export type TitleStart = { parentId: string; kind: Form["kind"]; seasonNumber: n
 const kindGroups: Array<[string, Form["kind"][]]> = [
   ["Watch", ["film", "documentary", "episode", "video", "clip", "live", "investigation", "breaking"]],
   ["Listen", ["podcast_episode", "audio"]],
+  ["Play", ["interactive"]],
   ["Read", ["article", "story"]],
   ["Holds other titles", ["show", "series", "miniseries", "podcast", "collection", "topic"]],
 ];
@@ -123,7 +125,7 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
 
   const parts: Array<[string, string]> = [
     ["basics", "Title"], ...(container && !gathers ? [["episodes", "Episodes"] as [string, string]] : []), ...(gathers ? [["contents", "Titles inside"] as [string, string]] : []),
-    ...(!container && format !== "article" ? [["media", "Media"] as [string, string]] : []), ["artwork", "Artwork"], ["trailer", form.kind === "clip" ? "Kind of extra" : "Trailers and more"], ["text", "Text"], ["credits", "Credits"], ["connections", "Connections"],
+    ...(format === "interactive" ? [["game", "Game"] as [string, string]] : []), ...(!container && (format === "video" || format === "audio") ? [["media", "Media"] as [string, string]] : []), ["artwork", "Artwork"], ["trailer", form.kind === "clip" ? "Kind of extra" : "Trailers and more"], ["text", "Text"], ["credits", "Credits"], ["connections", "Connections"],
     ["release", "Release"], ["access", "Access"], ["finding", "Finding it"], ...(initial ? [["history", "History"] as [string, string]] : []), ...(initial && canPublish && format === "video" && !container ? [["courier-cut", "Courier Cut"] as [string, string]] : []),
   ];
 
@@ -163,7 +165,14 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
           </Part>
         ) : null}
 
-        {!container && format !== "article" ? (
+        {format === "interactive" ? (
+          <Part id="game" title="Game">
+            <Field label="Game this page opens" hint="Games are built outside Studio and added by a developer."><select value={form.presentation.experienceId ?? ""} onChange={(event) => look({ experienceId: isInteractiveId(event.target.value) ? event.target.value : null })}><option value="">Not chosen yet</option>{interactiveIds.map((id) => <option key={id} value={id}>{interactiveNames[id]}</option>)}</select></Field>
+            <Field label="Usual length in minutes"><NumberInput value={form.durationMs ? Math.round(form.durationMs / 60_000) : null} onChange={(minutes) => patch({ durationMs: minutes === null ? null : Math.round(minutes * 60_000) })} /></Field>
+          </Part>
+        ) : null}
+
+        {!container && (format === "video" || format === "audio") ? (
           <Part id="media" title="Media">
             <div className="desk-field is-wide"><span>{format === "audio" ? "Audio" : "Video"} file</span><GuidedEntityPicker label="Media file" value={form.mediaAssetId ?? null} options={options.media.map((asset) => asset.metadata?.visibility === "public" ? asset : { ...asset, description: `${asset.description}, private` })} placeholder="Choose from the media library" onChange={(mediaAssetId) => { const asset = options.media.find((item) => item.value === mediaAssetId); patch({ mediaAssetId, mediaUrl: text(asset?.metadata?.url), mediaMimeType: text(asset?.metadata?.mimeType), durationMs: typeof asset?.metadata?.durationMs === "number" ? asset.metadata.durationMs : form.durationMs }); }} /><small>Upload files in the <Link href="/studio/media" target="_blank">media library</Link>. {form.mediaUrl && !form.mediaAssetId ? "This title uses a file from outside the library." : ""}</small></div>
             <Field label="Length in minutes"><NumberInput step="any" value={form.durationMs ? Math.round(form.durationMs / 600) / 100 : null} onChange={(minutes) => patch({ durationMs: minutes === null ? null : Math.round(minutes * 60_000) })} /></Field>
@@ -342,7 +351,7 @@ function PeopleRows({ label, rolePlaceholder, people, onChange }: { label: strin
 function when(value: string) { return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)); }
 function text(value: unknown) { return typeof value === "string" && value ? value : null; }
 function slugify(value: string) { return value.toLowerCase().trim().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 180).replace(/-$/, ""); }
-function emptyLook(): Look { return { titleLogoUrl: null, titleLogoAlt: null, backdropUrl: null, backdropAlt: null, posterUrl: null, posterAlt: null, trailerUrl: null, trailerPosterUrl: null, trailerCaptionsUrl: null, previewUrl: null, credits: [], contentNotes: null, language: null, audioDescription: false, signLanguage: false, specialReport: false, releaseNote: null, storyIds: [], companionToIds: [], extraType: null }; }
+function emptyLook(): Look { return { titleLogoUrl: null, titleLogoAlt: null, backdropUrl: null, backdropAlt: null, posterUrl: null, posterAlt: null, trailerUrl: null, trailerPosterUrl: null, trailerCaptionsUrl: null, previewUrl: null, credits: [], contentNotes: null, language: null, audioDescription: false, signLanguage: false, specialReport: false, releaseNote: null, storyIds: [], companionToIds: [], extraType: null, experienceId: null }; }
 /** Every stored field is carried through, including people's roles, so saving never drops what this screen does not show. */
 function fromRecord(record: PremiumContentRecord): Form {
   const known = Object.fromEntries(Object.keys(premiumContentInput.shape).map((key) => [key, (record as Record<string, unknown>)[key]])) as unknown as Form;

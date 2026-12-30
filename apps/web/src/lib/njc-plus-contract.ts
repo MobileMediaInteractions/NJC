@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { interactiveIds } from "@/lib/interactive/registry";
 import type { premiumContent } from "@harborline/backend/schema";
 
 export const premiumContentKinds = [
   "story", "article", "video", "show", "episode", "clip", "series",
   "miniseries", "podcast", "podcast_episode", "investigation",
-  "documentary", "live", "audio", "collection", "topic", "breaking", "film",
+  "documentary", "live", "audio", "collection", "topic", "breaking", "film", "interactive",
 ] as const;
 
 export const premiumContentStatuses = [
@@ -110,13 +111,14 @@ export const premiumPresentationInput = z.object({
   storyIds: z.array(z.uuid()).max(24).default([]),
   companionToIds: z.array(z.uuid()).max(24).default([]),
   extraType: z.enum(premiumExtraTypes).nullable().default(null),
+  experienceId: z.enum(interactiveIds).nullable().default(null),
 }).superRefine((value, context) => {
   if (value.titleLogoUrl && !value.titleLogoAlt) context.addIssue({ code: "custom", path: ["titleLogoAlt"], message: "Write out the words in the title artwork" });
 });
 
 /** What still has to be finished before a title can go out. Used when saving and again when a schedule comes due. */
 export function premiumPublishProblems(value: {
-  kind: string; body: string[]; mediaUrl?: string | null; imageUrl?: string | null; imageAlt?: string | null; summary: string;
+  kind: string; body: string[]; mediaUrl?: string | null; imageUrl?: string | null; imageAlt?: string | null; summary: string; presentation?: { experienceId?: string | null } | null;
 }) {
   const problems: Array<{ path: "body" | "mediaUrl" | "imageAlt" | "summary"; message: string }> = [];
   const container = (premiumContainerKinds as readonly string[]).includes(value.kind);
@@ -124,6 +126,8 @@ export function premiumPublishProblems(value: {
   if (!container) {
     if (["investigation", "breaking"].includes(value.kind)) {
       if (!value.mediaUrl && !hasBody) problems.push({ path: "body", message: "Add article copy or a media source before publishing" });
+    } else if (value.kind === "interactive") {
+      if (!value.presentation?.experienceId) problems.push({ path: "mediaUrl", message: "Choose which game this page opens before publishing" });
     } else if (premiumKindFormat(value.kind) === "article") {
       if (!hasBody) problems.push({ path: "body", message: "Published written content requires article copy" });
     } else if (!value.mediaUrl) {
@@ -208,6 +212,7 @@ const audioKinds = new Set(["audio", "podcast", "podcast_episode"]);
 
 export function premiumKindLabel(kind: string) {
   if (kind === "podcast_episode") return "Podcast episode";
+  if (kind === "interactive") return "Interactive film";
   return kind.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
@@ -218,5 +223,6 @@ export function premiumStatusLabel(status: string) {
 export function premiumKindFormat(kind: string) {
   if (audioKinds.has(kind)) return "audio" as const;
   if (visualKinds.has(kind)) return "video" as const;
+  if (kind === "interactive") return "interactive" as const;
   return "article" as const;
 }

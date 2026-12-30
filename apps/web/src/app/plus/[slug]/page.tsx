@@ -10,6 +10,7 @@ import { EpisodeGuide } from "@/components/njc-plus/episode-guide";
 import { PreviewFeedback } from "@/components/njc-plus/preview-feedback";
 import { TitleStage, type PlusPlayback } from "@/components/njc-plus/title-stage";
 import { getOptionalAccountId } from "@/lib/auth";
+import { readSave } from "@/lib/interactive/service";
 import { courierCutPath } from "@/lib/courier-cut";
 import { isNjcPlusFeatureEnabled, isNjcPlusPublicEnabled } from "@/lib/feature-flags";
 import { getAnnouncedContentBySlug, getPremiumContentBySlug, getPremiumContentConnections, requiredFeatureForContent, resolveNjcPlusSurface, resolvePremiumAccess } from "@/lib/njc-plus";
@@ -97,6 +98,10 @@ export default async function PremiumDetail({ params, searchParams }: { params: 
     intro: playbackDetails?.platformIntro ?? null,
     notice: previewDetails?.configuration.disclaimer ?? null,
   } : null;
+  // An interactive film opens on a page of its own, with the member's place kept in their account.
+  const interactive = record.kind === "interactive" && access.allowed && Boolean(look.experienceId);
+  const place = interactive && accountId ? await readSave(accountId, record.id) : null;
+  const play = interactive ? { href: link(`/plus/${record.slug}/play`), label: place?.save && !place.save.finished ? "Continue" : place?.finished ? "Play again" : "Play" } : null;
   const upNext = episodes.find((episode) => !progress.get(episode.id)?.completed) ?? episodes[0];
   // Written work is itself the programme, so its text waits for release. A film or show may say what it is about.
   const hasCopy = (access.allowed || (upcoming && item.format !== "article")) && record.body.some((paragraph) => paragraph.trim());
@@ -113,7 +118,8 @@ export default async function PremiumDetail({ params, searchParams }: { params: 
           item={item} art={look.backdropUrl ?? record.imageUrl ?? njcPlusAssets.signalField} playback={playback}
           trailer={trailer}
           readHref={hasCopy ? "#read" : null}
-          primary={upNext ? { href: link(`/plus/${upNext.slug}`), label: `${progress.size && episodes.some((episode) => progress.has(episode.id)) ? "Continue with" : "Start with"} ${upNext.episode !== null ? `${upNext.season !== null && item.seasonCount > 1 ? `season ${upNext.season}, ` : ""}episode ${upNext.episode}` : upNext.title}` } : null}
+          primary={play ?? (upNext ? { href: link(`/plus/${upNext.slug}`), label: `${progress.size && episodes.some((episode) => progress.has(episode.id)) ? "Continue with" : "Start with"} ${upNext.episode !== null ? `${upNext.season !== null && item.seasonCount > 1 ? `season ${upNext.season}, ` : ""}episode ${upNext.episode}` : upNext.title}` } : null)}
+          notes={record.kind === "interactive" ? [place?.finished ? "You’ve finished this one." : null, look.contentNotes ?? null].filter((note) => note !== null) : []}
           saved={savedIds.includes(record.id)} canSave={Boolean(accountId) && !invited && !surface.studioPreview}
           next={next ? { title: next.title, href: link(`/plus/${next.slug}`), image: next.imageUrl } : null}
         />

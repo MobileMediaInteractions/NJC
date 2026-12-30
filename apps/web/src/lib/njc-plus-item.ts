@@ -5,7 +5,7 @@ import { youtubeVideoId } from "@/lib/youtube";
 /** The public face of a title. Never carries its own media address, body copy or transcripts. */
 export type PlusItem = {
   id: string; slug: string; kind: string; title: string; summary: string; parentId: string | null;
-  format: "video" | "audio" | "article"; container: boolean;
+  format: "video" | "audio" | "article" | "interactive"; container: boolean;
   image: string | null; imageAlt: string; backdrop: string | null; poster: string | null;
   titleLogo: { url: string; alt: string } | null;
   durationMs: number | null; season: number | null; episode: number | null;
@@ -52,7 +52,7 @@ function previewOf(record: PremiumContentRecord, children: PremiumContentRecord[
 }
 
 const kindNames: Record<string, string> = {
-  film: "Film", documentary: "Documentary", show: "Show", series: "Series", miniseries: "Limited series", episode: "Episode",
+  film: "Film", interactive: "Interactive film", documentary: "Documentary", show: "Show", series: "Series", miniseries: "Limited series", episode: "Episode",
   clip: "Extra", video: "Video", investigation: "Investigation", story: "Story", article: "Article", breaking: "Breaking coverage",
   live: "Live", audio: "Audio", podcast: "Podcast", podcast_episode: "Podcast episode", collection: "Collection", topic: "Topic",
 };
@@ -96,6 +96,7 @@ export function plusAction(item: PlusItem) {
   if (item.kind === "collection" || item.kind === "topic") return "Open collection";
   if (item.container) return item.format === "audio" ? "Hear episodes" : "See episodes";
   if (item.format === "article") return "Read";
+  if (item.format === "interactive") return "Play";
   return item.format === "audio" ? "Listen" : "Watch";
 }
 
@@ -103,6 +104,7 @@ export const plusBands = [
   { id: "live", title: "Live", kinds: ["live"], href: "/plus/live" },
   { id: "documentaries", title: "Documentaries", kinds: ["documentary"], href: "/plus/documentaries" },
   { id: "films", title: "Films", kinds: ["film"], href: "/plus/films" },
+  { id: "interactive", title: "Interactive films", kinds: ["interactive"], href: "/plus/games" },
   { id: "shows", title: "Shows", kinds: ["show", "series", "miniseries"], href: "/plus/shows" },
   { id: "reporting", title: "Reporting", kinds: ["investigation", "story", "article", "breaking"], href: "/plus/reporting" },
   { id: "podcasts", title: "Podcasts and audio", kinds: ["podcast", "podcast_episode", "audio"], href: "/plus/listen" },

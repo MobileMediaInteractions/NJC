@@ -322,3 +322,10 @@ main > .band:last-child, .plus-page > :last-child { padding-bottom: clamp(3rem, 
 .block i[data-face="under"][data-letter] { background: var(--plus-cyan); }
 .blocks > p { min-height: 1.5rem; margin-top: calc(var(--block) * 0.45); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .block, .block__solid { transition: none; } }
+
+/* An interactive film fills the window. Nothing of the site shows around it while it plays. */
+.plus-play { position: fixed; inset: 0; z-index: 200; background: #000; }
+.plus-play__stage { position: absolute; inset: 0; overflow: hidden; }
+.plus-play__word { position: absolute; inset: 0; display: grid; place-content: center; justify-items: start; gap: 1.25rem; padding: 1.5rem; background: #05070c; }
+.plus-play__word p { max-width: 34ch; margin: 0; font-size: 1.25rem; line-height: 1.4; }
+.plus-play__word div { display: flex; flex-wrap: wrap; gap: .75rem; }
