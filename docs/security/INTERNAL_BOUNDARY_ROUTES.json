@@ -2,12 +2,12 @@
   "format": "njc-internal-boundary-register-v2",
   "source": "git tracked and pending repository files",
   "counts": {
-    "trackedFiles": 1783,
+    "trackedFiles": 1798,
     "routeSurfaces": 350,
     "databaseTables": 131,
     "workspaces": 22,
     "todoMarkerFiles": 9,
-    "testFixtureFiles": 127,
+    "testFixtureFiles": 128,
     "generatedFiles": 38
   },
   "workspaces": [
@@ -4550,6 +4550,42 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/cdn/public/assets/twisted-ties/v1/last-call-backdrop.jpg",
+      "owner": "brand-assets",
+      "classification": "public-static",
+      "disposition": "retain-public-no-private-assets",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/cdn/public/assets/twisted-ties/v1/last-call-card.jpg",
+      "owner": "brand-assets",
+      "classification": "public-static",
+      "disposition": "retain-public-no-private-assets",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/cdn/public/assets/twisted-ties/v1/last-call-teaser.mp4",
+      "owner": "brand-assets",
+      "classification": "public-static",
+      "disposition": "retain-public-no-private-assets",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/cdn/public/assets/twisted-ties/v1/last-call-title.png",
+      "owner": "brand-assets",
+      "classification": "public-static",
+      "disposition": "retain-public-no-private-assets",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/cdn/README.md",
       "owner": "brand-assets",
       "classification": "public-static",
@@ -7151,6 +7187,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/drizzle/0055_twisted_ties_teaser.sql",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/drizzle/meta/_journal.json",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -7647,6 +7692,15 @@
     },
     {
       "file": "apps/web/drizzle/meta/0054_snapshot.json",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/drizzle/meta/0055_snapshot.json",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -11750,6 +11804,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/components/njc-plus/empty-stage.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/components/njc-plus/episode-guide.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -11831,6 +11894,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/components/njc-plus/signal-field.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/components/njc-plus/switch-account.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -11841,6 +11913,15 @@
     },
     {
       "file": "apps/web/src/components/njc-plus/title-stage.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/njc-plus/youtube-frame.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -12786,6 +12867,15 @@
     },
     {
       "file": "apps/web/src/components/studio/tip-status-control.tsx",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/components/studio/title-extras.tsx",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -14090,6 +14180,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/lib/njc-plus-footer.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/lib/njc-plus-home-modules.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -14486,6 +14585,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/lib/signal.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/lib/site-account.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -14855,6 +14963,15 @@
       "hasTodoMarker": false
     },
     {
+      "file": "apps/web/src/lib/studio-upload.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
       "file": "apps/web/src/lib/theme.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
@@ -14928,6 +15045,15 @@
     },
     {
       "file": "apps/web/src/lib/why-it-matters.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": false,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/src/lib/youtube.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",
@@ -15297,6 +15423,15 @@
     },
     {
       "file": "apps/web/tests/njc-plus-beta-keys.test.ts",
+      "owner": "publication-web",
+      "classification": "mixed-public-and-privileged",
+      "disposition": "retain-and-classify-by-route",
+      "testFixture": true,
+      "generated": false,
+      "hasTodoMarker": false
+    },
+    {
+      "file": "apps/web/tests/njc-plus-coming-soon.test.ts",
       "owner": "publication-web",
       "classification": "mixed-public-and-privileged",
       "disposition": "retain-and-classify-by-route",

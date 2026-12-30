@@ -7,6 +7,8 @@ import type { PlatformIntroPresentation, TimelineSegment } from "@harborline/med
 import { PlusTitle } from "@/components/njc-plus/dial";
 import { ListButton } from "@/components/njc-plus/list-button";
 import { NjcPlusMediaPlayer } from "@/components/njc-plus/media-player";
+import { YoutubeFrame } from "@/components/njc-plus/youtube-frame";
+import { youtubeVideoId } from "@/lib/youtube";
 import { plusDuration, plusFacts, type PlusItem } from "@/lib/njc-plus-item";
 
 export type PlusPlayback = {
@@ -35,10 +37,12 @@ export function TitleStage({ item, art, playback, trailer, readHref, primary, sa
 
   if (showing) {
     const trailerOpen = showing === "trailer" && trailer;
+    const hosted = youtubeVideoId(trailerOpen ? trailer.src : playback?.src);
     return (
       <section ref={stage} tabIndex={-1} className="plus-screen" data-kind={trailerOpen ? "video" : item.format} aria-label={trailerOpen ? `Trailer for ${item.title}` : item.title}>
         <div className="plus-screen__bar"><p>{trailerOpen ? `Trailer: ${item.title}` : item.title}</p><button type="button" onClick={() => setShowing(null)}>Close {trailerOpen ? "trailer" : "player"}</button></div>
-        {trailerOpen
+        {hosted ? <YoutubeFrame id={hosted} title={trailerOpen ? `Trailer: ${item.title}` : item.title} />
+          : trailerOpen
           ? <NjcPlusMediaPlayer key="trailer" contentId={null} kind="video" src={trailer.src} poster={trailer.poster ?? art} captionsUrl={trailer.captionsUrl} title={`Trailer: ${item.title}`} autoPlay />
           : playback ? <NjcPlusMediaPlayer key="program" contentId={item.id} kind={item.format === "audio" ? "audio" : "video"} src={playback.src} poster={item.image ?? art} captionsUrl={playback.captionsUrl} title={item.title} initialPositionMs={restart ? 0 : resume} timelineSegments={playback.segments} platformIntro={playback.intro} previewDisclaimer={playback.notice} live={item.isLive} next={next} autoPlay onPosition={(ms, completed) => setPosition({ ms, completed })} /> : null}
       </section>
@@ -54,9 +58,9 @@ export function TitleStage({ item, art, playback, trailer, readHref, primary, sa
         <div className="dial__actions">
           {playback ? <button type="button" className="plus-button" onClick={() => { setRestart(false); setShowing("program"); }}>{item.isLive ? `${verb} live` : resume ? `Resume, ${plusDuration((item.durationMs ?? resume) - resume) ?? "a little"} left` : verb}</button> : null}
           {playback && resume && !item.isLive ? <button type="button" className="plus-button is-quiet" onClick={() => { setRestart(true); setShowing("program"); }}>Start over</button> : null}
-          {!playback && readHref ? <a className="plus-button" href={readHref}>Read</a> : null}
+          {!playback && readHref && !item.upcoming ? <a className="plus-button" href={readHref}>Read</a> : null}
           {!playback && !readHref && primary ? <Link className="plus-button" href={primary.href}>{primary.label}</Link> : null}
-          {trailer ? <button type="button" className="plus-button is-quiet" onClick={() => setShowing("trailer")}>Trailer</button> : null}
+          {trailer ? <button type="button" className={item.upcoming ? "plus-button" : "plus-button is-quiet"} onClick={() => setShowing("trailer")}>{item.upcoming ? "Watch the trailer" : "Trailer"}</button> : null}
           <ListButton contentId={item.id} title={item.title} saved={saved} enabled={canSave} />
         </div>
       </div>

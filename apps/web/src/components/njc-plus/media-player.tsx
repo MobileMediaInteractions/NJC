@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { MediaPlayer, type PlatformIntroPresentation, type TimelineSegment } from "@harborline/media-player";
+import { canReadSound, SignalField } from "@/components/njc-plus/signal-field";
 import { attachStreamingSource, isHlsSource } from "@/lib/streaming-source";
 
 type Props = {
@@ -41,6 +42,9 @@ export function NjcPlusMediaPlayer({ contentId, kind, src, poster, captionsUrl, 
       artwork={poster}
       attachSource={isHlsSource(src) ? attachStreamingSource : undefined}
       live={live}
+      // Lets the listening visual read the sound. Asked for only where the file's host is known to allow it.
+      crossOrigin={kind === "audio" && src.startsWith("http") && canReadSound(src) ? "anonymous" : undefined}
+      slots={kind === "audio" ? { audioIdentity: () => <><SignalField src={src} /><p className="signal-field__title">{title}</p></> } : undefined}
       autoPlay={autoPlay}
       next={next ? { title: next.title, image: next.image, onPlay: () => router.push(next.href) } : null}
       style={{

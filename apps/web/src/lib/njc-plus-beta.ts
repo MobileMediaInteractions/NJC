@@ -5,6 +5,7 @@ import {
   premiumEntitlements,
   premiumSubscriptions,
 } from "@harborline/backend/schema";
+import { cache } from "react";
 import { getOptionalAccountId } from "@/lib/auth";
 import {
   classifyNjcPlusEntitlement,
@@ -29,6 +30,27 @@ export async function getActiveBetaTesterGrant(suppliedUserId?: string | null) {
   )).orderBy(desc(premiumBetaTesterGrants.createdAt)).limit(1);
   return grant && isBetaTesterGrantActive(grant as BetaTesterGrantLike, now) ? grant : null;
 }
+
+/** Whether this account was given NJC+, or any title on it, without a beta key: a membership, a trial or a grant made in Studio. */
+export const hasNjcPlusAccount = cache(async function hasNjcPlusAccount() {
+  const userId = await getOptionalAccountId();
+  if (!userId || !hasDatabase()) return false;
+  const now = new Date();
+  const [entitlements, subscriptions] = await Promise.all([
+    getDb().select({ id: premiumEntitlements.id }).from(premiumEntitlements).where(and(
+      eq(premiumEntitlements.userClerkId, userId),
+      eq(premiumEntitlements.status, "active"),
+      lte(premiumEntitlements.startsAt, now),
+      or(isNull(premiumEntitlements.endsAt), gt(premiumEntitlements.endsAt, now)),
+    )).limit(1),
+    getDb().select({ id: premiumSubscriptions.id }).from(premiumSubscriptions).where(and(
+      eq(premiumSubscriptions.userClerkId, userId),
+      or(eq(premiumSubscriptions.status, "active"), eq(premiumSubscriptions.status, "trialing")),
+      or(isNull(premiumSubscriptions.currentPeriodEndsAt), gt(premiumSubscriptions.currentPeriodEndsAt, now)),
+    )).limit(1),
+  ]);
+  return entitlements.length > 0 || subscriptions.length > 0;
+});
 
 export async function getNjcPlusIdentityState(userId: string) {
   if (!hasDatabase()) {

@@ -18,7 +18,7 @@ import {
   njcPlusInvitedBetaFeatures,
   type NjcPlusChildFlag,
 } from "@/lib/feature-flags";
-import { getActiveBetaTesterGrant } from "@/lib/njc-plus-beta";
+import { getActiveBetaTesterGrant, hasNjcPlusAccount } from "@/lib/njc-plus-beta";
 import {
   betaTesterCanAccessContent,
   betaTesterHasFeature,
@@ -26,6 +26,7 @@ import {
   type NjcPlusEntitlementType,
 } from "@/lib/njc-plus-beta-contract";
 import {
+  isUpcomingPremiumContent,
   premiumKindFormat,
   type PremiumContentRecord,
 } from "@/lib/njc-plus-contract";
@@ -76,24 +77,26 @@ export async function resolveNjcPlusSurface(options?: {
   if (studioPreview) {
     return { available: true, studioPreview: true, invitedBetaTester: false, betaFeatureKeys: [] as string[] };
   }
-  const [parent, featureEnabled, betaGrant, administrator] = await Promise.all([
+  const [parent, featureEnabled, betaGrant, administrator, account] = await Promise.all([
     isNjcPlusPublicEnabled(),
     options?.feature ? isNjcPlusFeatureEnabled(options.feature) : Promise.resolve(true),
     getActiveBetaTesterGrant(),
     getAdministratorId(),
+    hasNjcPlusAccount(),
   ]);
   const publicAvailable = parent && featureEnabled;
   const betaAvailable = Boolean(
     betaGrant && (!options?.feature || betaTesterHasFeature(betaGrant, options.feature)),
   );
-  // Administrators need no beta key. They get what a full invitation opens, so checkout and membership sales stay closed.
-  const staffFeatures: readonly string[] = administrator ? njcPlusInvitedBetaFeatures : [];
-  const administratorAvailable = Boolean(administrator) && (!options?.feature || staffFeatures.includes(options.feature));
+  // Administrators, and accounts given NJC+ directly or holding a membership, need no beta key.
+  // They get what a full invitation opens, so checkout and membership sales stay closed.
+  const accountFeatures: readonly string[] = administrator || account ? njcPlusInvitedBetaFeatures : [];
+  const accountAvailable = Boolean(administrator || account) && (!options?.feature || accountFeatures.includes(options.feature));
   return {
-    available: publicAvailable || betaAvailable || administratorAvailable,
+    available: publicAvailable || betaAvailable || accountAvailable,
     studioPreview: false,
     invitedBetaTester: betaAvailable,
-    betaFeatureKeys: [...new Set([...(betaGrant?.featureKeys ?? []), ...staffFeatures])],
+    betaFeatureKeys: [...new Set([...(betaGrant?.featureKeys ?? []), ...accountFeatures])],
   };
 }
 
@@ -131,6 +134,13 @@ export async function getPremiumContentBySlug(slug: string, includeUnpublished =
   if (!includeUnpublished) conditions.push(visiblePremiumContent()!);
   const [record] = await getDb().select().from(premiumContent).where(and(...conditions)).limit(1);
   return record ?? null;
+}
+
+/** A title listed as coming soon. It has a page of its own before release, without the programme itself. */
+export async function getAnnouncedContentBySlug(slug: string) {
+  if (!hasDatabase()) return null;
+  const [record] = await getDb().select().from(premiumContent).where(and(eq(premiumContent.slug, slug), eq(premiumContent.announced, true), isNull(premiumContent.archivedAt))).limit(1);
+  return record && isUpcomingPremiumContent(record) ? record : null;
 }
 
 export async function getPremiumContentConnections(

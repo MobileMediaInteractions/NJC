@@ -1995,6 +1995,8 @@ export type PremiumTitlePresentation = {
   specialReport?: boolean;
   releaseNote?: string | null;
   storyIds?: string[];
+  /** What a piece of promotional material is. Only used on titles of kind "clip". */
+  extraType?: string | null;
 };
 
 export const premiumContent = pgTable(

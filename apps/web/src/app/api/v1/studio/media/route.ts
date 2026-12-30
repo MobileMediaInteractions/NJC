@@ -48,8 +48,10 @@ export async function GET(request: Request) {
   const usageRows = assetIds.length ? await getDb().select().from(mediaAssetUsages).where(inArray(mediaAssetUsages.assetId, assetIds)) : [];
   const usagesByAsset = new Map<string, typeof usageRows>();
   for (const item of usageRows) usagesByAsset.set(item.assetId, [...(usagesByAsset.get(item.assetId) ?? []), item]);
+  // Files in Trash still take up storage. Artwork and intros served from the site itself do not.
+  const [stored] = await getDb().select({ value: sql<string>`coalesce(sum(${mediaAssets.size}), 0)` }).from(mediaAssets).where(ilike(mediaAssets.blobUrl, "%.blob.vercel-storage.com/%"));
   const [total] = await getDb().select({ value: count() }).from(mediaAssets).leftJoin(usage, eq(mediaAssets.id, usage.assetId)).where(where);
-  return NextResponse.json({ data: rows.map((row) => ({ ...row.asset, usageCount: Number(row.usageCount), usages: usagesByAsset.get(row.asset.id) ?? [] })), meta: { apiVersion: "1", total: Number(total?.value ?? 0), page: query.page, pageSize: query.pageSize } });
+  return NextResponse.json({ data: rows.map((row) => ({ ...row.asset, usageCount: Number(row.usageCount), usages: usagesByAsset.get(row.asset.id) ?? [] })), meta: { apiVersion: "1", total: Number(total?.value ?? 0), page: query.page, pageSize: query.pageSize, storedBytes: Number(stored?.value ?? 0) } });
 }
 
 export async function POST(request: Request) {

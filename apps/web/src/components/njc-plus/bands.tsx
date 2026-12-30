@@ -1,7 +1,6 @@
 import Image from "@/components/njc-plus/plus-image";
 import Link from "next/link";
-import { siteConfig } from "@/lib/site";
-import { plusDuration, plusFacts, plusHref, type PlusItem, type PlusProgress } from "@/lib/njc-plus-item";
+import { plusArrival, plusDuration, plusFacts, plusHref, plusKindName, type PlusItem, type PlusProgress } from "@/lib/njc-plus-item";
 
 export type BandForm = "feature" | "row" | "sound" | "words" | "dates";
 
@@ -20,7 +19,7 @@ export function Band({ title, items, href, studioPreview, progress, note, limit,
       <header><h2>{title}</h2>{note ? <p>{note}</p> : null}{href && items.length > shown.length ? <Link href={plusHref(href, studioPreview)}>All {items.length}<span className="sr-only"> in {title}</span></Link> : null}</header>
       {shape === "sound" ? <SoundList items={shown} studioPreview={studioPreview} progress={progress} />
         : shape === "words" ? <WordList items={shown} studioPreview={studioPreview} />
-          : shape === "dates" ? <DateList items={shown} />
+          : shape === "dates" ? <DateList items={shown} studioPreview={studioPreview} />
             : shape === "row" ? <Frames items={shown} studioPreview={studioPreview} progress={progress} compact />
               : <Feature items={shown} studioPreview={studioPreview} progress={progress} />}
     </section>
@@ -37,10 +36,9 @@ function Feature({ items, studioPreview, progress }: { items: PlusItem[]; studio
   );
 }
 
-function DateList({ items }: { items: PlusItem[] }) {
-  return <ol className="dates">{items.map((item) => <li key={item.id}><p>{item.arrivesAt ? <time dateTime={item.arrivesAt}>{arrival.format(new Date(item.arrivesAt))}</time> : item.releaseNote ?? "Date to be announced"}</p><h3>{item.title}</h3><span>{plusFacts(item)}</span></li>)}</ol>;
+function DateList({ items, studioPreview }: { items: PlusItem[]; studioPreview: boolean }) {
+  return <ol className="dates">{items.map((item) => <li key={item.id}><p>{item.arrivesAt ? <time dateTime={item.arrivesAt}>{plusArrival(item)}</time> : plusArrival(item)}</p><h3><Link href={plusHref(`/plus/${item.slug}`, studioPreview)}>{item.title}</Link></h3><span>{plusKindName(item.kind)}{item.hasTrailer ? ", trailer" : ""}</span></li>)}</ol>;
 }
-const arrival = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", timeZone: siteConfig.timezone });
 
 export function Frames({ items, studioPreview, progress, compact }: { items: PlusItem[]; studioPreview: boolean; progress?: Map<string, PlusProgress>; compact?: boolean }) {
   return <ul className="frames" data-compact={compact || undefined}>{items.map((item) => <li key={item.id}><Frame item={item} studioPreview={studioPreview} progress={progress?.get(item.id)} /></li>)}</ul>;

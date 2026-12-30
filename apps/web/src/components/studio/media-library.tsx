@@ -1,14 +1,14 @@
 "use client";
 /* Library files can predate the configured Image host allowlist. */
 /* eslint-disable @next/next/no-img-element */
-import { upload } from "@vercel/blob/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Field, NoticeLine, type Notice } from "@/components/studio/desk-form";
 import { Button } from "@/components/ui/button";
+import { describeBytes, uploadStudioFile } from "@/lib/studio-upload";
 
 type Usage = { id: string; product: string; ownerType: string; ownerId: string; field: string };
 type Asset = { id: string; blobUrl: string; filename: string; mimeType: string; size: number; width: number | null; height: number | null; durationMs: number | null; altText: string | null; credit: string | null; copyright: string | null; license: string | null; processingStatus: string; visibility: string; source: string; usageCount: number; usages: Usage[]; deletedAt: string | null; createdAt: string; uploadedBySnapshot: { name?: string } | null };
-type Payload = { data?: Asset[]; meta?: { total: number }; error?: { message?: string } };
+type Payload = { data?: Asset[]; meta?: { total: number; storedBytes?: number }; error?: { message?: string } };
 
 const kinds = [["all", "All types"], ["image", "Pictures"], ["video", "Video"], ["audio", "Audio"], ["document", "Documents"]] as const;
 const states = [["all", "Any"], ["ready", "Ready"], ["uploaded", "Uploaded"], ["processing", "Processing"], ["failed", "Failed"]] as const;
@@ -22,6 +22,7 @@ export function MediaLibrary() {
   const publicInput = useRef<HTMLInputElement>(null), privateInput = useRef<HTMLInputElement>(null), request = useRef(0);
   const [assets, setAssets] = useState<Asset[] | null>(null);
   const [total, setTotal] = useState(0);
+  const [stored, setStored] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [progress, setProgress] = useState("");
   const [notice, setNotice] = useState<Notice>(null);
@@ -37,7 +38,7 @@ export function MediaLibrary() {
     // An answer to an earlier search must not replace a newer one.
     if (mine !== request.current) return;
     if (!response?.ok || !payload?.data) { setFailed(true); return; }
-    setFailed(false); setAssets(payload.data); setTotal(payload.meta?.total ?? 0);
+    setFailed(false); setAssets(payload.data); setTotal(payload.meta?.total ?? 0); setStored(payload.meta?.storedBytes ?? null);
   }, [filters]);
   useEffect(() => { const timer = setTimeout(() => void load(), 250); return () => clearTimeout(timer); }, [load]);
 
@@ -48,9 +49,7 @@ export function MediaLibrary() {
       const label = files.length > 1 ? `${file.name}, ${index + 1} of ${files.length}` : file.name;
       setProgress(`Uploading ${label}`);
       try {
-        const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
-        const sha256 = [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
-        await upload(`${visibility === "private" ? "preview-media" : "media"}/${file.name}`, file, { access: visibility, handleUploadUrl: visibility === "private" ? "/api/v1/studio/media/private-client-upload" : "/api/v1/studio/media/client-upload", clientPayload: JSON.stringify({ filename: file.name, sha256, source: "media-library" }), onUploadProgress: ({ percentage }) => setProgress(`Uploading ${label}: ${Math.round(percentage)}%`) });
+        await uploadStudioFile(file, visibility, (percentage) => setProgress(`Uploading ${label}: ${Math.round(percentage)}%`));
       } catch (error) { problems.push(`${file.name}: ${error instanceof Error ? error.message : "could not be uploaded"}`); }
     }
     setProgress("");
@@ -83,7 +82,7 @@ export function MediaLibrary() {
       <input ref={publicInput} type="file" multiple hidden aria-label="Files to upload" accept="image/*,video/*,audio/*,.vtt,.pdf" onChange={(event) => { const files = [...(event.target.files ?? [])]; event.target.value = ""; if (files.length) void add(files, "public"); }} />
       <input ref={privateInput} type="file" multiple hidden aria-label="Private files to upload" accept="video/*,audio/*,.vtt" onChange={(event) => { const files = [...(event.target.files ?? [])]; event.target.value = ""; if (files.length) void add(files, "private"); }} />
       <header className="desk-head">
-        <div><h1>Media library</h1><p>Every picture, recording and document used across the Courier. Private files are only for Courier Cut screenings and can’t be published.</p></div>
+        <div><h1>Media library</h1><p>Every picture, recording and document used across the Courier. Private files are only for Courier Cut screenings and can’t be published.{stored === null ? "" : ` Uploaded files use ${describeBytes(stored)} of storage.`}</p></div>
         <div className="desk-actions"><Button variant="outline" disabled={Boolean(progress)} onClick={() => privateInput.current?.click()}>Upload a private file</Button><Button disabled={Boolean(progress)} onClick={() => publicInput.current?.click()}>Upload</Button></div>
       </header>
       {progress ? <p className="desk-notice" role="status">{progress}</p> : <NoticeLine notice={notice} />}

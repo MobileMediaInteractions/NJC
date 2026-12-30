@@ -76,6 +76,12 @@ export const reservedPremiumSlugs = [
   "join", "listen", "live", "my-list", "originals", "podcasts", "reporting", "search", "shows", "watch",
 ] as const;
 
+/** What a promotional piece on a title's page is called. The first two are trailers; the rest are listed under More. */
+export const premiumExtraTypes = ["trailer", "teaser", "clip", "behind_the_scenes", "interview", "promo"] as const;
+export type PremiumExtraType = (typeof premiumExtraTypes)[number];
+export const premiumExtraNames: Record<PremiumExtraType, string> = { trailer: "Trailer", teaser: "Teaser", clip: "Clip", behind_the_scenes: "Behind the scenes", interview: "Interview", promo: "Promo" };
+export function isTrailerExtra(type: string | null | undefined) { return type === "trailer" || type === "teaser"; }
+
 const optionalUrl = z.url().or(z.literal("")).nullable().optional().transform((value) => value || null);
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional().transform((value) => value || null);
 
@@ -101,6 +107,7 @@ export const premiumPresentationInput = z.object({
   specialReport: z.boolean().default(false),
   releaseNote: optionalText(120),
   storyIds: z.array(z.uuid()).max(24).default([]),
+  extraType: z.enum(premiumExtraTypes).nullable().default(null),
 }).superRefine((value, context) => {
   if (value.titleLogoUrl && !value.titleLogoAlt) context.addIssue({ code: "custom", path: ["titleLogoAlt"], message: "Write out the words in the title artwork" });
 });
@@ -183,6 +190,11 @@ export const premiumContentInput = z.object({
     issue("imageAlt", "Lead media requires accessible alternative text");
   }
 });
+
+/** On the coming soon list: announced, still wanted, and not yet open to viewers. */
+export function isUpcomingPremiumContent(record: { announced: boolean; status: string; archivedAt?: Date | null; availableFrom?: Date | null }, now = new Date()) {
+  return record.announced && record.status !== "archived" && !record.archivedAt && (record.status !== "published" || Boolean(record.availableFrom && record.availableFrom > now));
+}
 
 export type PremiumContentInput = z.infer<typeof premiumContentInput>;
 export type PremiumContentRecord = typeof premiumContent.$inferSelect;

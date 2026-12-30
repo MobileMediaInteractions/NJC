@@ -6,7 +6,7 @@ import { getDb, hasDatabase } from "@harborline/backend/db";
 import { premiumContent, premiumPlaybackProgress, premiumWatchlist, stories } from "@harborline/backend/schema";
 import { getOptionalAccountId } from "@/lib/auth";
 import { filterPremiumContentByFlags, getPublishedPremiumContent } from "@/lib/njc-plus";
-import type { PremiumContentRecord } from "@/lib/njc-plus-contract";
+import { isUpcomingPremiumContent, type PremiumContentRecord } from "@/lib/njc-plus-contract";
 import { plusItem, type PlusItem, type PlusProgress } from "@/lib/njc-plus-item";
 
 export type PlusSurface = { studioPreview: boolean; betaFeatureKeys: readonly string[] };
@@ -22,22 +22,31 @@ export type PlusCatalog = {
   childrenOf: (id: string) => PlusItem[];
 };
 
+const loadAnnounced = cache(async () => {
+  if (!hasDatabase()) return [];
+  const rows = await getDb().select().from(premiumContent)
+    .where(and(eq(premiumContent.announced, true), isNull(premiumContent.archivedAt), ne(premiumContent.status, "archived"))).limit(60);
+  return rows.filter((row) => isUpcomingPremiumContent(row));
+});
+
 export async function loadPlusCatalog(surface: PlusSurface): Promise<PlusCatalog> {
-  const records = await loadRecords(surface.studioPreview);
+  const [records, announced] = await Promise.all([loadRecords(surface.studioPreview), loadAnnounced()]);
+  const waiting = new Set(announced.map((record) => record.id));
   const visible = surface.studioPreview
     ? records.filter((record) => record.status !== "archived")
     : await filterPremiumContentByFlags(records, { betaFeatureKeys: surface.betaFeatureKeys });
   const present = new Set(visible.map((record) => record.id));
   const children = new Map<string, PremiumContentRecord[]>();
   for (const record of visible) {
-    if (record.parentId && present.has(record.parentId)) children.set(record.parentId, [...(children.get(record.parentId) ?? []), record]);
+    if (record.parentId && (present.has(record.parentId) || waiting.has(record.parentId))) children.set(record.parentId, [...(children.get(record.parentId) ?? []), record]);
   }
-  const all = visible.map((record) => plusItem(record, children.get(record.id)));
+  const all = visible.map((record) => plusItem(record, children.get(record.id), waiting.has(record.id)));
   const byId = new Map(all.map((item) => [item.id, item]));
   return {
     all,
     byId,
-    titles: all.filter((item) => !item.parentId || !present.has(item.parentId)),
+    // A trailer for something not out yet belongs on that title's page, not in the listings by itself.
+    titles: all.filter((item) => !item.parentId || (!present.has(item.parentId) && !waiting.has(item.parentId))),
     childrenOf: (id) => (children.get(id) ?? [])
       .toSorted((left, right) => (left.seasonNumber ?? 0) - (right.seasonNumber ?? 0) || (left.episodeNumber ?? 9_999) - (right.episodeNumber ?? 9_999) || left.createdAt.getTime() - right.createdAt.getTime())
       .map((record) => byId.get(record.id)!),
@@ -46,13 +55,9 @@ export async function loadPlusCatalog(surface: PlusSurface): Promise<PlusCatalog
 
 /** Titles the desk has chosen to announce. Carries no media, transcript or body. */
 export async function loadComingSoon(surface: PlusSurface): Promise<PlusItem[]> {
-  if (!hasDatabase()) return [];
-  const now = new Date();
-  const rows = await getDb().select().from(premiumContent)
-    .where(and(eq(premiumContent.announced, true), isNull(premiumContent.archivedAt), ne(premiumContent.status, "archived"))).limit(60);
-  const upcoming = rows.filter((row) => row.status !== "published" || (row.availableFrom && row.availableFrom > now));
+  const [upcoming, records] = await Promise.all([loadAnnounced(), loadRecords(surface.studioPreview)]);
   const allowed = surface.studioPreview ? upcoming : await filterPremiumContentByFlags(upcoming, { betaFeatureKeys: surface.betaFeatureKeys });
-  return allowed.map((row) => plusItem(row, undefined, true))
+  return allowed.map((row) => plusItem(row, records.filter((record) => record.parentId === row.id), true))
     .toSorted((left, right) => (left.arrivesAt ?? "9999").localeCompare(right.arrivesAt ?? "9999"));
 }
 

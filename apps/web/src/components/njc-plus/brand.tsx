@@ -2,10 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { PlusNav, type PlusNavItem } from "@/components/njc-plus/nav";
-import { getAccountIdentity, getAdministratorId } from "@/lib/auth";
-import { getNjcPlusFlags, njcPlusInvitedBetaFeatures } from "@/lib/feature-flags";
+import { Suspense } from "react";
+import { getAccountIdentity } from "@/lib/auth";
+import { getNjcPlusFlags } from "@/lib/feature-flags";
+import { resolveNjcPlusSurface } from "@/lib/njc-plus";
 import { njcPlusAssets } from "@/lib/njc-plus-assets";
-import { getActiveBetaTesterGrant } from "@/lib/njc-plus-beta";
+import { loadPlusFooterPages } from "@/lib/njc-plus-footer";
 import { plusHref } from "@/lib/njc-plus-item";
 import { listAccountPreviews } from "@/lib/njc-plus-preview";
 import { getSiteOrigin } from "@/lib/origin";
@@ -15,14 +17,13 @@ export function NjcPlusLogo() {
 }
 
 export async function NjcPlusHeader({ studioPreview = false, surface = "njc-plus", as }: { studioPreview?: boolean; surface?: "njc-plus" | "courier-cut"; /** Shows the navigation someone with these features would see. */ as?: readonly string[] }) {
-  const [storedFlags, betaGrant, account, administrator] = await Promise.all([
+  const [storedFlags, account, access] = await Promise.all([
     getNjcPlusFlags(),
-    studioPreview ? null : getActiveBetaTesterGrant(),
     studioPreview ? null : getAccountIdentity(),
-    studioPreview || as ? null : getAdministratorId(),
+    studioPreview || as ? null : resolveNjcPlusSurface(),
   ]);
   const flags = new Map<string, boolean>(storedFlags.map((flag) => [flag.key, flag.effective]));
-  const visible = (key: string) => studioPreview || as?.includes(key) || flags.get(key) === true || betaGrant?.featureKeys.includes(key) === true || Boolean(administrator && (njcPlusInvitedBetaFeatures as readonly string[]).includes(key));
+  const visible = (key: string) => studioPreview || as?.includes(key) || flags.get(key) === true || access?.betaFeatureKeys.includes(key) === true;
   const hasCourierCut = as ? false : studioPreview || (account && visible("njc_plus_preview_club") ? (await listAccountPreviews(account.clerkId)).length > 0 : false);
   const courierCut = surface === "courier-cut";
   const accountHref = "/plus/account";
@@ -60,7 +61,12 @@ export function NjcPlusFooter() {
     <footer className="plus-footer">
       <NjcPlusLogo />
       <p>Films, shows, audio and reporting from The New Jersey Courier.</p>
-      <nav aria-label="Site"><Link href={origin}>The New Jersey Courier</Link><Link href={`${origin}/terms`}>Terms</Link><Link href={`${origin}/privacy`}>Privacy</Link><Link href={`${origin}/contact`}>Contact</Link></nav>
+      <nav aria-label="Site"><Link href={origin}>The New Jersey Courier</Link><Suspense fallback={null}><FooterPages /></Suspense></nav>
     </footer>
   );
+}
+
+/** Only pages that exist right now. */
+async function FooterPages() {
+  return (await loadPlusFooterPages()).map((page) => <Link key={page.href} href={page.href}>{page.label}</Link>);
 }

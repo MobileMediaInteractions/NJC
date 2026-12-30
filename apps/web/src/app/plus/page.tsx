@@ -1,6 +1,7 @@
 import { Band } from "@/components/njc-plus/bands";
 import { NjcPlusHeader } from "@/components/njc-plus/brand";
 import { Dial } from "@/components/njc-plus/dial";
+import { EmptyStage } from "@/components/njc-plus/empty-stage";
 import { getOptionalAccountId } from "@/lib/auth";
 import { getPremiumHomepage, resolveNjcPlusSurface } from "@/lib/njc-plus";
 import { njcPlusAssets } from "@/lib/njc-plus-assets";
@@ -25,7 +26,7 @@ export default async function NjcPlusHome({ searchParams }: { searchParams: Prom
       <main id="main-content">
         {home.stations.length
           ? <Dial items={home.stations} savedIds={savedIds} canSave={Boolean(accountId)} studioPreview={surface.studioPreview} fallbackArt={njcPlusAssets.signalField} />
-          : <section className="plus-page__head"><h1>Nothing is showing yet</h1><p>{surface.studioPreview ? "Publish a title in NJC+ Studio and it will appear here." : "The first NJC+ titles are still being made. Check back soon."}</p></section>}
+          : <EmptyStage staff={surface.studioPreview} />}
         {home.bands.map(({ key, ...band }) => <Band key={key} {...band} studioPreview={surface.studioPreview} progress={progress} />)}
       </main>
     </>

@@ -24,7 +24,7 @@ export default async function EditTitlePage({ params }: { params: Promise<{ id: 
   const [[record], options, children, revisions] = await Promise.all([
     db.select().from(premiumContent).where(eq(premiumContent.id, id.data)).limit(1),
     getNjcPlusEditorOptions(id.data),
-    db.select({ id: premiumContent.id, title: premiumContent.title, kind: premiumContent.kind, season: premiumContent.seasonNumber, episode: premiumContent.episodeNumber, status: premiumContent.status })
+    db.select({ id: premiumContent.id, title: premiumContent.title, kind: premiumContent.kind, season: premiumContent.seasonNumber, episode: premiumContent.episodeNumber, status: premiumContent.status, presentation: premiumContent.presentation })
       .from(premiumContent).where(eq(premiumContent.parentId, id.data)).orderBy(asc(premiumContent.seasonNumber), asc(premiumContent.episodeNumber), asc(premiumContent.createdAt)),
     db.select().from(premiumContentRevisions).where(eq(premiumContentRevisions.contentId, id.data)).orderBy(desc(premiumContentRevisions.version)).limit(12),
   ]);
@@ -40,7 +40,7 @@ export default async function EditTitlePage({ params }: { params: Promise<{ id: 
     <>
       <div className="desk-head"><div><h1>{record.title}</h1><p>{plusKindName(record.kind)}, last saved {time.format(record.updatedAt)}</p></div></div>
       <NjcPlusContentEditor
-        key={record.id} initial={record} canPublish={canPublishStory(viewer.role)} canArchive={["admin", "editor"].includes(viewer.role)} options={options} platformIntro={platformIntro} episodes={children}
+        key={record.id} initial={record} canPublish={canPublishStory(viewer.role)} canArchive={["admin", "editor"].includes(viewer.role)} options={options} platformIntro={platformIntro} episodes={children.map(({ presentation, ...child }) => ({ ...child, extraType: presentation.extraType ?? null }))}
         storyTitles={Object.fromEntries(connected.map((story) => [story.id, story.headline]))}
         history={revisions.map((revision) => ({ version: revision.version, note: revisionNote(revision.note ?? ""), by: names.get(revision.editorClerkId) ?? "Former colleague", at: time.format(revision.createdAt), record: revision.snapshot }))}
       />

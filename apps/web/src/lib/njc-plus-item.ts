@@ -1,4 +1,5 @@
-import { premiumContainerKinds, premiumKindFormat, type PremiumContentRecord } from "@/lib/njc-plus-contract";
+import { premiumContainerKinds, premiumExtraNames, premiumKindFormat, type PremiumContentRecord, type PremiumExtraType } from "@/lib/njc-plus-contract";
+import { siteConfig } from "@/lib/site";
 
 /** The public face of a title. Never carries media addresses, body copy or transcripts. */
 export type PlusItem = {
@@ -11,10 +12,12 @@ export type PlusItem = {
   isLive: boolean; isOriginal: boolean; isFeatured: boolean; isBreaking: boolean;
   categories: string[]; tags: string[]; relatedIds: string[];
   episodeCount: number; seasonCount: number; status: string;
+  /** Announced and not out yet. Its page holds the trailer and extras, never the programme. */
+  upcoming: boolean; hasTrailer: boolean; extraType: string | null;
 };
 export type PlusProgress = { positionMs: number; durationMs: number | null; completed: boolean; updatedAt: string };
 
-export function plusItem(record: PremiumContentRecord, children: PremiumContentRecord[] = [], upcoming = false): PlusItem {
+export function plusItem(record: PremiumContentRecord, children: PremiumContentRecord[] = [], upcoming = false, now = new Date()): PlusItem {
   const look = record.presentation ?? {};
   const episodes = children.filter((child) => child.kind !== "clip");
   const seasons = new Set(episodes.map((child) => child.seasonNumber).filter((value) => value !== null));
@@ -25,11 +28,13 @@ export function plusItem(record: PremiumContentRecord, children: PremiumContentR
     image: record.imageUrl, imageAlt: record.imageAlt ?? "", backdrop: look.backdropUrl ?? null, poster: look.posterUrl ?? null,
     titleLogo: look.titleLogoUrl ? { url: look.titleLogoUrl, alt: look.titleLogoAlt || record.title } : null,
     durationMs: record.durationMs, season: record.seasonNumber, episode: record.episodeNumber,
-    publishedAt: record.publishedAt?.toISOString() ?? null, arrivesAt: upcoming ? arrives?.toISOString() ?? null : null,
+    publishedAt: record.publishedAt?.toISOString() ?? null, // A date that has passed without a release says nothing useful, so it is not shown.
+    arrivesAt: upcoming && arrives && arrives > now ? arrives.toISOString() : null,
     releaseNote: look.releaseNote ?? null, leavesAt: record.availableUntil?.toISOString() ?? null,
     isLive: record.isLive, isOriginal: record.isOriginal, isFeatured: record.isFeatured, isBreaking: record.isBreaking,
     categories: record.categories, tags: record.tags, relatedIds: record.relatedIds,
     episodeCount: episodes.length, seasonCount: seasons.size, status: record.status,
+    upcoming, hasTrailer: Boolean(look.trailerUrl) || children.some((child) => child.kind === "clip" && ["trailer", "teaser"].includes(child.presentation?.extraType ?? "")), extraType: look.extraType ?? null,
   };
 }
 
@@ -42,16 +47,28 @@ export function plusKindName(kind: string) { return kindNames[kind] ?? "Title"; 
 
 export function plusDuration(ms: number | null) {
   if (!ms) return null;
+  if (ms < 59_500) return `${Math.max(1, Math.round(ms / 1_000))} sec`;
   const minutes = Math.max(1, Math.round(ms / 60_000));
   if (minutes < 60) return `${minutes} min`;
   const rest = minutes % 60;
   return rest ? `${Math.floor(minutes / 60)} hr ${rest} min` : `${Math.floor(minutes / 60)} hr`;
 }
 
+const arrivalDay = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: siteConfig.timezone });
+const arrivalTime = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: siteConfig.timezone, timeZoneName: "short" });
+const clock = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: siteConfig.timezone });
+/** When a title arrives, in New Jersey time. Midnight reads as a date on its own. */
+export function plusArrival(item: Pick<PlusItem, "arrivesAt" | "releaseNote">) {
+  if (!item.arrivesAt) return item.releaseNote || "Coming soon";
+  const date = new Date(item.arrivesAt);
+  return (clock.format(date) === "00:00" ? arrivalDay : arrivalTime).format(date);
+}
+
 /** "Series, 2 seasons" or "Documentary, 52 min". Only facts that are recorded. */
 export function plusFacts(item: PlusItem) {
   if (item.isLive) return "Live now";
-  const parts = [plusKindName(item.kind)];
+  if (item.upcoming) return `${plusKindName(item.kind)}, ${item.arrivesAt ? plusArrival(item) : (item.releaseNote || "coming soon")}`;
+  const parts = [item.kind === "clip" && item.extraType ? premiumExtraNames[item.extraType as PremiumExtraType] ?? plusKindName(item.kind) : plusKindName(item.kind)];
   if (item.container && item.episodeCount) {
     parts.push(item.seasonCount > 1 ? `${item.seasonCount} seasons` : `${item.episodeCount} ${item.episodeCount === 1 ? "episode" : "episodes"}`);
   } else if (item.season !== null && item.episode !== null) parts.push(`season ${item.season}, episode ${item.episode}`);
@@ -61,6 +78,7 @@ export function plusFacts(item: PlusItem) {
 }
 
 export function plusAction(item: PlusItem) {
+  if (item.upcoming) return item.hasTrailer ? "Trailer and details" : "See details";
   if (item.isLive) return item.format === "audio" ? "Listen live" : "Watch live";
   if (item.kind === "collection" || item.kind === "topic") return "Open collection";
   if (item.container) return item.format === "audio" ? "Hear episodes" : "See episodes";

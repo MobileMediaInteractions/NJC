@@ -14,7 +14,10 @@ const maxStations = 12;
  * when it holds something the dial does not.
  */
 export function composePlusHome({ catalog, modules, progress, comingSoon }: { catalog: PlusCatalog; modules: Module[]; progress: Map<string, PlusProgress>; comingSoon: PlusItem[] }) {
-  const pick = (ids: string[]) => ids.flatMap((id) => catalog.byId.get(id) ?? []);
+  const waiting = new Map(comingSoon.map((item) => [item.id, item]));
+  const pick = (ids: string[]) => ids.flatMap((id) => waiting.get(id) ?? catalog.byId.get(id) ?? []);
+  // Something to watch or look at earns a place on the dial before its release.
+  const announced = comingSoon.filter((item) => item.hasTrailer || item.image || item.backdrop);
   const takeover = modules.find((module) => module.moduleType === "breaking_takeover" && pick(module.contentIds).length);
   const programmed = takeover ? pick(takeover.contentIds) : modules.filter((module) => stageModules.includes(module.moduleType)).flatMap((module) => pick(module.contentIds));
   const live = catalog.titles.filter((item) => item.isLive);
@@ -23,7 +26,7 @@ export function composePlusHome({ catalog, modules, progress, comingSoon }: { ca
     ...catalog.titles.filter((item) => item.isFeatured),
     ...catalog.titles.filter((item) => !["collection", "topic"].includes(item.kind)),
   ].slice(0, 7);
-  const stations = unique(programmed.length ? [...live, ...programmed] : [...live, ...automatic]).slice(0, maxStations);
+  const stations = unique(programmed.length ? [...live, ...programmed] : [...live, ...automatic, ...announced].map((item) => waiting.get(item.id) ?? item)).slice(0, maxStations);
   const shown = new Set(stations.map((item) => item.id));
   const bands: PlusBandProps[] = [];
 
@@ -56,7 +59,7 @@ export function composePlusHome({ catalog, modules, progress, comingSoon }: { ca
     if (!items.length) continue;
     bands.push({ key: band.id, title: band.title, items: [...items, ...catalog.titles.filter((item) => shown.has(item.id) && (band.kinds as readonly string[]).includes(item.kind))], href: band.href, limit: 4, form: band.id === "reporting" ? "words" : undefined });
   }
-  if (comingSoon.length && !others.some((module) => module.moduleType === "upcoming")) {
+  if (comingSoon.some((item) => !shown.has(item.id)) && !others.some((module) => module.moduleType === "upcoming")) {
     bands.push({ key: "coming-soon", title: "Coming soon", items: comingSoon, href: "/plus/coming-soon", limit: 4, form: "dates" });
   }
   return { stations, bands };

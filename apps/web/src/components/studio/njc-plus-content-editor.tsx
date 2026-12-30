@@ -7,22 +7,23 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
-import { Check, DateInput, Field, NumberInput } from "@/components/studio/desk-form";
+import { Check, Choice, DateInput, Field, NumberInput } from "@/components/studio/desk-form";
 import { EditableList } from "@/components/studio/editable-list";
 import { GuidedEntityMultiPicker, GuidedEntityPicker, type GuidedOption } from "@/components/studio/guided-selectors";
 import { NjcPlusPreviewManager } from "@/components/studio/njc-plus-preview-manager";
 import { NjcPlusTimelineEditor } from "@/components/studio/njc-plus-timeline-editor";
 import { StoryPicker } from "@/components/studio/story-picker";
+import { TitleExtras } from "@/components/studio/title-extras";
 import { TitleOrder, TitlePicker } from "@/components/studio/title-picker";
 import { Button } from "@/components/ui/button";
-import { premiumContainerKinds, premiumContentInput, premiumKindFormat, premiumPaywallPolicies, premiumPublishProblems, premiumStatusLabel, type PremiumContentRecord } from "@/lib/njc-plus-contract";
+import { premiumContainerKinds, premiumContentInput, premiumExtraNames, premiumExtraTypes, premiumKindFormat, premiumPaywallPolicies, premiumPublishProblems, premiumStatusLabel, type PremiumContentRecord } from "@/lib/njc-plus-contract";
 import { plusKindName } from "@/lib/njc-plus-item";
 import type { NjcPlusEditorOptions } from "@/lib/njc-plus-studio-options";
 
 type Form = z.output<typeof premiumContentInput> & { presentation: NonNullable<z.output<typeof premiumContentInput>["presentation"]>; announced: boolean };
 type Look = Form["presentation"];
 type Status = Form["status"];
-export type TitleChild = { id: string; title: string; kind: string; season: number | null; episode: number | null; status: string };
+export type TitleChild = { id: string; title: string; kind: string; season: number | null; episode: number | null; status: string; extraType?: string | null };
 export type TitleVersion = { version: number; note: string; by: string; at: string; record: unknown };
 export type TitleStart = { parentId: string; kind: Form["kind"]; seasonNumber: number | null; episodeNumber: number | null };
 
@@ -37,7 +38,7 @@ const policyNames: Record<Form["paywallPolicy"], string> = {
   access_credits: "People who redeem credits", money_or_credits: "People who pay or redeem credits", rental: "People who rent it", promotion: "People with a promotion",
 };
 const fieldNames: Record<string, string> = {
-  title: "Title", slug: "Address", summary: "Summary", body: "Text", mediaUrl: "Video or audio", imageAlt: "Picture description", scheduledAt: "Publish time", availableUntil: "Last day available",
+  title: "Title", slug: "Address", summary: "Summary", body: "Text", mediaUrl: "Video or audio", imageAlt: "Picture description", availableFrom: "Release date", scheduledAt: "Publish time", availableUntil: "Last day available",
   presentation: "Artwork, trailer or credits", captionsUrl: "Captions", socialImageUrl: "Sharing picture", authors: "Authors", speakers: "Hosts and guests", rentalHours: "Rental length", previewSeconds: "Free preview",
 };
 const blank: Form = { ...premiumContentInput.parse({ kind: "film", slug: "new", title: "New title" }), slug: "", title: "", presentation: emptyLook(), announced: false };
@@ -57,6 +58,8 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
   const [recovery, setRecovery] = useState<Form | null>(null);
   const [scheduling, setScheduling] = useState(false);
   const [stories, setStories] = useState(storyTitles);
+  const [dated, setDated] = useState(Boolean(opened.availableFrom));
+  const [opening] = useState(() => Date.now());
   const dirty = JSON.stringify(form) !== JSON.stringify(saved);
 
   useEffect(() => {
@@ -84,6 +87,8 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
   const format = premiumKindFormat(form.kind);
   const locked = !canPublish && (Boolean(initial && !["draft", "review"].includes(initial.status)) || Boolean(initial?.announced));
   const problems = useMemo(() => premiumPublishProblems(form).map((problem) => problem.message), [form]);
+  const upcoming = form.status !== "published" || Boolean(form.availableFrom && Date.parse(form.availableFrom) > opening);
+  const release = !form.announced ? "ready" : dated || form.availableFrom ? "dated" : "soon";
   const images = options.images.filter((asset) => asset.metadata?.visibility === "public");
   const videos = options.media.filter((asset) => asset.metadata?.visibility === "public" && String(asset.metadata?.mimeType).startsWith("video/"));
 
@@ -102,7 +107,7 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
       setForm(next); setSaved(next); setScheduling(false); setRecovery(null);
       setRevision(payload.data.revision);
       try { localStorage.removeItem(draftKey); } catch { /* Nothing stored. */ }
-      setMessage({ tone: "ok", text: status === form.status ? "Saved." : status === "published" ? "Published." : status === "scheduled" ? "Scheduled." : `Saved. Now ${premiumStatusLabel(status).toLowerCase()}.` });
+      setMessage({ tone: "ok", text: next.announced && !["published", "scheduled"].includes(status) && status === form.status ? "Saved. It’s on NJC+ as coming soon." : status === form.status ? "Saved." : status === "published" ? "Published." : status === "scheduled" ? "Scheduled." : `Saved. Now ${premiumStatusLabel(status).toLowerCase()}.` });
       if (!initial) router.replace(`/studio/njc-plus/content/${payload.data.id}`);
       router.refresh();
     } catch { setMessage({ tone: "error", text: "Studio could not be reached. Your changes are kept in this browser." }); }
@@ -118,7 +123,7 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
 
   const parts: Array<[string, string]> = [
     ["basics", "Title"], ...(container && !gathers ? [["episodes", "Episodes"] as [string, string]] : []), ...(gathers ? [["contents", "Titles inside"] as [string, string]] : []),
-    ...(!container && format !== "article" ? [["media", "Media"] as [string, string]] : []), ["artwork", "Artwork"], ["trailer", "Trailer"], ["text", "Text"], ["credits", "Credits"], ["connections", "Connections"],
+    ...(!container && format !== "article" ? [["media", "Media"] as [string, string]] : []), ["artwork", "Artwork"], ["trailer", form.kind === "clip" ? "Kind of extra" : "Trailers and more"], ["text", "Text"], ["credits", "Credits"], ["connections", "Connections"],
     ["release", "Release"], ["access", "Access"], ["finding", "Finding it"], ...(initial ? [["history", "History"] as [string, string]] : []), ...(initial && canPublish && format === "video" && !container ? [["courier-cut", "Courier Cut"] as [string, string]] : []),
   ];
 
@@ -144,8 +149,8 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
           </div>
           {!container ? (
             <>
-              <div className="desk-field is-wide"><span>Belongs to</span><GuidedEntityPicker label="Show, series or podcast" value={form.parentId ?? null} options={options.content.filter((option) => (premiumContainerKinds as readonly unknown[]).includes(option.metadata?.kind))} onChange={(parentId) => patch({ parentId })} placeholder="Stands on its own" /></div>
-              {form.parentId ? <><Field label="Season"><NumberInput value={form.seasonNumber ?? null} onChange={(seasonNumber) => patch({ seasonNumber })} /></Field><Field label="Episode"><NumberInput value={form.episodeNumber ?? null} onChange={(episodeNumber) => patch({ episodeNumber })} /></Field></> : null}
+              <div className="desk-field is-wide"><span>Belongs to</span><GuidedEntityPicker label={form.kind === "clip" ? "Title it promotes" : "Show, series or podcast"} value={form.parentId ?? null} options={options.content.filter((option) => form.kind === "clip" ? option.metadata?.kind !== "clip" : (premiumContainerKinds as readonly unknown[]).includes(option.metadata?.kind))} onChange={(parentId) => patch({ parentId })} placeholder="Stands on its own" /></div>
+              {form.parentId && form.kind !== "clip" ? <><Field label="Season"><NumberInput value={form.seasonNumber ?? null} onChange={(seasonNumber) => patch({ seasonNumber })} /></Field><Field label="Episode"><NumberInput value={form.episodeNumber ?? null} onChange={(episodeNumber) => patch({ episodeNumber })} /></Field></> : null}
             </>
           ) : null}
         </Part>
@@ -180,9 +185,12 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
           <ArtField label="Poster" hint="Upright, for TV and app shelves." options={images} url={form.presentation.posterUrl} alt={form.presentation.posterAlt ?? ""} onPick={(posterUrl, asset) => look({ posterUrl, posterAlt: posterUrl ? form.presentation.posterAlt || text(asset?.metadata?.altText) : null })} onAlt={(posterAlt) => look({ posterAlt })} />
         </Part>
 
-        <Part id="trailer" title="Trailer">
-          <div className="desk-field is-wide"><span>Trailer file</span><UrlAssetPicker label="Trailer" options={videos} url={form.presentation.trailerUrl} placeholder="No trailer" onPick={(trailerUrl) => look({ trailerUrl, ...(trailerUrl ? {} : { trailerPosterUrl: null, trailerCaptionsUrl: null }) })} /><small>Anyone who can open the title’s page can play the trailer, even without access to the title.</small></div>
+        <Part id="trailer" title={form.kind === "clip" ? "Kind of extra" : "Trailers and more"}>
+          {form.kind === "clip" ? <Field label="What it is" hint="Trailers and teasers are listed first on the title’s page. Everything else is under More."><select value={form.presentation.extraType ?? ""} onChange={(event) => look({ extraType: (event.target.value || null) as Look["extraType"] })}><option value="">Extra</option>{premiumExtraTypes.map((type) => <option key={type} value={type}>{premiumExtraNames[type]}</option>)}</select></Field> : <>
+          <div className="desk-field is-wide"><span>Main trailer</span><UrlAssetPicker label="Trailer" options={videos} url={form.presentation.trailerUrl} placeholder="No trailer" onPick={(trailerUrl) => look({ trailerUrl, ...(trailerUrl ? {} : { trailerPosterUrl: null, trailerCaptionsUrl: null }) })} /><small>Plays from the button at the top of the page. Left empty, the newest trailer below is used. Anyone who can open the page can play trailers, even without access to the title.</small></div>
           {form.presentation.trailerUrl ? <><div className="desk-field"><span>Picture before it plays</span><UrlAssetPicker label="Trailer picture" options={images} url={form.presentation.trailerPosterUrl} placeholder="Use the backdrop" onPick={(trailerPosterUrl) => look({ trailerPosterUrl })} /></div><Field label="Captions file address"><input type="url" value={form.presentation.trailerCaptionsUrl ?? ""} placeholder="https://" onChange={(event) => look({ trailerCaptionsUrl: event.target.value || null })} /></Field></> : null}
+          {!["collection", "topic"].includes(form.kind) ? <div className="is-wide"><TitleExtras parent={initial ? { id: initial.id, slug: saved.slug, title: saved.title, imageUrl: saved.imageUrl ?? null, imageAlt: saved.imageAlt ?? null } : undefined} canPublish={canPublish} extras={episodes.filter((item) => item.kind === "clip").map((item) => ({ id: item.id, title: item.title, status: item.status, type: item.extraType ?? null }))} /></div> : null}
+          </>}
         </Part>
 
         <Part id="text" title={format === "article" ? "Story" : "About"}>
@@ -205,10 +213,17 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
         </Part>
 
         <Part id="release" title="Release">
-          <Field label="Available from" hint="Hidden until then, even once published."><DateInput value={form.availableFrom} onChange={(availableFrom) => patch({ availableFrom })} /></Field>
+          <fieldset className="title-editor__release is-wide" disabled={!canPublish}>
+            <legend>When it comes out</legend>
+            <div className="composer__choices"><Choice name="release" value={release} onChange={(value) => { setDated(value === "dated"); patch({ announced: value !== "ready", ...(value === "soon" ? { availableFrom: null } : {}) }); }} options={[
+              { value: "ready", label: "As soon as it’s published", detail: "Nothing is shown until then." },
+              { value: "soon", label: "Coming soon, no date yet", detail: "Its page opens now with the trailer, extras, artwork and description. The title itself doesn’t need to be ready." },
+              { value: "dated", label: "Coming soon, with a date and time", detail: "The same page, showing when it arrives. Publish the finished title any time before then and it opens by itself at that moment." },
+            ]} /></div>
+          </fieldset>
+          {release !== "soon" ? <Field label={release === "dated" ? "Release date and time" : "Available from"} hint={release === "dated" ? "In your computer’s time. Viewers see New Jersey time." : "Optional. Hidden until then, even once published."}><DateInput value={form.availableFrom} onChange={(availableFrom) => patch({ availableFrom })} /></Field>
+            : <Field label="Wording instead of a date" hint="Left empty, it says Coming soon."><input value={form.presentation.releaseNote ?? ""} maxLength={120} placeholder="Arrives this spring" onChange={(event) => look({ releaseNote: event.target.value || null })} /></Field>}
           <Field label="Available until" hint="Leaves NJC+ at this time."><DateInput value={form.availableUntil} onChange={(availableUntil) => patch({ availableUntil })} /></Field>
-          <div className="is-wide"><Check label="List under Coming soon until it can be watched" checked={form.announced} disabled={!canPublish} onChange={(announced) => patch({ announced })} /><p className="composer__hint">Shows the name, artwork, summary and date. Nothing else can be opened.</p></div>
-          {form.announced ? <Field label="Release wording" hint="Shown when no date is set." wide><input value={form.presentation.releaseNote ?? ""} maxLength={120} placeholder="Arrives this spring" onChange={(event) => look({ releaseNote: event.target.value || null })} /></Field> : null}
         </Part>
 
         <Part id="access" title="Access">
@@ -239,7 +254,7 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
       ) : null}
 
       <aside className="title-editor__side" aria-label="Status and saving">
-        <p className="title-editor__status"><strong>{premiumStatusLabel(form.status)}</strong>{form.status === "scheduled" && form.scheduledAt ? <span suppressHydrationWarning>{when(form.scheduledAt)}</span> : null}</p>
+        <p className="title-editor__status"><strong>{premiumStatusLabel(form.status)}</strong>{form.status === "scheduled" && form.scheduledAt ? <span suppressHydrationWarning>{when(form.scheduledAt)}</span> : saved.announced && initial && upcoming ? <span>On NJC+ as coming soon</span> : null}</p>
         <Button disabled={busy || locked || form.title.trim().length < 3 || form.slug.length < 2 || (!dirty && Boolean(initial))} onClick={() => void save()}>{busy ? "Saving" : initial ? "Save changes" : "Create title"}</Button>
         {initial && !locked ? (
           <div className="title-editor__moves">
@@ -254,7 +269,7 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
           </div>
         ) : null}
         {message ? <div className="desk-notice" data-tone={message.tone} role={message.tone === "error" ? "alert" : "status"}><p>{message.text}</p>{message.items?.length ? <ul>{message.items.map((item) => <li key={item}>{item}</li>)}</ul> : null}</div> : <p className="composer__hint" role="status">{dirty ? "You have unsaved changes. This browser keeps a copy." : ""}</p>}
-        {problems.length && form.status !== "archived" ? <div><h3>Before it can go out</h3><ul className="title-editor__todo">{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul></div> : null}
+        {problems.length && form.status !== "archived" ? <div><h3>{form.announced ? "Before the title itself can be watched" : "Before it can go out"}</h3><ul className="title-editor__todo">{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul></div> : null}
         {initial ? <div className="composer__row"><a href={`/plus/${saved.slug}?preview=studio`} target="_blank" rel="noreferrer">Open the saved page</a>{canArchive && form.status !== "archived" ? <button type="button" disabled={busy} onClick={() => void archive()}>Archive</button> : null}</div> : null}
       </aside>
     </div>
@@ -267,15 +282,13 @@ function Episodes({ id, kind, episodes }: { id?: string; kind: Form["kind"]; epi
   const last = seasons.at(-1) ?? null;
   const nextEpisode = Math.max(0, ...episodes.filter((item) => item.season === last).map((item) => item.episode ?? 0)) + 1;
   const start = (nextKind: string, season: number | null, episode: number | null) => `/studio/njc-plus/content/new?parent=${id}&kind=${nextKind}${season !== null ? `&season=${season}` : ""}${episode !== null ? `&episode=${episode}` : ""}`;
-  const extras = episodes.filter((item) => item.kind === "clip");
   return (
     <Part id="episodes" title="Episodes" plain>
       {!id ? <p className="desk-none">Create this title first, then add its episodes.</p> : (
         <>
-          {!episodes.length ? <p className="desk-none">No episodes yet.</p> : null}
+          {!seasons.length ? <p className="desk-none">No episodes yet.</p> : null}
           {seasons.map((season) => <div key={season ?? "none"}>{season !== null ? <h3>Season {season}</h3> : null}<ul className="desk-list">{episodes.filter((item) => item.kind !== "clip" && item.season === season).map((item) => <li key={item.id}><Link href={`/studio/njc-plus/content/${item.id}`}>{item.episode !== null ? `${item.episode}. ` : ""}{item.title}</Link><span>{premiumStatusLabel(item.status)}</span></li>)}</ul></div>)}
-          {extras.length ? <><h3>Extras</h3><ul className="desk-list">{extras.map((item) => <li key={item.id}><Link href={`/studio/njc-plus/content/${item.id}`}>{item.title}</Link><span>{premiumStatusLabel(item.status)}</span></li>)}</ul></> : null}
-          <div className="composer__row"><Link href={start(child, last, nextEpisode)}>Add {last !== null && seasons.length > 1 ? `season ${last}, ` : ""}episode {nextEpisode}</Link>{last !== null && child === "episode" ? <Link href={start(child, last + 1, 1)}>Start season {last + 1}</Link> : null}<Link href={start("clip", null, null)}>Add an extra</Link></div>
+          <div className="composer__row"><Link href={start(child, last, nextEpisode)}>Add {last !== null && seasons.length > 1 ? `season ${last}, ` : ""}episode {nextEpisode}</Link>{last !== null && child === "episode" ? <Link href={start(child, last + 1, 1)}>Start season {last + 1}</Link> : null}</div>
         </>
       )}
     </Part>
@@ -324,12 +337,12 @@ function PeopleRows({ label, rolePlaceholder, people, onChange }: { label: strin
 function when(value: string) { return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)); }
 function text(value: unknown) { return typeof value === "string" && value ? value : null; }
 function slugify(value: string) { return value.toLowerCase().trim().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 180).replace(/-$/, ""); }
-function emptyLook(): Look { return { titleLogoUrl: null, titleLogoAlt: null, backdropUrl: null, backdropAlt: null, posterUrl: null, posterAlt: null, trailerUrl: null, trailerPosterUrl: null, trailerCaptionsUrl: null, credits: [], contentNotes: null, language: null, audioDescription: false, signLanguage: false, specialReport: false, releaseNote: null, storyIds: [] }; }
+function emptyLook(): Look { return { titleLogoUrl: null, titleLogoAlt: null, backdropUrl: null, backdropAlt: null, posterUrl: null, posterAlt: null, trailerUrl: null, trailerPosterUrl: null, trailerCaptionsUrl: null, credits: [], contentNotes: null, language: null, audioDescription: false, signLanguage: false, specialReport: false, releaseNote: null, storyIds: [], extraType: null }; }
 /** Every stored field is carried through, including people's roles, so saving never drops what this screen does not show. */
 function fromRecord(record: PremiumContentRecord): Form {
   const known = Object.fromEntries(Object.keys(premiumContentInput.shape).map((key) => [key, (record as Record<string, unknown>)[key]])) as unknown as Form;
   const time = (value: Date | string | null) => value ? new Date(value).toISOString() : null;
-  return { ...known, scheduledAt: time(record.scheduledAt), availableFrom: time(record.availableFrom), availableUntil: time(record.availableUntil), presentation: { ...emptyLook(), ...record.presentation } };
+  return { ...known, scheduledAt: time(record.scheduledAt), availableFrom: time(record.availableFrom), availableUntil: time(record.availableUntil), presentation: { ...emptyLook(), ...record.presentation } as Look };
 }
 function parseRecord(value: unknown) {
   const base = value as PremiumContentRecord | null;

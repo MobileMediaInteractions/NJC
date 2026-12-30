@@ -1,6 +1,7 @@
 import { Band } from "@/components/njc-plus/bands";
 import { NjcPlusHeader } from "@/components/njc-plus/brand";
 import { Dial } from "@/components/njc-plus/dial";
+import { EmptyStage } from "@/components/njc-plus/empty-stage";
 import { getStudioUser } from "@/lib/auth";
 import { njcPlusAssets } from "@/lib/njc-plus-assets";
 import { loadComingSoon, loadPlusCatalog } from "@/lib/njc-plus-catalog";
@@ -30,7 +31,7 @@ export default async function PlusHomePreview({ searchParams }: { searchParams: 
       <main>
         {home.stations.length
           ? <Dial items={home.stations} savedIds={[]} canSave studioPreview={false} fallbackArt={njcPlusAssets.signalField} />
-          : <section className="plus-page__head"><h1>Nothing is showing yet</h1><p>Publish a title and it will appear here.</p></section>}
+          : <EmptyStage staff />}
         {home.bands.map(({ key, ...band }) => <Band key={key} {...band} studioPreview={false} />)}
       </main>
     </div>

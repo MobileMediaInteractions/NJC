@@ -58,6 +58,26 @@ A place with none uses the NJC+ intro; special reports try the NJC one first. A 
 an intro that fails to load never holds up the title behind it. The films' source
 and rights are in `apps/web/design/idents`.
 
+## Titles shown before they are ready
+
+Studio's Release part has three choices: as soon as it's published, coming soon with no date, or
+coming soon with a date and time. A coming soon title has a page with its artwork, description,
+trailers and extras. Its own media and transcript are never sent. A finished title published with a
+future release time opens by itself at that moment.
+
+Trailers and promos are `clip` titles with a `parentId` and `presentation.extraType`. Trailers and
+teasers appear under Trailers, everything else under More. Each is an uploaded file or a YouTube
+address, played from youtube-nocookie.com only after the viewer presses play.
+
+Uploads are capped at 500 MB (public) and 2 GB (private). The free Vercel plan has far less room than
+that in total, so long videos belong on YouTube. Built-in brand films go in `apps/cdn`.
+
+The invitation screen is skipped for anyone who already has access: staff, beta testers and accounts
+with a grant or membership. Footer links are checked hourly and a missing page's link is left out.
+
+Audio plays with a moving picture drawn from the sound (`lib/signal.ts`, `signal-field.tsx`). It is
+our own code, can be turned off, and starts off for people who ask for reduced motion.
+
 ## Entitlement identity and invited beta
 
 Accounts with the `admin` role use every invited-beta feature and open every

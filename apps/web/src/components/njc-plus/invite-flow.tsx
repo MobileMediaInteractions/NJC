@@ -23,7 +23,7 @@ function takeKey() {
 }
 function dropKey() { try { sessionStorage.removeItem(held); } catch { /* Nothing to clear. */ } }
 
-export function InviteFlow({ account, unverified, hasAccess, timeZone }: { account: { name: string; email: string } | null; unverified: boolean; hasAccess: boolean; timeZone: string }) {
+export function InviteFlow({ account, unverified, timeZone }: { account: { name: string; email: string } | null; unverified: boolean; timeZone: string }) {
   const [key, setKey] = useState("");
   const [step, setStep] = useState<Step>({ name: "enter" });
   const [error, setError] = useState("");
@@ -57,9 +57,9 @@ export function InviteFlow({ account, unverified, hasAccess, timeZone }: { accou
     if (!value) return;
     queueMicrotask(() => {
       setKey(value);
-      if (account) { dropKey(); if (!hasAccess) void check(value); } else holdKey(value);
+      if (account) { dropKey(); void check(value); } else holdKey(value);
     });
-  }, [account, check, hasAccess]);
+  }, [account, check]);
 
   useEffect(() => { if (step.name === "offer" || step.name === "done") heading.current?.focus(); }, [step.name]);
 
@@ -89,7 +89,6 @@ export function InviteFlow({ account, unverified, hasAccess, timeZone }: { accou
       </section>
     );
   }
-  if (hasAccess) return <section><h1>You already have access</h1><p>{account ? `${account.email} can open NJC+ now.` : "NJC+ is open."}{key ? " The key you followed has not been used." : ""}</p><Link className="plus-button" href="/plus">Open NJC+</Link></section>;
   return (
     <section>
       <h1>NJC+ is open by invitation</h1>
