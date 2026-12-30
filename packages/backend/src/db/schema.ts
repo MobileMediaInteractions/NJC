@@ -2003,6 +2003,8 @@ export type PremiumTitlePresentation = {
   extraType?: string | null;
   /** Which game the page opens. Only used on titles of kind "interactive". */
   experienceId?: string | null;
+  /** Members only until this moment, then open to anyone signed in. Only used on titles of kind "interactive". */
+  exclusiveUntil?: string | null;
 };
 
 export const premiumContent = pgTable(

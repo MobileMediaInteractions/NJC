@@ -242,6 +242,7 @@ export function NjcPlusContentEditor({ initial, start, canPublish, canArchive, o
 
         <Part id="access" title="Access">
           <Field label="Who can open it"><select value={form.paywallPolicy} onChange={(event) => patch({ paywallPolicy: event.target.value as Form["paywallPolicy"] })}>{premiumPaywallPolicies.map((policy) => <option key={policy} value={policy}>{policyNames[policy]}</option>)}</select></Field>
+          {format === "interactive" && form.paywallPolicy === "njc_plus" ? <Field label="Members only until" hint="After this, anyone signed in can play. Leave empty to keep it for members."><DateInput value={form.presentation.exclusiveUntil} onChange={(exclusiveUntil) => look({ exclusiveUntil: exclusiveUntil ?? null })} /></Field> : null}
           {form.paywallPolicy === "rental" ? <Field label="Rental length in hours"><NumberInput value={form.rentalHours ?? null} onChange={(rentalHours) => patch({ rentalHours })} /></Field> : null}
           {form.paywallPolicy === "specific_tier" ? <div className="desk-field is-wide"><span>Tiers</span><GuidedEntityMultiPicker label="Tiers" values={form.requiredTierIds} options={options.tiers} onChange={(requiredTierIds) => patch({ requiredTierIds })} placeholder="Choose tiers" /></div> : null}
           <div className="desk-checks is-wide"><Check label="Allow comments" checked={form.commentsEnabled} onChange={(commentsEnabled) => patch({ commentsEnabled })} /></div>
@@ -351,7 +352,7 @@ function PeopleRows({ label, rolePlaceholder, people, onChange }: { label: strin
 function when(value: string) { return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)); }
 function text(value: unknown) { return typeof value === "string" && value ? value : null; }
 function slugify(value: string) { return value.toLowerCase().trim().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 180).replace(/-$/, ""); }
-function emptyLook(): Look { return { titleLogoUrl: null, titleLogoAlt: null, backdropUrl: null, backdropAlt: null, posterUrl: null, posterAlt: null, trailerUrl: null, trailerPosterUrl: null, trailerCaptionsUrl: null, previewUrl: null, credits: [], contentNotes: null, language: null, audioDescription: false, signLanguage: false, specialReport: false, releaseNote: null, storyIds: [], companionToIds: [], extraType: null, experienceId: null }; }
+function emptyLook(): Look { return { titleLogoUrl: null, titleLogoAlt: null, backdropUrl: null, backdropAlt: null, posterUrl: null, posterAlt: null, trailerUrl: null, trailerPosterUrl: null, trailerCaptionsUrl: null, previewUrl: null, credits: [], contentNotes: null, language: null, audioDescription: false, signLanguage: false, specialReport: false, releaseNote: null, storyIds: [], companionToIds: [], extraType: null, experienceId: null, exclusiveUntil: null }; }
 /** Every stored field is carried through, including people's roles, so saving never drops what this screen does not show. */
 function fromRecord(record: PremiumContentRecord): Form {
   const known = Object.fromEntries(Object.keys(premiumContentInput.shape).map((key) => [key, (record as Record<string, unknown>)[key]])) as unknown as Form;

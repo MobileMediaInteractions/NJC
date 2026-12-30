@@ -10,6 +10,7 @@ import { EpisodeGuide } from "@/components/njc-plus/episode-guide";
 import { PreviewFeedback } from "@/components/njc-plus/preview-feedback";
 import { TitleStage, type PlusPlayback } from "@/components/njc-plus/title-stage";
 import { getOptionalAccountId } from "@/lib/auth";
+import { exclusivityOver } from "@/lib/interactive/pass";
 import { readSave } from "@/lib/interactive/service";
 import { courierCutPath } from "@/lib/courier-cut";
 import { isNjcPlusFeatureEnabled, isNjcPlusPublicEnabled } from "@/lib/feature-flags";
@@ -56,7 +57,8 @@ export default async function PremiumDetail({ params, searchParams }: { params: 
   if (!surface.available) redirectUnavailableNjcPlus();
   if (!record) notFound();
 
-  const access: Access = surface.studioPreview || invited ? { allowed: true, signedIn: true } : announced ? { allowed: false, signedIn: Boolean(await getOptionalAccountId()) } : await resolvePremiumAccess(record);
+  const signedIn = record.kind === "interactive" && exclusivityOver(record) && Boolean(await getOptionalAccountId());
+  const access: Access = surface.studioPreview || invited || (signedIn && !announced) ? { allowed: true, signedIn: true } : announced ? { allowed: false, signedIn: Boolean(await getOptionalAccountId()) } : await resolvePremiumAccess(record);
   const [catalog, progress, savedIds, accountId, connections, stories, playbackDetails, previewDetails, paywalls, commentsOn] = await Promise.all([
     loadPlusCatalog(surface),
     loadPlusProgress(),

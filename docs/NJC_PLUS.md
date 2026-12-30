@@ -240,3 +240,22 @@ The repository cannot create live Stripe products, choose final commercial
 pricing, complete legal review, produce captions, or approve public launch.
 Those are operational decisions. All flags remain off until an administrator
 explicitly changes them.
+
+## Interactive films
+
+A title of kind `interactive` opens a game at `/plus/<slug>/play`. It stays closed until
+`njc_plus_interactive` and the parent flag are on; invited testers are not given it by default, and
+Studio staff can use `?preview=studio`. Studio's Game part chooses the game, and Access can set a
+date after which anyone signed in may play.
+
+Games are built and kept **outside this repository, which is public**. Their files live in private
+storage under `interactive/<game>/<build>/`, with `interactive/<game>/current.json` naming the live
+build. Changing that one file releases or rolls back a build; anyone already playing keeps theirs.
+
+`POST …/pass` checks the account by the usual rules and sets a signed cookie for 30 minutes, renewed
+while playing. Files are served only with it. Saves are in `interactive_saves`, one row for each
+member and title, and a save from an older tab gets the newer one back (409) instead of replacing it.
+
+A game file exports `mount(place, { files, saves, leave })` and returns `{ dispose }`. To add a game,
+name it in `src/lib/interactive/registry.ts`. For local work set `NJC_INTERACTIVE_DIR` to a folder
+laid out like the storage; production ignores it.

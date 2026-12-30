@@ -11,7 +11,7 @@ import { getDb, hasDatabase } from "@harborline/backend/db";
 import { interactiveSaves } from "@harborline/backend/schema";
 import { getOptionalAccountId } from "@/lib/auth";
 import { getPrivateBlobToken } from "@/lib/blob-storage";
-import { checkSave } from "@/lib/interactive/pass";
+import { checkSave, exclusivityOver } from "@/lib/interactive/pass";
 import { isInteractiveId, type InteractiveId } from "@/lib/interactive/registry";
 import { getPremiumContentBySlug, resolveNjcPlusSurface, resolvePremiumAccess } from "@/lib/njc-plus";
 
@@ -28,7 +28,7 @@ export async function openInteractive(slug: string, preview?: string) {
   if (!content || content.kind !== "interactive" || !isInteractiveId(game)) return { state: "missing" as const };
   const user = await getOptionalAccountId();
   if (!user) return { state: "sign-in" as const, content };
-  const allowed = surface.studioPreview || (await resolvePremiumAccess(content, user)).allowed;
+  const allowed = surface.studioPreview || exclusivityOver(content) || (await resolvePremiumAccess(content, user)).allowed;
   return allowed ? { state: "open" as const, content, game, user, studioPreview: surface.studioPreview } : { state: "locked" as const, content };
 }
 export async function guardInteractive(request: Request, slug: string) {

@@ -112,6 +112,7 @@ export const premiumPresentationInput = z.object({
   companionToIds: z.array(z.uuid()).max(24).default([]),
   extraType: z.enum(premiumExtraTypes).nullable().default(null),
   experienceId: z.enum(interactiveIds).nullable().default(null),
+  exclusiveUntil: z.iso.datetime().nullable().default(null),
 }).superRefine((value, context) => {
   if (value.titleLogoUrl && !value.titleLogoAlt) context.addIssue({ code: "custom", path: ["titleLogoAlt"], message: "Write out the words in the title artwork" });
 });

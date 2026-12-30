@@ -19,6 +19,8 @@ export function gameFile(parts: string[]) {
   if (parts.length < 2 || parts.length > 8 || !parts.every((part) => /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}$/.test(part) && !part.includes(".."))) return null;
   const type = types[parts.at(-1)!.split(".").at(-1)!.toLowerCase()]; return type ? { path: parts.join("/"), type } : null;
 }
+/** A members-first title opens to every signed-in account once its date has passed. No date means members only for good. */
+export function exclusivityOver(title: { paywallPolicy: string; presentation?: { exclusiveUntil?: string | null } | null }, now = Date.now()) { const until = Date.parse(title.presentation?.exclusiveUntil ?? ""); return title.paywallPolicy === "njc_plus" && Number.isFinite(until) && until <= now; }
 /** What the site checks about a save. The game itself checks the rest when it reads it back. */
 export const MAX_SAVE = 200_000;
 export function checkSave(value: unknown): { format: number; seconds: number; finished: boolean } | null {

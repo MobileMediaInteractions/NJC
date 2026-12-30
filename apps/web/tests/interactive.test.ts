@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { njcPlusChildFlags, njcPlusInvitedBetaFeatures } from "../src/lib/feature-flags";
-import { checkSave, gameFile, readPass, writePass } from "../src/lib/interactive/pass";
+import { checkSave, exclusivityOver, gameFile, readPass, writePass } from "../src/lib/interactive/pass";
 import { premiumContentInput, premiumKindFormat, premiumKindLabel } from "../src/lib/njc-plus-contract";
 
 const pass = { content: "c", game: "last-call-prologue", user: "u", until: 2_000 };
@@ -31,4 +31,10 @@ test("a page cannot be published before it has a game", () => {
   assert.equal(premiumContentInput.safeParse({ ...draft, presentation: { experienceId: "last-call-prologue" } }).success, true);
   assert.equal(premiumContentInput.safeParse({ ...draft, presentation: { experienceId: "something-else" } }).success, false);
   assert.equal(premiumKindFormat("interactive"), "interactive"); assert.equal(premiumKindLabel("interactive"), "Interactive film");
+});
+test("a members-first title opens to signed-in accounts only when its date has passed", () => {
+  const title = { paywallPolicy: "njc_plus", presentation: { exclusiveUntil: "2027-06-01T04:00:00.000Z" } }, day = Date.parse(title.presentation.exclusiveUntil);
+  assert.equal(exclusivityOver(title, day - 1), false); assert.equal(exclusivityOver(title, day), true);
+  assert.equal(exclusivityOver({ paywallPolicy: "njc_plus", presentation: { exclusiveUntil: null } }, day), false); assert.equal(exclusivityOver({ paywallPolicy: "njc_plus" }, day), false);
+  assert.equal(exclusivityOver({ ...title, paywallPolicy: "specific_tier" }, day), false, "a chosen tier or a purchase is never opened by a date");
 });
