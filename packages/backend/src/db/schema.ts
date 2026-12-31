@@ -2005,6 +2005,9 @@ export type PremiumTitlePresentation = {
   experienceId?: string | null;
   /** Members only until this moment, then open to anyone signed in. Only used on titles of kind "interactive". */
   exclusiveUntil?: string | null;
+  /** A stretch when anyone signed in can add the game to their account and play. Outside it, the game belongs to NJC+. */
+  freeFrom?: string | null;
+  freeUntil?: string | null;
 };
 
 export const premiumContent = pgTable(
@@ -2735,6 +2738,20 @@ export const premiumPlaybackProgress = pgTable(
     uniqueIndex("premium_playback_progress_user_content_idx").on(table.userClerkId, table.contentId),
     index("premium_playback_progress_user_updated_idx").on(table.userClerkId, table.updatedAt),
   ],
+);
+
+/** Games somebody has added to their account from the store. Whether they may play today is decided separately. */
+export const gameLibrary = pgTable(
+  "game_library",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userClerkId: text("user_clerk_id").notNull(),
+    contentId: uuid("content_id").notNull().references(() => premiumContent.id, { onDelete: "cascade" }),
+    /** "free" in a free week, "member" with NJC+. */
+    via: text("via").notNull(),
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("game_library_user_content_idx").on(table.userClerkId, table.contentId)],
 );
 
 /** A member's place in an interactive film. The game owns the shape of `save`; the site only checks its size and version. */

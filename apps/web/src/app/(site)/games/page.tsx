@@ -10,6 +10,7 @@ import { gameStreak, history } from "@/lib/games/plays";
 import { gamesHubMetadata } from "@/lib/games/previews";
 import { readPlayer } from "@/lib/games/request";
 import { getGameSettings } from "@/lib/games/settings";
+import { listings } from "@/lib/store/service";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> { return (await getGameSettings()).settings.open ? gamesHubMetadata() : {}; }
@@ -18,6 +19,7 @@ export default async function GamesPage() {
   const { settings } = await getGameSettings();
   if (!settings.open) notFound();
   const player = await readPlayer(false), [plays, all] = await Promise.all([history(player), gameStreak(null, player)]), today = editionDay();
+  const store = await listings();
   const visible = gameIds.filter((game) => settings.games[game].visible);
   return (
     <div className="games games-hub">
@@ -31,7 +33,7 @@ export default async function GamesPage() {
             <span className="games-door__go"><strong>{score ? sentence(outcome(score)) : mine ? "Keep going" : "Play"}</strong>{score ? "See your result" : games[game].minutes}</span>
           </Link></li>); })}
       </ul>
-      <nav className="games-hub__more" aria-label="More games"><ul><li><Link href="/games/you">Your games</Link><span>Statistics, prints, achievements and rewards</span></li>{visible.map((game) => <li key={game}><Link href={`${gamePath(game)}/archive`}>Past {games[game].name} puzzles</Link><span>Or <Link href={`${gamePath(game)}/practice`}>practice</Link>, as many as you like</span></li>)}</ul></nav>
+      <nav className="games-hub__more" aria-label="More games"><ul>{store.length ? <li><Link href="/games/store">The game store</Link><span>Full-length games you play in your browser</span></li> : null}<li><Link href="/games/you">Your games</Link><span>Statistics, prints, achievements and rewards</span></li>{visible.map((game) => <li key={game}><Link href={`${gamePath(game)}/archive`}>Past {games[game].name} puzzles</Link><span>Or <Link href={`${gamePath(game)}/practice`}>practice</Link>, as many as you like</span></li>)}</ul></nav>
     </div>
   );
 }

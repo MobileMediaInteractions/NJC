@@ -10,7 +10,7 @@ import { compactStoryPresentation, storyPresentationSchema } from "../src/lib/st
 const app = new URL("../src/app/", import.meta.url).pathname;
 const pages = (folder: string): string[] => readdirSync(folder, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? pages(join(folder, entry.name)) : entry.name === "page.tsx" ? [join(folder, entry.name)] : []);
 /** Pages that say nothing of their own on purpose: private, staff-only, redirecting or personal. */
-const quiet = /^(?:studio|dev|distribution|courier-cut|login|sign-in|sign-up|auth|employee|offline|plus\/(?:account|history|my-list|courier-cut|invite|join\/success)|\(site\)\/(?:profile|saved|search|games\/you))/;
+const quiet = /^(?:studio|dev|distribution|courier-cut|login|sign-in|sign-up|auth|employee|offline|plus\/(?:account|history|my-list|courier-cut|invite|join\/success)|\(site\)\/(?:profile|saved|search|games\/you)|\(store\)\/games\/store\/(?:library|\[slug\]\/play))/;
 
 test("every public page writes its own preview, so none borrows the homepage's", () => {
   const missing = pages(app).map((file) => relative(app, file)).filter((file) => !quiet.test(file)).filter((file) => !/pageMetadata\(|plusMetadata\(|socialMetadata\(|openGraph: \{/.test(readFileSync(join(app, file), "utf8")) && !/generateMetadata/.test(readFileSync(join(app, file), "utf8")));

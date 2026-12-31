@@ -13,9 +13,9 @@ const words: Record<Exclude<State, "playing">, string> = {
   failed: "This didn’t open. Check your connection, then try again. Your place is safe.",
 };
 /** Holds a game, keeps its short pass fresh, and says plainly when something is wrong. */
-export function InteractivePlayer({ slug, title, preview }: { slug: string; title: string; preview: boolean }) {
+export function InteractivePlayer({ slug, title, preview, back: home }: { slug: string; title: string; preview: boolean; /** Where leaving goes. The title page unless something else opened the game. */ back?: string }) {
   const router = useRouter(), place = useRef<HTMLDivElement>(null), [state, setState] = useState<State>("opening"), [attempt, setAttempt] = useState(0);
-  const query = preview ? "?preview=studio" : "", back = `/plus/${slug}${query}`;
+  const query = preview ? "?preview=studio" : "", back = home ?? `/plus/${slug}${query}`;
   useEffect(() => {
     let over = false, game: Mounted | null = null, timer: ReturnType<typeof setTimeout> | undefined; const base = `/api/v1/plus/interactive/${slug}`, stage = place.current!;
     const pass = async () => { const response = await fetch(`${base}/pass${query}`, { method: "POST" }); if (!response.ok) throw new Error(String(response.status)); return ((await response.json()) as { data: { files: string; minutes: number } }).data; };
@@ -32,7 +32,7 @@ export function InteractivePlayer({ slug, title, preview }: { slug: string; titl
       <div ref={place} className="plus-play__stage" aria-label={title} role="application" />
       {state !== "playing" ? <div className="plus-play__word" role="status"><p>{words[state]}</p><div>
         {state === "failed" ? <button type="button" className="plus-button" onClick={() => { setState("opening"); setAttempt(attempt + 1); }}>Try again</button> : null}
-        {state === "signed-out" ? <Link className="plus-button" href={`/sign-in?redirect_url=${encodeURIComponent(`/plus/${slug}`)}`}>Sign in</Link> : null}
+        {state === "signed-out" ? <Link className="plus-button" href={`/sign-in?redirect_url=${encodeURIComponent(home ?? `/plus/${slug}`)}`}>Sign in</Link> : null}
         <Link className="plus-button is-quiet" href={back}>Back to the title page</Link>
       </div></div> : null}
     </div>

@@ -12,6 +12,8 @@ import { interactiveSaves } from "@harborline/backend/schema";
 import { getOptionalAccountId } from "@/lib/auth";
 import { getPrivateBlobToken } from "@/lib/blob-storage";
 import { checkSave, exclusivityOver } from "@/lib/interactive/pass";
+import { owns } from "@/lib/store/library";
+import { freeWindow } from "@/lib/store/window";
 import { isInteractiveId, type InteractiveId } from "@/lib/interactive/registry";
 import { getPremiumContentBySlug, resolveNjcPlusSurface, resolvePremiumAccess } from "@/lib/njc-plus";
 
@@ -20,8 +22,16 @@ export const refuse = (code: string, message: string, status: number) => NextRes
 export const reply = (data: unknown, status = 200) => NextResponse.json({ data, meta: { apiVersion: "1" } }, { status, headers: quiet });
 export const passSecret = () => process.env.CLERK_SECRET_KEY?.trim() || null;
 
+async function openFree(slug: string) {
+  const content = await getPremiumContentBySlug(slug), game = content?.presentation?.experienceId;
+  if (!content || content.kind !== "interactive" || !isInteractiveId(game) || freeWindow(content.presentation).state !== "open") return null;
+  const user = await getOptionalAccountId(); if (!user || !(await owns(user, content.id))) return null;
+  return { state: "open" as const, content, game, user, studioPreview: false };
+}
 /** The one place that decides who may open an interactive film. Closed and missing titles look the same from outside. */
 export async function openInteractive(slug: string, preview?: string) {
+  // A free week in the store is open to people who have never been near NJC+, so it is looked at first.
+  if (!preview) { const free = await openFree(slug); if (free) return free; }
   const surface = await resolveNjcPlusSurface({ preview, feature: "njc_plus_interactive" });
   if (!surface.available) return { state: "closed" as const };
   const content = await getPremiumContentBySlug(slug, surface.studioPreview), game = content?.presentation?.experienceId;

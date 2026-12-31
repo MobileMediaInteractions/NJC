@@ -44,6 +44,7 @@ export function CookieConsent() {
   return (
     <aside
       aria-label="Cookie choices"
+      data-privacy-notice
       className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[100] mx-auto max-w-4xl border-2 border-foreground bg-background p-4 text-foreground sm:p-5 lg:bottom-3"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
