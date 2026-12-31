@@ -24,8 +24,10 @@ export const passSecret = () => process.env.CLERK_SECRET_KEY?.trim() || null;
 
 async function openFree(slug: string) {
   const content = await getPremiumContentBySlug(slug), game = content?.presentation?.experienceId;
-  if (!content || content.kind !== "interactive" || !isInteractiveId(game) || freeWindow(content.presentation).state !== "open") return null;
-  const user = await getOptionalAccountId(); if (!user || !(await owns(user, content.id))) return null;
+  if (!content || content.kind !== "interactive" || !isInteractiveId(game) || !["open", "over"].includes(freeWindow(content.presentation).state)) return null;
+  const user = await getOptionalAccountId(); if (!user) return null;
+  // During the week it opens for anyone who added it. During and after, for anyone whose NJC+ includes it, whether or not games are switched on inside NJC+.
+  if (!(freeWindow(content.presentation).state === "open" && (await owns(user, content.id))) && !(await resolvePremiumAccess(content, user)).allowed) return null;
   return { state: "open" as const, content, game, user, studioPreview: false };
 }
 /** The one place that decides who may open an interactive film. Closed and missing titles look the same from outside. */
@@ -72,7 +74,8 @@ export async function sendFile(game: string, file: { path: string; type: string 
   const token = getPrivateBlobToken(); if (!token) return null;
   const blob = await get(`interactive/${game}/${file.path}`, { access: "private", token, headers: range ? { Range: range } : undefined }); if (!blob) return null;
   for (const name of ["content-range", "content-length", "etag"]) { const value = blob.headers.get(name); if (value) headers.set(name, value); }
-  return new Response(blob.stream, { status: (blob as { statusCode: number }).statusCode === 206 ? 206 : 200, headers });
+  // The storage library calls every answer 200, so a part of a file is known by its range.
+  return new Response(blob.stream, { status: headers.has("content-range") ? 206 : 200, headers });
 }
 
 const mine = (user: string, content: string) => and(eq(interactiveSaves.userClerkId, user), eq(interactiveSaves.contentId, content));

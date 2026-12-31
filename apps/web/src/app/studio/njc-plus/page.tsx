@@ -32,6 +32,7 @@ export default async function NjcPlusDesk() {
         </div>
         <div className="desk-actions">
           <Button asChild variant="outline"><a href="/plus?preview=studio" target="_blank" rel="noreferrer">Open NJC+ with drafts</a></Button>
+          {admin ? <Button asChild variant="outline"><Link href="/studio/njc-plus/games">Release a game</Link></Button> : null}
           <Button asChild><Link href="/studio/njc-plus/content/new">New title</Link></Button>
         </div>
       </div>

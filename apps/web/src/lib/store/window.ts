@@ -20,3 +20,10 @@ export function standing(who: { signedIn: boolean; member: boolean; owned: boole
   if (window.state === "open") return !who.signedIn ? "sign-in" : who.owned ? "play" : "add";
   return window.state === "before" ? "wait" : "members";
 }
+
+/** The free week: from now until noon in New Jersey, seven days on. */
+export function freeWeek(now = Date.now()) {
+  const zone = "America/New_York", part = (at: number) => Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", hourCycle: "h23" }).formatToParts(at).map(({ type, value }) => [type, Number(value)]));
+  const today = part(now), guess = Date.UTC(today.year, today.month - 1, today.day + 7, 17), until = guess + (12 - part(guess).hour) * 36e5;
+  return { freeFrom: new Date(now).toISOString(), freeUntil: new Date(until).toISOString() };
+}

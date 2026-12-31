@@ -25,3 +25,15 @@ test("who may do what", () => {
 test("every picture the store names is there, and nothing it says gives her name or how the game was made", () => {
   for (const game of Object.values(storeGames)) { for (const src of [game.art.wide, game.art.tall, ...game.stills.map((still) => still.src)]) assert.ok(existsSync(`public${src}`), src); assert.doesNotMatch(JSON.stringify(game), /samantha|\bsam\b|\bAI\b|artificial/i); }
 });
+
+test("the free week ends at noon in New Jersey, seven days on, whatever the clocks do", async () => {
+  const { freeWeek } = await import("../src/lib/store/window");
+  assert.equal(freeWeek(Date.parse("2026-12-31T15:00:00Z")).freeUntil, "2027-01-07T17:00:00.000Z"); assert.equal(freeWeek(Date.parse("2027-01-01T03:30:00Z")).freeUntil, "2027-01-07T17:00:00.000Z");
+  assert.equal(freeWeek(Date.parse("2027-03-10T15:00:00Z")).freeUntil, "2027-03-17T16:00:00.000Z"); assert.equal(freeWeek(Date.parse("2027-11-03T15:00:00Z")).freeUntil, "2027-11-10T17:00:00.000Z");
+});
+test("only a game's own files can be put with it", async () => {
+  const { gameFile, readGameFile } = await import("../src/lib/interactive/release"), build = "0123456789ab";
+  assert.equal(gameFile("last-call-prologue", build, "art/photo/bus.webp")?.type, "image/webp"); assert.ok(readGameFile(`interactive/last-call-prologue/${build}/game.js`));
+  for (const path of ["../current.json", "a/../b.js", "page.html", ".env", "a//b.js", ""]) assert.equal(gameFile("last-call-prologue", build, path), null, path);
+  for (const path of ["interactive/last-call-prologue/current.json", "media/x.mp4", `interactive/other/${build}/game.js`, `/interactive/last-call-prologue/${build}/game.js`]) assert.equal(readGameFile(path), null, path);
+});
